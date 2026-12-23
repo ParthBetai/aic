@@ -1,0 +1,11 @@
+sign in: main content 744 ms, movement 0.000, slowest answer 48 ms
+today: main content 1228 ms, movement 0.000, slowest answer 96 ms
+startups: main content 1412 ms, movement 0.000, slowest answer 40 ms
+people: main content 1424 ms, movement 0.000, slowest answer 80 ms
+reports: main content 1288 ms, movement 0.000, slowest answer 40 ms
+mentor home: main content 1212 ms, movement 0.000, slowest answer 0 ms
+wrap-up: main content 1068 ms, movement 0.000, slowest answer 184 ms
+session room: main content 1396 ms, movement 0.000, slowest answer 80 ms
+my time: main content 1444 ms, movement 0.007, slowest answer 64 ms
+founder startup: main content 1204 ms, movement 0.000, slowest answer 80 ms
+my data: main content 1132 ms, movement 0.001, slowest answer 72 ms
