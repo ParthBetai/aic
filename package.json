@@ -21,6 +21,7 @@
     "db:migrate": "tsx db/scripts/migrate.ts",
     "db:rollback": "tsx db/scripts/rollback.ts",
     "db:seed": "tsx db/scripts/seed.ts",
+    "db:first-admin": "node --env-file-if-exists=.env.local --import tsx db/scripts/first-admin.ts",
     "db:check-rls": "tsx db/scripts/check-rls.ts",
     "job": "node --env-file-if-exists=.env.local --import tsx scripts/run-job.ts",
     "check": "npm run scan:secrets && npm run scan:rules && npm run typecheck && npm run lint && npm run test && npm run test:db && npm run build"

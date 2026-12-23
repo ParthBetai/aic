@@ -4,6 +4,7 @@ export const APP_CONFIG = {
   contactEmailPlaceholder: "[AIC contact email]",
   grievanceOfficerPlaceholder: "[AIC Grievance Officer name and email]",
   speechServicePlaceholder: "[AIC speech service]",
+  keepReasonPlaceholder: "[Reason for keeping records, confirmed by AIC's legal adviser]",
   dataBoardPlaceholder: "[Data Protection Board of India reporting link]",
   defaultTimeZone: "Asia/Kolkata",
   defaultLocale: "en" as const,

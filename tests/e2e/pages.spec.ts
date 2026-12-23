@@ -20,6 +20,9 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["today", "/today"],
       ["me", "/me"],
       ["people", "/people"],
+      ["person", `/people/${SUNITA}`],
+      ["data-requests", "/data-requests"],
+      ["data-request", "/data-requests/92000000-0000-4000-8000-000000000001"],
       ["startups", "/startups"],
       ["startup-new", "/startups/new"],
       ["startup", `/startups/${KAVERI}`],
@@ -45,6 +48,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["session-held", `/sessions/${HELD}`],
       ["wrap-up", `/sessions/${AUDIO_FEEDBACK}/wrap-up`],
       ["my-time", "/my-time"],
+      ["notice", "/notice"],
     ],
   },
   {
@@ -53,6 +57,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     pages: [
       ["home", "/home"],
       ["help", "/help"],
+      ["my-data", "/my-data"],
       ["startups", "/startups"],
       ["startup", `/startups/${KAVERI}`],
       ["startup-edit", `/startups/${KAVERI}/edit`],

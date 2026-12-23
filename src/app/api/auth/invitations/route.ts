@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { assertSameOrigin, jsonNoStore } from "@/features/auth/cookies";
 import { inviteCreateSchema } from "@/features/auth/schemas";
 import { createInvitation, getCurrentSessionUser } from "@/features/auth/service";
+import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
+import { queryOne, withUserDb } from "@/lib/db";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!assertSameOrigin(request)) {
@@ -23,6 +25,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const parsed = inviteCreateSchema.safeParse(body);
   if (!parsed.success) {
     return jsonNoStore({ error: parsed.error.issues[0]?.message ?? "Invalid invitation details." }, 400);
+  }
+
+  const attempt = await withUserDb(user.id, (client) =>
+    queryOne<{ ok: boolean }>(client, `SELECT take_attempt('invite', 50, INTERVAL '1 hour') AS ok`, [])
+  );
+  if (!attempt?.ok) {
+    const dict = getDictionary(resolveLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value));
+    return jsonNoStore({ error: dict.errors.tooManyAttempts }, 429);
   }
 
   const created = await createInvitation({

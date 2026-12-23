@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
+import { AppLink } from "@/components/ui/AppLink";
 import { Message, type MessageTone } from "@/components/ui/Message";
 import { postJson } from "@/lib/post-json";
 
@@ -48,6 +49,8 @@ export function ApiForm({
   const [message, setMessage] = useState<{ tone: MessageTone; text: string } | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
+  const [onward, setOnward] = useState<{ href: string; label: string } | null>(null);
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -69,7 +72,10 @@ export function ApiForm({
       return;
     }
     if (answer.next) {
-      router.push(answer.next);
+      if (answer.notice && answer.onward) {
+        setMessage({ tone: "warning", text: answer.notice });
+        setOnward({ href: answer.next, label: answer.onward });
+      } else router.push(answer.next);
       return;
     }
     const done = answer.message ?? successText;
@@ -78,6 +84,15 @@ export function ApiForm({
     if (reset) form.reset();
     router.refresh();
   };
+
+  // It is saved. Only the notice is left to read, so the form cannot be sent a second time.
+  if (message && onward) {
+    return (
+      <Message tone={message.tone} action={<AppLink href={onward.href}>{onward.label}</AppLink>}>
+        {message.text}
+      </Message>
+    );
+  }
 
   return (
     // A changed answer needs a fresh look, so the earlier warning no longer counts.

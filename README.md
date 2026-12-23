@@ -44,6 +44,9 @@ npm run check       # secret scan, rule scan, typecheck, lint, unit tests, DB te
 npm run test:e2e    # Playwright browser tests (360px & 1440px, EN & HI, keyboard, axe-core). SAVE_SHOTS=1 also saves the pictures
 npm run db:rollback # reverses applied migrations
 npm run job reminders # sends the reminders that are due. Start it every hour; running it twice sends nothing twice
+npm run job retention # counts what is old enough to remove, and removes nothing
+npm run job retention -- --delete # removes it. Do not schedule this until AIC's legal adviser confirms the periods
+npm run db:first-admin -- name@example.com # a new installation only: prints the first admin's invitation link
 ```
 
 Tests never touch the development database. The database tests clone `aic_test_template`, which is built on every run by migrating, seeding, rolling back and rebuilding. The browser tests use `aic_test_e2e` and a production build on port 3010 (plus a dev server on 3011 for `/dev/ui`).

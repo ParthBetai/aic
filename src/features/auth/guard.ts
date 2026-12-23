@@ -141,7 +141,7 @@ export function userRoute<S extends z.ZodType>(
         body = { ...body, ...(await task()) };
       } catch {
         console.error("A task after saving failed");
-        body = { ...body, notice: dict.page.emailFailed };
+        body = { ...body, notice: dict.page.emailFailed, onward: dict.page.goOn };
       }
     }
     return jsonNoStore(body);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DataRequestRow } from "@/features/privacy/repo";
 import { buildToday } from "@/features/today/items";
 import type { LateSession, StartupSummary } from "@/features/today/repo";
 import { greeting, howItIsGoing, waited, type StartupHealth } from "@/features/today/rules";
@@ -39,7 +40,7 @@ describe("today", () => {
         late: [late("new", 3), late("old", 9)],
         suggested: [{ id: "time", title: "T", startupName: "K", mentorName: "S", suggestedAt: now, since: daysAgo(20) }],
         startups: [startup({ lastHeldAt: daysAgo(35) })],
-        requests: [],
+        requests: [], dataRequests: [],
       },
       false,
       en
@@ -49,7 +50,7 @@ describe("today", () => {
   });
 
   it("rests an item for two days after a reminder, then asks again", () => {
-    const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [], requests: [] };
+    const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [], requests: [], dataRequests: [] };
     const { decisions, resting } = buildToday(data, false, en);
     expect(decisions.map((item) => item.id)).toEqual(["late-b"]);
     expect(resting.map((session) => session.id)).toEqual(["a"]);
@@ -58,7 +59,17 @@ describe("today", () => {
   it("has nothing to decide about a quiet startup once a session is planned or no mentor exists", () => {
     const quiet = { lastHeldAt: daysAgo(60) };
     const startups = [startup({ ...quiet, nextAt: now }), startup({ ...quiet, hasMentor: false })];
-    expect(buildToday({ late: [], suggested: [], startups, requests: [] }, false, en).decisions).toEqual([]);
+    expect(buildToday({ late: [], suggested: [], startups, requests: [], dataRequests: [] }, false, en).decisions).toEqual([]);
+  });
+
+  it("shows an open data request to an admin only", () => {
+    const request: DataRequestRow = {
+      id: "r", personId: "p", personName: "Farhan Ali", personRole: "founder", type: "export", detail: "", status: "open",
+      dueOn: "2027-01-22", answer: "", createdAt: now, closedAt: null,
+    };
+    const data = { late: [], suggested: [], startups: [], requests: [], dataRequests: [request, { ...request, id: "done", closedAt: now }] };
+    expect(buildToday(data, true, en).decisions.map((item) => item.id)).toEqual(["data-r"]);
+    expect(buildToday(data, false, en).decisions).toEqual([]);
   });
 
   it("greets by the clock in India and says how long something waited", () => {

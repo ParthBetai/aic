@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 import { checkPage, latestEmailText, openAs, ownerQuery } from "./helpers";
 
@@ -368,4 +369,167 @@ test("the monthly report prints the same figures as the dashboard, with a note f
   await other.goto(`/reports?month=${month}`);
   await expect(other.getByRole("heading", { name: "What happened this month" })).toBeVisible();
   await expect(other.getByText("One yield review is waiting for its notes.")).toHaveCount(0);
+});
+
+test("a person sees, corrects, downloads and controls their own data", async ({ browser }) => {
+  const own = await ownStartup(280, "Lantern Test");
+  const { page } = await openAs(browser, own.founder, phone);
+  await page.goto("/me");
+  await page.getByRole("link", { name: "My data" }).click();
+  await page.getByLabel("Phone number").fill("12");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Enter a phone number like", { exact: false })).toBeVisible();
+  await page.getByLabel("Phone number").fill("98765 43210");
+  await page.getByLabel("Full name").fill("Lakshmi Test Venkataraghavan");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+
+  const choices = () => ownerQuery("SELECT purpose, choice FROM consents WHERE person_id = $1 ORDER BY recorded_at", [own.founder]);
+  await page.getByRole("button", { name: "Turn on phone reminders" }).click();
+  await page.getByRole("button", { name: "Turn off phone reminders" }).click();
+  await expect(page.getByRole("button", { name: "Turn on phone reminders" })).toBeVisible();
+  expect(await choices()).toEqual([
+    { purpose: "phone_reminders", choice: "granted" },
+    { purpose: "phone_reminders", choice: "withdrawn" },
+  ]);
+
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download my data" }).click(),
+  ]);
+  const data = JSON.parse(fs.readFileSync(await file.path(), "utf8")) as { account: { name: string }; phone: string };
+  expect(data).toMatchObject({ account: { name: "Lakshmi Test Venkataraghavan" }, phone: "98765 43210" });
+  expect(JSON.stringify(data)).not.toContain(own.mentorEmail);
+  expect(await ownerQuery("SELECT action FROM audit_log WHERE record_id = $1 AND action = 'data_exported'", [own.founder])).toHaveLength(1);
+});
+
+test("each kind of data request goes from the person to a finished answer", async ({ browser }) => {
+  const own = await ownStartup(290, "Meadow Test");
+  await own.addSession("Seed planning", "2 days");
+  const personal = (await openAs(browser, own.mentor, desktop)).page;
+  const admin = (await openAs(browser, person(1), desktop)).page;
+  const ask = async (type: string, detail: string) => {
+    await personal.goto("/my-data");
+    await personal.getByLabel("What you need", { exact: true }).selectOption(type);
+    await personal.getByLabel("Tell us what you need").fill(detail);
+    await personal.getByRole("button", { name: "Send request" }).click();
+    await expect(personal.getByText("Request sent.", { exact: false })).toBeVisible();
+    const [row] = await ownerQuery<{ id: string; days: number }>(
+      `SELECT id, due_on - (now() AT TIME ZONE 'Asia/Kolkata')::date AS days FROM data_requests WHERE person_id = $1 AND type = $2`,
+      [own.mentor, type]
+    );
+    expect(row?.days).toBe(30);
+    await admin.goto("/today");
+    await admin.locator(`a[href="/data-requests/${row?.id}"]`).click();
+    await expect(admin.getByRole("heading", { name: "What to do" })).toBeVisible();
+    await expect(admin.getByText(detail)).toBeVisible();
+    return `/data-requests/${row?.id}`;
+  };
+  const finish = async (address: string, answer: string) => {
+    await admin.goto(address);
+    await admin.getByLabel("What you did").fill(answer);
+    await admin.getByRole("button", { name: "Mark as done" }).click();
+    await expect(admin.getByRole("heading", { name: "Done on", exact: false })).toBeVisible();
+    expect(latestEmailText("corrected290@aic.test.invalid")).toContain("/my-data");
+    expect(latestEmailText("corrected290@aic.test.invalid")).not.toContain(answer);
+    await personal.goto("/my-data");
+    await expect(personal.getByText(`Answer: ${answer}`)).toBeVisible();
+  };
+
+  const correct = await ask("correct", "My email is wrong.");
+  await admin.getByRole("link", { name: "Open their account" }).click();
+  await admin.locator("#email").fill("Corrected290@aic.test.invalid");
+  await admin.getByRole("button", { name: "Save changes" }).click();
+  await expect(admin.getByText("Changes saved.")).toBeVisible();
+  await finish(correct, "Email corrected.");
+
+  const copy = await ask("export", "A copy please.");
+  const [file] = await Promise.all([
+    admin.waitForEvent("download"),
+    admin.getByRole("button", { name: "Download their data" }).click(),
+  ]);
+  expect(fs.readFileSync(await file.path(), "utf8")).toContain("Seed planning");
+  await finish(copy, "Handed over in person.");
+
+  const erase = await ask("delete", "Please delete everything.");
+  await checkPage(admin, "delete request", `${SHOTS}/data-request-delete-1440.png`);
+  await admin.getByRole("link", { name: "Open their account" }).click();
+  await admin.getByRole("button", { name: "Close account" }).click();
+  await expect(admin.getByText("Sessions still planned with them: 1.", { exact: false })).toBeVisible();
+  await checkPage(admin, "close account", `${SHOTS}/close-account-1440.png`);
+  await admin.getByRole("button", { name: "Yes, close it" }).click();
+  await expect(admin).toHaveURL(/\/people$/);
+  const told = latestEmailText("corrected290@aic.test.invalid");
+  expect(told).toContain("Your name, email and phone, until");
+  expect(told).toContain("Session and startup records you were part of, until");
+  expect(await ownerQuery("SELECT status FROM data_requests WHERE person_id = $1 AND closed_at IS NULL", [own.mentor])).toEqual([]);
+  await admin.goto(erase);
+  await expect(admin.getByRole("heading", { name: "Done on", exact: false })).toBeVisible();
+  await personal.goto("/my-data");
+  await expect(personal).toHaveURL(/\/sign-in/);
+  const founder = (await openAs(browser, own.founder, desktop)).page;
+  await founder.goto("/sessions");
+  await expect(founder.getByText("Test Mentor")).toHaveCount(0);
+});
+
+test("a data request can be refused with a reason, and only an admin reaches the queue", async ({ browser }) => {
+  const own = await ownStartup(300, "Harbour Test");
+  const [row] = await ownerQuery<{ id: string }>(
+    `INSERT INTO data_requests (person_id, type, detail, due_on) VALUES ($1, 'delete', 'Remove me', CURRENT_DATE - 1) RETURNING id`,
+    [own.founder]
+  );
+  const admin = (await openAs(browser, person(1), desktop)).page;
+  await admin.goto("/data-requests");
+  await expect(admin.getByRole("row", { name: /Test Founder.*late/ })).toBeVisible();
+  await admin.goto(`/data-requests/${row?.id}`);
+  await expect(admin.getByRole("button", { name: "Mark as done" })).toHaveCount(0);
+  await admin.getByLabel("Why it is refused").fill("You asked us to wait until March.");
+  await admin.getByRole("button", { name: "Refuse request" }).click();
+  await expect(admin.getByRole("heading", { name: "Refused on", exact: false })).toBeVisible();
+  const { page } = await openAs(browser, own.manager, desktop);
+  for (const address of ["/data-requests", `/data-requests/${row?.id}`, "/people", `/people/${own.founder}`]) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { name: "You cannot see this page" })).toBeVisible();
+  }
+  const refused = await page.evaluate(
+    async (urls) =>
+      Promise.all(urls.map(async (url) =>
+        (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: "admin", confirmed: true, days: 30, status: "rejected", answer: "x" }) })).status
+      )),
+    [`/api/people/${own.founder}/close`, `/api/people/${own.founder}/role`, `/api/people/${own.founder}/export`, `/api/data-requests/${row?.id}`]
+  );
+  expect(refused).toEqual([403, 403, 403, 403]);
+});
+
+test("a role change warns first, then signs the person out at once", async ({ browser }) => {
+  const own = await ownStartup(310, "Beacon Test");
+  const theirs = (await openAs(browser, own.founder, desktop)).page;
+  await theirs.goto("/home");
+  const admin = (await openAs(browser, person(1), desktop)).page;
+  await admin.goto(`/people/${own.founder}`);
+  await admin.locator("#role").selectOption("mentor");
+  await admin.getByRole("button", { name: "Change role" }).click();
+  await expect(admin.getByText("Startups they are a founder of: 1.")).toBeVisible();
+  await admin.getByRole("button", { name: "Change it anyway" }).click();
+  await expect(admin.getByText("Role changed.", { exact: false })).toBeVisible();
+  await theirs.goto("/home");
+  await expect(theirs).toHaveURL(/\/sign-in/);
+  await admin.goto("/people");
+  await expect(admin.getByRole("row", { name: /Changed the role: person/ }).first()).toBeVisible();
+});
+
+test("a saved change whose email failed says so before moving on", async ({ browser }) => {
+  const { page } = await openAs(browser, person(1), desktop);
+  await page.goto("/startups/new");
+  await page.route("**/api/startups", (route) =>
+    route.fulfill({ json: { next: "/startups", notice: "Saved, but the email did not go out.", onward: "Continue" } })
+  );
+  await page.locator("main form").evaluate((form: HTMLFormElement) => {
+    form.noValidate = true;
+    form.requestSubmit();
+  });
+  await expect(page.getByText("Saved, but the email did not go out.")).toBeVisible();
+  await expect(page.locator("main form")).toHaveCount(0);
+  await page.getByRole("link", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/startups$/);
 });

@@ -22,10 +22,18 @@ export default async function MePage() {
             <strong>{user.fullName}</strong> ({dict.roles[user.role]})
           </p>
         </div>
+        <p>
+          <AppLink href="/my-data">{dict.privacy.myData}</AppLink>
+        </p>
         {user.role === "admin" ? (
-          <p>
-            <AppLink href="/people">{dict.nav.peopleAndAccess}</AppLink>
-          </p>
+          <>
+            <p>
+              <AppLink href="/people">{dict.nav.peopleAndAccess}</AppLink>
+            </p>
+            <p>
+              <AppLink href="/data-requests">{dict.nav.dataRequests}</AppLink>
+            </p>
+          </>
         ) : null}
       </div>
 

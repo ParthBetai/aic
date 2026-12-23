@@ -1,10 +1,11 @@
 import type { TodayAction } from "@/components/app/TodayActions";
+import type { DataRequestRow } from "@/features/privacy/repo";
 import type { RequestRow } from "@/features/requests/repo";
 import type { LateSession, StartupSummary, SuggestedTime } from "@/features/today/repo";
 import { bySeriousThenOldest, days, daysSince, isQuiet } from "@/features/today/rules";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { formatIstDateTime, istClock, istDay } from "@/lib/format";
+import { formatIstDate, formatIstDateTime, istClock, istDay } from "@/lib/format";
 
 /** After a nudge the mentor gets two days before the item asks for a decision again. */
 const NUDGE_REST_DAYS = 2;
@@ -118,9 +119,22 @@ function fromRequest(request: RequestRow, isAdmin: boolean, dict: Dictionary): T
   return title ? { ...item, title: fill(title, names), actions: [], links: link(text.choose) } : null;
 }
 
+function fromDataRequest(request: DataRequestRow, dict: Dictionary): TodayItem {
+  const text = dict.today;
+  return {
+    id: `data-${request.id}`,
+    title: fill(text.dataRequest, { name: request.personName, type: dict.privacy.types[request.type] }),
+    detail: fill(text.dataRequestDue, { date: formatIstDate(request.dueOn, dict.brand.dateLocale) }),
+    since: request.createdAt,
+    serious: true,
+    actions: [],
+    links: [{ href: `/data-requests/${request.id}`, label: text.dataRequestOpen }],
+  };
+}
+
 /** Everything that waits for this person, and what waits for someone else after a nudge. */
 export function buildToday(
-  data: { late: LateSession[]; suggested: SuggestedTime[]; startups: StartupSummary[]; requests: RequestRow[] },
+  data: { late: LateSession[]; suggested: SuggestedTime[]; startups: StartupSummary[]; requests: RequestRow[]; dataRequests: DataRequestRow[] },
   isAdmin: boolean,
   dict: Dictionary
 ): { decisions: TodayItem[]; resting: LateSession[] } {
@@ -131,6 +145,7 @@ export function buildToday(
     // Once something is planned there is nothing left to decide. The table still says how long it has been.
     ...data.startups.filter((s) => s.hasMentor && s.nextAt === null && isQuiet(s)).map((s) => fromQuiet(s, dict)),
     ...data.requests.map((r) => fromRequest(r, isAdmin, dict)).filter((item) => item !== null),
+    ...(isAdmin ? data.dataRequests.filter((r) => !r.closedAt).map((r) => fromDataRequest(r, dict)) : []),
   ].sort(bySeriousThenOldest);
   return { decisions, resting: data.late.filter(isResting) };
 }

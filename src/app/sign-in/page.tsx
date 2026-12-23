@@ -46,6 +46,10 @@ export default async function SignInPage({
           <SignInForm labels={dict.auth} requiredText={dict.common.required} />
         </Panel>
 
+        <p>
+          <AppLink href="/notice">{dict.privacy.readNotice}</AppLink>
+        </p>
+
         {showDevLinks ? (
           <div className="row-wrap">
             <AppLink href="/dev/inbox">{dict.auth.devInboxLink}</AppLink>

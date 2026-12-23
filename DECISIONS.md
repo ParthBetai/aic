@@ -71,6 +71,19 @@
 - **An admin's note covers all of AIC and any admin can change it.** A portfolio manager's note covers their own startups. Admins read every note, and managers read only their own.
 - **Taking a copy is logged and limited to 20 an hour for each person.** Printing from the browser's own menu cannot be logged, as with any page.
 
+## My data, data requests and clean-up (step 15)
+
+- An admin closes the account to complete a request to delete. That one act hides the person, ends their sign-ins and running assignments, marks the request done and emails them what is kept and until when. Refusing needs a written reason.
+- A closed account is hidden by one access rule on `profiles`, so every page falls back to "A former mentor" instead of a name. Closing is final. The database refuses to remove the last admin, even when two admins try at once.
+- Sessions already planned with a person who leaves are not cancelled by the app. The admin is told how many there are first. Cancelling them would write a reason nobody gave.
+- Email is the sign-in address, so a person asks for it to be changed and an admin changes it. Name and phone they change themselves.
+- The clean-up only counts unless it is started with `--delete`. A dry run does the real work inside a transaction and takes it back, so its counts cannot differ from a real run. No real deletion may be scheduled until AIC's adviser has confirmed the periods.
+- "Accounts never activated" are unused invitations, because an account exists only once an invitation is accepted.
+- Erasing a closed account replaces the name with a dash and deletes the email, phone and invitations. The row stays so that records others still need keep their shape.
+- Counts of startups and of planned, held and missed sessions are stored on the cohort when its records go. No new table.
+- The first admin of a real installation is invited by `npm run db:first-admin`. It refuses once an active admin exists.
+- Notices can only be added. A new version does not ask people to agree again: whether they must is a legal question for AIC.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.
