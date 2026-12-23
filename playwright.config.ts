@@ -18,6 +18,7 @@ const env = {
   APP_NAME: "AIC Workspace",
   EMAIL_TRANSPORT: "file",
   EMAIL_FROM: "e2e@aic.test.invalid",
+  SPEECH_SERVICE: "test",
   TRUST_PROXY: "false",
 };
 
@@ -33,6 +34,8 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3010",
     // Recording traces makes each test three times slower. To debug one, run it with --trace on.
     trace: "off",
+    // A pretend microphone that beeps, and is always allowed.
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   webServer: [
     {
@@ -45,12 +48,12 @@ export default defineConfig({
       env,
     },
     {
-      // Only for /dev/ui, which production refuses to serve.
+      // For /dev/ui, which production refuses to serve, and for the app with speech turned off.
       command: "npm run dev -- -H 127.0.0.1 -p 3011",
       url: "http://127.0.0.1:3011/api/health",
       reuseExistingServer: false,
       timeout: 90_000,
-      env,
+      env: { ...env, SPEECH_SERVICE: "off" },
     },
   ],
 });

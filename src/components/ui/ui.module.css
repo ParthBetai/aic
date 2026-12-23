@@ -822,3 +822,24 @@
     min-height: var(--control-min-h);
   }
 }
+
+.speakRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+
+.level {
+  height: 8px;
+  border: var(--border-control);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.levelBar {
+  height: 100%;
+  background: var(--pine);
+  transform: scaleX(0);
+  transform-origin: left;
+}

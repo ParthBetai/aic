@@ -4,6 +4,7 @@ import { WrapUp } from "@/components/app/WrapUp";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { getSession, listParticipants } from "@/features/sessions/repo";
+import { speechFor } from "@/features/speech/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime } from "@/lib/format";
 
@@ -13,10 +14,12 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
   const { dict, user } = page;
   const data = await withUserDb(user.id, async (client) => {
     const session = await getSession(client, id);
-    return session ? { session, people: await listParticipants(client, session.assignmentId) } : null;
+    return session
+      ? { session, people: await listParticipants(client, session.assignmentId), speech: await speechFor(client, user.id) }
+      : null;
   });
   if (!data || data.session.outcome === "cancelled") notFound();
-  const { session, people } = data;
+  const { session, people, speech } = data;
 
   return (
     <AppShell page={page} active="sessions" returnTo={`/sessions/${id}/wrap-up`}>
@@ -33,7 +36,8 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
             sessionId={id}
             saved={{ body: session.note.body, version: session.note.version }}
             people={people}
-            dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page }}
+            speech={speech}
+            dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page, speech: dict.speech, brand: dict.brand }}
           />
         )}
       </div>

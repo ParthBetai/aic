@@ -88,8 +88,8 @@ export interface RouteInput<T> {
   id: string;
   client: PoolClient;
   dict: Dictionary;
-  /** Runs once the change is saved. A failure is reported to the person but undoes nothing. */
-  afterSave: (task: () => Promise<void>) => void;
+  /** Runs once the change is saved, and may add to the answer. A failure is reported to the person but undoes nothing. */
+  afterSave: (task: () => Promise<object | void>) => void;
 }
 
 /** One guarded entry for every change a signed-in person makes: origin, session, input, then row level security. */
@@ -122,7 +122,7 @@ export function userRoute<S extends z.ZodType>(
       return refuse(new AppError(key, issue?.path[0]?.toString()));
     }
 
-    const tasks: Array<() => Promise<void>> = [];
+    const tasks: Array<() => Promise<object | void>> = [];
     let body: object;
     try {
       body = await withUserDb(user.id, (client) =>
@@ -138,7 +138,7 @@ export function userRoute<S extends z.ZodType>(
 
     for (const task of tasks) {
       try {
-        await task();
+        body = { ...body, ...(await task()) };
       } catch {
         console.error("A task after saving failed");
         body = { ...body, notice: dict.page.emailFailed };

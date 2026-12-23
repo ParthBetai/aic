@@ -195,3 +195,129 @@ test("a request goes from a founder to a mentor who accepts, and comes back when
   await expect(sunita.getByRole("heading", { level: 1, name: "Lantern Test" })).toBeVisible();
   await expect(sunita.getByText("Figures", { exact: true })).toHaveCount(0);
 });
+
+test("a mentor says yes to speaking, and speaks in three languages", async ({ browser }) => {
+  const own = await ownStartup(240, "Harbour Test");
+  await ownerQuery("UPDATE profiles SET full_name = 'Farhan Test' WHERE id = $1", [own.founder]);
+  const session = await own.addSession("Price review", "-1 hour");
+  const { page } = await openAs(browser, own.mentor, phone);
+  await page.goto(`/sessions/${session}/wrap-up`);
+  await page.getByRole("button", { name: "Yes, we met" }).click();
+  const notes = page.getByLabel("Shared notes");
+  await notes.fill("Typed first.");
+
+  // The question comes on its own, once, and neither answer is chosen beforehand. Yes does not start the microphone.
+  await page.getByRole("button", { name: "Speak" }).click();
+  await expect(page.getByRole("heading", { name: "Turn your speech into text?" })).toBeVisible();
+  await checkPage(page, "speech question", `${SHOTS}/speak-1-question-360.png`);
+  await page.getByRole("button", { name: "Yes, turn it into text" }).click();
+  await expect(page.getByText("Press Speak when you are ready.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Listening", { exact: true })).toHaveCount(0);
+
+  const level = page.locator("[class*=levelBar]");
+  const speak = async (language: string) => {
+    await page.getByLabel("Language you will speak").selectOption({ label: language });
+    await page.getByRole("button", { name: "Speak" }).click();
+    await expect(page.getByText("Listening", { exact: true })).toBeVisible();
+    // The pretend microphone beeps once a second, so the bar has to move.
+    await expect.poll(() => level.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a), { intervals: [30] }).toBeGreaterThan(0);
+  };
+  await speak("English");
+  // Moving on now would lose what is being said.
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+  await checkPage(page, "listening", `${SHOTS}/speak-2-listening-360.png`);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Nothing was added.")).toBeVisible();
+  await expect(notes).toHaveValue("Typed first.");
+
+  for (const [language, words] of [["हिन्दी", "दाम की सूची भेजेंगे।"], ["বাংলা", "দামের তালিকা পাঠাবেন।"], ["English", "Farhan will send the price list by 15 January."]] as const) {
+    await speak(language);
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(notes).toHaveValue(new RegExp(`^Typed first\\. .*${words.replaceAll(".", "\\.")}$`));
+  }
+  await checkPage(page, "words added", `${SHOTS}/speak-3-words-360.png`);
+  await page.reload();
+  await page.getByRole("button", { name: "Yes, we met" }).click();
+  await expect(page.getByLabel("Language you will speak")).toHaveValue("en");
+
+  // The words name a founder and a date, so both are filled in and still wait for the mentor.
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator("#wrap-action")).toHaveValue("Farhan will send the price list by 15 January.");
+  await expect(page.getByRole("button", { name: "Farhan Test" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#wrap-due")).toHaveValue(/-01-15$/);
+  expect(await ownerQuery("SELECT 1 FROM next_actions WHERE session_id = $1", [session])).toEqual([]);
+  await checkPage(page, "filled in", `${SHOTS}/speak-4-filled-in-360.png`);
+
+  // Saying no elsewhere stops it at once, even on a page already open.
+  await page.getByRole("button", { name: "Back" }).click();
+  await ownerQuery(
+    `INSERT INTO consents (person_id, purpose, notice_version, choice, recorded_at) VALUES ($1, 'speech_to_text', '1.0-draft', 'withdrawn', now())`,
+    [own.mentor]
+  );
+  await speak("English");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Speaking is turned off for you.", { exact: false })).toBeVisible();
+});
+
+test("typing works when the microphone is blocked, the service is down, or speech is off", async ({ browser }) => {
+  const own = await ownStartup(250, "Quarry Test");
+  const session = await own.addSession("Site review", "-1 hour");
+  await ownerQuery(`INSERT INTO consents (person_id, purpose, notice_version, choice) VALUES ($1, 'speech_to_text', '1.0-draft', 'granted')`, [own.mentor]);
+  const { page } = await openAs(browser, own.mentor, desktop);
+  await page.goto(`/sessions/${session}`);
+  const notes = page.getByLabel("Shared notes");
+  // What a browser answers when the person has said no to the microphone.
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+  });
+  await page.getByRole("button", { name: "Speak" }).click();
+  await expect(page.getByText("The microphone is not available.", { exact: false })).toBeVisible();
+  await notes.fill("Typed while blocked.");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await page.route("**/api/speech", (route) => route.abort());
+  await page.getByRole("button", { name: "Speak" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Your words could not be turned into text.", { exact: false })).toBeVisible();
+  await expect(notes).toHaveValue("Typed while blocked.");
+  await page.unroute("**/api/speech");
+
+  // In the session room, words that name a day also fill in an action, and it waits for the mentor.
+  await page.getByRole("button", { name: "Speak" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("An action was filled in from your words.", { exact: false })).toBeVisible();
+  await expect(page.getByLabel("Due date")).toHaveValue(/-01-15$/);
+  await checkPage(page, "room with spoken action", `${SHOTS}/speak-5-room-1440.png`);
+
+  await page.goto(`http://127.0.0.1:3011/sessions/${session}`);
+  await expect(notes).toBeEditable();
+  await expect(notes).toHaveValue(/^Typed while blocked\./);
+  await expect(page.getByRole("button", { name: "Speak" })).toHaveCount(0);
+});
+
+test("a connection that drops during a background refresh leaves the page as it was", async ({ browser }) => {
+  const own = await ownStartup(260, "Lighthouse Test");
+  const session = await own.addSession("Lamp review", "-1 hour");
+  const { page, context } = await openAs(browser, own.mentor, phone);
+  await page.goto(`/sessions/${session}/wrap-up`);
+  await page.getByRole("button", { name: "Yes, we met" }).click();
+  await page.getByLabel("Shared notes").fill("Half a thought");
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+  let cut = 0;
+  await page.route("**/*", async (route) => {
+    if (route.request().headers()["rsc"] !== "1") return route.fallback();
+    cut += 1;
+    await context.setOffline(true);
+    return route.abort("internetdisconnected");
+  });
+  await ownerQuery("UPDATE sessions SET place_or_link = 'AIC Room 9' WHERE id = $1", [session]);
+  await expect.poll(() => cut, { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect(page.getByText("You are offline.", { exact: false })).toBeVisible();
+  await page.getByLabel("Shared notes").fill("Half a thought, finished.");
+  await page.unroute("**/*");
+  await context.setOffline(false);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
+});

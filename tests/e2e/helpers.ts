@@ -96,6 +96,8 @@ export async function openAs(browser: Browser, personId: string, options: Browse
   const context = await browser.newContext({ baseURL: "http://127.0.0.1:3010", ...options });
   await context.addCookies([
     { name: "__Host-aic_session", value: token, url: "https://127.0.0.1:3010", secure: true, httpOnly: true, sameSite: "Lax" },
+    // The development server, which cannot use a cookie that needs https.
+    { name: "aic_session", value: token, url: "http://127.0.0.1:3011", httpOnly: true, sameSite: "Lax" },
     { name: "aic_lang", value: lang, url: "http://127.0.0.1:3010" },
   ]);
   return { context, page: await context.newPage() };

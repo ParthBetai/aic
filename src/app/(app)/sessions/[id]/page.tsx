@@ -13,6 +13,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
 import { getSession, listActions, listMoves, listParticipants, listUnfinished } from "@/features/sessions/repo";
+import { speechFor } from "@/features/speech/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime, istClock, istDay } from "@/lib/format";
@@ -27,6 +28,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     return {
       session,
       people: await listParticipants(client, session.assignmentId),
+      speech: await speechFor(client, user.id),
       actions: await listActions(client, id),
       unfinished: await listUnfinished(client, id),
       moves: await listMoves(client, id),
@@ -157,7 +159,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               hasActions={actions.length > 0}
               alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
               people={people}
-              dict={{ room: dict.room, errors: dict.errors, page: dict.page, common: dict.common }}
+              speech={data.speech}
+              dict={{ room: dict.room, errors: dict.errors, page: dict.page, common: dict.common, speech: dict.speech, brand: dict.brand }}
             />
           ) : (
             <section className="stack-8" aria-labelledby="notes-heading">

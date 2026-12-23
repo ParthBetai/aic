@@ -57,6 +57,14 @@
 - **Founders hear a mentor's name only after that mentor accepts.**
 - **A connection is never taken while another is held.** The check that open pages make every five seconds did this, and about ten at the same moment stopped the app. It now uses one, a full pool gives an error after ten seconds instead of waiting for ever, and a test sends sixty checks at once.
 
+## Speaking in notes (step 13)
+
+- **Speech is off unless `SPEECH_SERVICE` is set.** The only setting besides `off` is `test`, which gives the same sample words and sends nothing anywhere. AIC's provider goes behind `SpeechService` in `src/features/speech/service.ts`. With speech off there is no Speak button at all.
+- **Saying yes does not start the microphone.** The question is asked alone, the first time someone presses Speak, and both answers look the same. The server checks the newest answer on every recording, so a no works at once on pages already open.
+- **A recording lasts two minutes at most** and lives only in the page and in one request. It is never written to disk, the database or a log. Sixty recordings an hour are allowed for each person.
+- **`experimental.useOffline` is on in `next.config.ts`.** Without it, a background refresh caught by a dropped connection replaces the page someone is writing on with the browser's offline page. The notes were safe on the device, but the page was gone. A test drops the connection at that moment.
+- **An owner and due date are filled in from the last sentence only**, and nothing is sent until the mentor finishes. A name is matched as it is spelled in the profile, so a Hindi or Bengali sentence fills in the date but usually not the person.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.
