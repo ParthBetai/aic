@@ -31,7 +31,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
   const text = dict.mentors;
 
   return (
-    <AppShell page={page} active="mentoring" returnTo={`/mentors/${id}`}>
+    <AppShell page={page} title={dict.mentors.title} active="mentoring" returnTo={`/mentors/${id}`}>
       <div className="stack-12">
         <h1 className={styles.userText}>{mentor.name}</h1>
         {mentor.headline ? <p className={styles.userText}>{mentor.headline}</p> : null}

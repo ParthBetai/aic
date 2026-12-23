@@ -31,7 +31,7 @@ export default async function DataRequestsPage() {
   const field = { required: true, requiredText: dict.common.required };
 
   return (
-    <AppShell page={page} active={null} returnTo="/data-requests">
+    <AppShell page={page} title={dict.nav.dataRequests} active={null} returnTo="/data-requests">
       <div className="stack-12">
         <h1>{dict.nav.dataRequests}</h1>
         {requests.length === 0 ? <p>{text.queueEmpty}</p> : null}

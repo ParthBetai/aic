@@ -17,7 +17,7 @@ export default async function NewStartupPage() {
   }));
 
   return (
-    <AppShell page={page} active="startups" returnTo="/startups/new">
+    <AppShell page={page} title={dict.startups.addTitle} active="startups" returnTo="/startups/new">
       <h1>{dict.startups.addTitle}</h1>
       <div className={styles.narrow}>
         {cohorts.length > 0 ? (

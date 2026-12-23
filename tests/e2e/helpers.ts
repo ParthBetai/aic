@@ -44,7 +44,10 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
 
 /** Pictures are evidence for a gate. An ordinary run leaves the saved ones alone. */
 export async function saveShot(page: Page, path: string): Promise<void> {
-  if (process.env.SAVE_SHOTS) await page.screenshot({ path, fullPage: true });
+  if (!process.env.SAVE_SHOTS) return;
+  // The browser cannot picture more than 16,384 pixels at once.
+  const fullPage = await page.evaluate(() => document.documentElement.scrollHeight * window.devicePixelRatio < 16_000);
+  await page.screenshot({ path, fullPage });
 }
 
 /** Reaches a control the way a keyboard user does, so an unreachable control fails the test. */
@@ -84,6 +87,11 @@ export function collectConsoleErrors(page: Page): string[] {
   });
   page.on("pageerror", (err) => errors.push(err.message));
   return errors;
+}
+
+/** For afterEach. A page left open keeps asking the server for changes and slows every test after it. */
+export async function closePages({ browser }: { browser: Browser }): Promise<void> {
+  await Promise.all(browser.contexts().map((context) => context.close()));
 }
 
 /** A browser already signed in as a seeded person. Gate 1 covers signing in itself. */

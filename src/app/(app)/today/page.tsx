@@ -39,7 +39,7 @@ export default async function TodayPage() {
   const next = data.next[0];
 
   return (
-    <AppShell page={page} active="today" returnTo="/today">
+    <AppShell page={page} title={dict.nav.today} active="today" returnTo="/today">
       <h1>{greeting(user.fullName, dict)}</h1>
       <div className={`${styles.split} ${styles.splitTwoRows}`}>
         <div className={`stack-32 ${styles.splitMain}`}>

@@ -9,6 +9,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import type { Dictionary } from "@/i18n/en";
 import type { AppLocale } from "@/config/app";
+import { useReady } from "@/lib/use-ready";
 
 export interface JoinFormProps {
   token: string;
@@ -25,9 +26,10 @@ export function JoinForm({
 }: JoinFormProps) {
   const router = useRouter();
   const [consentPhoneReminders, setConsentPhoneReminders] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ text: string; field?: string | undefined } | null>(null);
   const [adultError, setAdultError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,7 +37,7 @@ export function JoinForm({
     const form = new FormData(event.currentTarget);
     const adultConfirmed = form.has("adultConfirmed");
     const phone = String(form.get("phone") ?? "").trim();
-    setErrorMessage(null);
+    setError(null);
     setAdultError(null);
 
     if (!adultConfirmed) {
@@ -59,23 +61,26 @@ export function JoinForm({
           phone: phone || undefined,
         }),
       });
-      const data = (await response.json()) as { nextPath?: string; error?: string };
+      const data = (await response.json()) as { nextPath?: string; error?: string; field?: string };
       if (!response.ok) {
-        setErrorMessage(data.error ?? labels.invalidInviteBody);
+        setError({ text: data.error ?? labels.noAnswer, field: data.field });
         return;
       }
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
-      setErrorMessage(labels.invalidInviteBody);
+      setError({ text: labels.noAnswer });
     } finally {
       setBusy(false);
     }
   };
 
+  const onField = error?.field === "fullName" || (error?.field === "phone" && consentPhoneReminders);
+  const errorOn = (name: string) => (error?.field === name ? { error: error.text } : {});
+
   return (
     <form method="post" onSubmit={handleSubmit} className="stack-24" noValidate>
-      {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
+      {error && !onField ? <Message tone="error">{error.text}</Message> : null}
 
       <TextField
         id="join-full-name"
@@ -85,6 +90,7 @@ export function JoinForm({
         label={labels.fullNameLabel}
         required
         requiredText={requiredText}
+        {...errorOn("fullName")}
       />
 
       <SelectField
@@ -126,6 +132,7 @@ export function JoinForm({
             autoComplete="tel"
             label={labels.phoneOptionalLabel}
             hint={labels.phoneOptionalHint}
+            {...errorOn("phone")}
           />
         ) : null}
         <CheckboxField
@@ -136,7 +143,7 @@ export function JoinForm({
       </fieldset>
 
       <div>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || !ready}>
           {labels.joinButton}
         </Button>
       </div>

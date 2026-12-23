@@ -44,6 +44,7 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
   return (
     <AppShell
       page={page}
+      title={fill(text.listTitle, { count: text[count], scope })}
       active={fromStartups ? "startups" : "reports"}
       returnTo={`/reports/list?${query.toString()}`}
     >

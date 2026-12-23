@@ -93,7 +93,7 @@ export default async function UiShowcasePage() {
 
   return (
     <>
-      <AppHeader
+      <AppHeader title={t.pageTitle}
         locale={locale}
         returnTo="/dev/ui"
         navItems={[

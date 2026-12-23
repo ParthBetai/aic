@@ -26,7 +26,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const send = { failedText: dict.errors.notSaved };
 
   return (
-    <AppShell page={page} active={null} returnTo={`/people/${id}`}>
+    <AppShell page={page} title={dict.nav.peopleAndAccess} active={null} returnTo={`/people/${id}`}>
       <div className={`stack-12 ${styles.userText}`}>
         <p>
           <AppLink href="/people">{text.back}</AppLink>

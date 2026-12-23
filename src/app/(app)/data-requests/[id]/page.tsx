@@ -34,7 +34,7 @@ export default async function DataRequestPage({ params }: { params: Promise<{ id
   const send = { action: `/api/data-requests/${id}`, failedText: dict.errors.notSaved };
 
   return (
-    <AppShell page={page} active={null} returnTo={`/data-requests/${id}`}>
+    <AppShell page={page} title={text.types[request.type]} active={null} returnTo={`/data-requests/${id}`}>
       <div className={`stack-12 ${styles.userText}`}>
         <p>
           <AppLink href="/data-requests">{text.backToQueue}</AppLink>

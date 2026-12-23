@@ -13,7 +13,7 @@ export default async function MePage() {
   const sessions = await listOwnSessions(user.id);
 
   return (
-    <AppShell page={page} active="me" returnTo="/me">
+    <AppShell page={page} title={dict.auth.roleHomeTitle} active="me" returnTo="/me">
       <div className="stack-12">
         <h1 tabIndex={-1}>{dict.auth.roleHomeTitle}</h1>
         <div className="row-wrap">

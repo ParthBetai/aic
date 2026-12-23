@@ -58,7 +58,7 @@ export default async function CohortsPage() {
   const cohorts = await withUserDb(user.id, listCohorts);
 
   return (
-    <AppShell page={page} active="startups" returnTo="/cohorts">
+    <AppShell page={page} title={dict.startups.cohorts} active="startups" returnTo="/cohorts">
       <h1>{dict.startups.cohorts}</h1>
       <Panel className={styles.narrow ?? ""}>
         <div className="stack-16">

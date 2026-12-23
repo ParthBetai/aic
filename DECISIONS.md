@@ -92,6 +92,16 @@
 - Every Hindi page is searched for English words in the browser tests. Names and what people typed are left out. The date and time pickers are drawn by the browser and may still use its language.
 - No Hindi text has been read by a fluent speaker. `npm run hindi:list` writes all of them to `docs/hindi-review.csv`.
 
+## Speed, access and security checks (step 17)
+
+- Every page has its own title. It may name a startup or a session, but never a person, because titles stay in the browser's history.
+- A refused form links its message to the field that caused it, so a screen reader reads both.
+- A form can be sent only once its page is ready. Before that the browser would send it itself and empty it.
+- Signing out is a full page load, so nothing the person had open stays in that tab.
+- Speed is measured in the browser tests on an emulated phone, after the other tests have finished. The limits fail the test.
+- The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
+- `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.

@@ -24,7 +24,7 @@ export default async function MfaPage() {
 
   return (
     <>
-      <AppHeader locale={locale} returnTo="/mfa" />
+      <AppHeader title={dict.auth.mfaRequiredTitle} locale={locale} returnTo="/mfa" />
       <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "640px" }}>
         <div className="stack-8">
           <h1 tabIndex={-1} style={{ textWrap: "balance" }}>

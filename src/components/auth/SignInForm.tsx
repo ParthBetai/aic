@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import type { Dictionary } from "@/i18n/en";
+import { useReady } from "@/lib/use-ready";
 
 export interface SignInFormProps {
   labels: Dictionary["auth"];
@@ -19,6 +20,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
 
   const handleRequestOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -78,7 +80,6 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
   return (
     <div className="stack-16">
       {infoMessage ? <Message tone="info">{infoMessage}</Message> : null}
-      {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
       {step === "email" ? (
         <form method="post" onSubmit={handleRequestOtp} className="stack-16" noValidate>
@@ -95,10 +96,11 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             hint={labels.emailHint}
             required
             requiredText={requiredText}
+            {...(errorMessage ? { error: errorMessage } : {})}
             defaultValue={email}
           />
           <div>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || !ready}>
               {labels.sendCodeButton}
             </Button>
           </div>
@@ -119,9 +121,10 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             hint={labels.codeHint}
             required
             requiredText={requiredText}
+            {...(errorMessage ? { error: errorMessage } : {})}
           />
           <div className="row-wrap">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || !ready}>
               {labels.verifyCodeButton}
             </Button>
             <Button

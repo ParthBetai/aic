@@ -27,7 +27,7 @@ export default async function HelpPage() {
   }));
 
   return (
-    <AppShell page={page} active="help" returnTo="/help">
+    <AppShell page={page} title={text.askTitle} active="help" returnTo="/help">
       <h1>{text.askTitle}</h1>
       <div className={`stack-32 ${styles.narrow}`}>
         <section className="stack-16" aria-label={text.askTitle}>

@@ -31,10 +31,12 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 - `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
 - `DATABASE_ADMIN_URL` (`aic_owner`): used only by background jobs (`job`) and CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
+Every setting is explained in `.env.example`. One to know: `SPEECH_SERVICE=test` always returns the same sample words. Use `off` where real people write notes, until AIC chooses a service.
+
 ## Finding your way
 
 - `src/features/*`: rules and database reads for startups, mentoring, sessions and reports.
-- `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in.
+- `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in. `openRoute()` is for the few requests made before signing in.
 - `src/app/(app)`: the pages. `src/app/api`: one route for each change.
 
 ## Checks and tests
@@ -47,6 +49,7 @@ npm run job reminders # sends the reminders that are due. Start it every hour; r
 npm run job retention # counts what is old enough to remove, and removes nothing
 npm run job retention -- --delete # removes it. Do not schedule this until AIC's legal adviser confirms the periods
 npm run db:first-admin -- name@example.com # a new installation only: prints the first admin's invitation link
+npm run db:prove-restore # backs up, restores into a new database, compares the two and removes the copy. Needs pg_dump on the PATH
 ```
 
 Tests never touch the development database. The database tests clone `aic_test_template`, which is built on every run by migrating, seeding, rolling back and rebuilding. The browser tests use `aic_test_e2e` and a production build on port 3010 (plus a dev server on 3011 for `/dev/ui`).
@@ -80,6 +83,9 @@ All addresses use `.invalid` so mail cannot leave the machine:
 - [DECISIONS.md](DECISIONS.md) — Architectural decisions and package justifications.
 - [docs/ACCESS_TABLE.md](docs/ACCESS_TABLE.md) — Role access matrix and enforcement details.
 - [docs/hindi-review.csv](docs/hindi-review.csv) — Every Hindi text beside its English, for a fluent speaker to correct. `npm run hindi:list` writes it again.
+- [docs/SECURITY.md](docs/SECURITY.md) — Security review, what to do before launch, backup and restore, and speed.
+- One page for each role: [admin](docs/guides/admin.md), [portfolio manager](docs/guides/portfolio-manager.md), [mentor](docs/guides/mentor.md), [founder](docs/guides/founder.md).
+- [docs/WRAP_UP_TEST.md](docs/WRAP_UP_TEST.md) — How AIC tests the wrap-up with five mentors.
 - [docs/BREACH_RESPONSE.md](docs/BREACH_RESPONSE.md) — Draft breach response note with placeholders pending AIC review.
 
 ## Marked placeholders waiting on AIC
@@ -89,3 +95,8 @@ All addresses use `.invalid` so mail cannot leave the machine:
 - `[AIC sender email]`
 - `[AIC Grievance Officer name and email]`
 - `[Data Protection Board of India reporting link]`
+- `[AIC incident lead name and phone]`
+- `[AIC technical contact email]`
+- `[AIC privacy notice placeholder]`
+- `[AIC speech service]`
+- `[Reason for keeping records, confirmed by AIC's legal adviser]`

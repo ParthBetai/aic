@@ -32,7 +32,7 @@ export default async function MyDataPage() {
   const field = { required: true, requiredText: dict.common.required };
 
   return (
-    <AppShell page={page} active="me" returnTo="/my-data">
+    <AppShell page={page} title={text.myData} active="me" returnTo="/my-data">
       <div className="stack-12">
         <h1>{text.myData}</h1>
         <p>

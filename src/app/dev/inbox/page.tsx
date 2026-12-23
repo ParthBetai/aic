@@ -22,7 +22,7 @@ export default async function DevInboxPage() {
 
   return (
     <>
-      <AppHeader
+      <AppHeader title={"Local test inbox"}
         locale={locale}
         returnTo="/dev/inbox"
         navItems={[

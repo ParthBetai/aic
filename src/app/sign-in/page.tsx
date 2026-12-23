@@ -29,7 +29,7 @@ export default async function SignInPage({
 
   return (
     <>
-      <AppHeader locale={locale} returnTo="/sign-in" />
+      <AppHeader title={dict.auth.signInTitle} locale={locale} returnTo="/sign-in" />
       <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "560px" }}>
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.signInTitle}</h1>

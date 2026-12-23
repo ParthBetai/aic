@@ -26,7 +26,7 @@ export default async function PeoplePage() {
   const staff = (await listMfaStaffForAdmin(user.id)).filter((person) => person.id !== user.id);
 
   return (
-    <AppShell page={page} active={null} returnTo="/people">
+    <AppShell page={page} title={dict.nav.peopleAndAccess} active={null} returnTo="/people">
       <h1>{dict.nav.peopleAndAccess}</h1>
       <DataTable
         id="people"

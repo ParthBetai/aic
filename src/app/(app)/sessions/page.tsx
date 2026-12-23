@@ -29,7 +29,7 @@ export default async function SessionsPage() {
   const isStaff = STAFF.includes(user.role);
 
   return (
-    <AppShell page={page} active="sessions" returnTo="/sessions">
+    <AppShell page={page} title={text.title} active="sessions" returnTo="/sessions">
       <div className="stack-12">
         <h1>{text.title}</h1>
         {isStaff ? (

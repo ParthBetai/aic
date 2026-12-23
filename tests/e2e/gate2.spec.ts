@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { istClock, istDay } from "@/lib/format";
-import { checkPage, latestEmailText, openAs, ownerQuery, pressOn, saveShot, tabTo } from "./helpers";
+import { checkPage, closePages, latestEmailText, openAs, ownerQuery, pressOn, saveShot, tabTo } from "./helpers";
+
+test.afterEach(closePages);
 
 const SHOTS = "docs/screenshots/gate2";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

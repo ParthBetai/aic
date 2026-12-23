@@ -28,7 +28,7 @@ export default async function StartupsPage() {
   });
 
   return (
-    <AppShell page={page} active="startups" returnTo="/startups">
+    <AppShell page={page} title={dict.startups.title} active="startups" returnTo="/startups">
       <div className="stack-12">
         <h1>{dict.startups.title}</h1>
         {user.role === "admin" ? (

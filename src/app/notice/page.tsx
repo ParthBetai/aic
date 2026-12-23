@@ -19,7 +19,7 @@ export default async function NoticePage() {
     fill(text.noticeFrom, { version, date: formatIstDate(date, dict.brand.dateLocale) });
   return (
     <>
-      <AppHeader locale={locale} returnTo="/notice" />
+      <AppHeader title={dict.auth.noticeHeading} locale={locale} returnTo="/notice" />
       <main id="main-content" className={`shell-main stack-24 ${styles.userText}`}>
         <h1>{dict.auth.noticeHeading}</h1>
         {current ? (

@@ -52,7 +52,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.notSaved };
 
   return (
-    <AppShell page={page} active="mentoring" returnTo={`/requests/${id}`}>
+    <AppShell page={page} title={text.findTitle} active="mentoring" returnTo={`/requests/${id}`}>
       <div className="stack-12">
         <h1>{text.findTitle}</h1>
         <blockquote className={`${styles.quote} ${styles.userText}`}>{request.need}</blockquote>

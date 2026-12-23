@@ -240,7 +240,7 @@ async function FounderHome({ page }: { page: PageContext }) {
 export default async function HomePage() {
   const page = await requirePage({ roles: ["mentor", "founder"] });
   return (
-    <AppShell page={page} active="home" returnTo="/home">
+    <AppShell page={page} title={page.dict.nav.home} active="home" returnTo="/home">
       <h1>{greeting(page.user.fullName, page.dict)}</h1>
       {page.user.role === "mentor" ? <MentorHome page={page} /> : <FounderHome page={page} />}
     </AppShell>

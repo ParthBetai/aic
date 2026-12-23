@@ -804,6 +804,10 @@
   gap: var(--space-12);
 }
 
+.actionRow button {
+  white-space: nowrap;
+}
+
 .actionDone {
   text-decoration: line-through;
 }

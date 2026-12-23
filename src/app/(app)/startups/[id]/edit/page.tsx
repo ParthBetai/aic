@@ -21,7 +21,7 @@ export default async function EditStartupPage({ params }: { params: Promise<{ id
   if (!startup) notFound();
 
   return (
-    <AppShell page={page} active="startups" returnTo={`/startups/${id}/edit`}>
+    <AppShell page={page} title={fill(dict.startups.editTitle, { name: startup.name })} active="startups" returnTo={`/startups/${id}/edit`}>
       <h1 className={styles.userText}>{fill(dict.startups.editTitle, { name: startup.name })}</h1>
       <div className={styles.narrow}>
         <ApiForm

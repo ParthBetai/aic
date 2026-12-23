@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
-import { checkPage, englishWords, latestEmailText, openAs, ownerQuery } from "./helpers";
+import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery } from "./helpers";
+
+test.afterEach(closePages);
 
 const SHOTS = "docs/screenshots/gate3";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -518,16 +520,27 @@ test("a role change warns first, then signs the person out at once", async ({ br
   await expect(admin.getByRole("row", { name: /Changed the role: person/ }).first()).toBeVisible();
 });
 
+test("a form sent before its page is ready keeps what was typed", async ({ browser }) => {
+  const { page } = await openAs(browser, person(1), desktop);
+  await page.route(/\.js(\?|$)/, (route) => route.abort());
+  for (const [url, label] of [["/startups/new", "Startup name"], ["/my-data", "Full name"], ["/sign-in?signedOut=1", "Email"]] as const) {
+    if (url.startsWith("/sign-in")) await page.context().clearCookies();
+    await page.goto(url);
+    const field = page.getByLabel(label).first();
+    await field.fill("typed early");
+    await field.press("Enter");
+    await page.waitForTimeout(300);
+    await expect(field, url).toHaveValue("typed early");
+  }
+});
+
 test("a saved change whose email failed says so before moving on", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.goto("/startups/new");
   await page.route("**/api/startups", (route) =>
     route.fulfill({ json: { next: "/startups", notice: "Saved, but the email did not go out.", onward: "Continue" } })
   );
-  await page.locator("main form").evaluate((form: HTMLFormElement) => {
-    form.noValidate = true;
-    form.requestSubmit();
-  });
+  await page.getByRole("button", { name: "Add a startup" }).click();
   await expect(page.getByText("Saved, but the email did not go out.")).toBeVisible();
   await expect(page.locator("main form")).toHaveCount(0);
   await page.getByRole("link", { name: "Continue" }).click();

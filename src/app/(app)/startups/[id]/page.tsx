@@ -81,7 +81,7 @@ export default async function StartupPage({
   const filterLabel: Record<Show, string> = { all: text.showAll, sessions: text.showSessions, stages: text.showStages };
 
   return (
-    <AppShell page={page} active="startups" returnTo={path}>
+    <AppShell page={page} title={startup.name} active="startups" returnTo={path}>
       <div className="stack-12">
         <h1 className={styles.userText}>{startup.name}</h1>
         <p className={styles.userText}>{startup.synopsis || text.noSynopsis}</p>

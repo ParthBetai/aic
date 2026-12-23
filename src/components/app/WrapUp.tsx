@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NoteConflict, SaveStatus } from "@/components/app/NoteStatus";
-import { useReady } from "@/components/app/NoteEditor";
 import { Speak, type SpeakProps } from "@/components/app/Speak";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -15,6 +14,7 @@ import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { istDay } from "@/lib/format";
+import { useReady } from "@/lib/use-ready";
 
 type Step = "met" | "moved" | "how" | "who";
 

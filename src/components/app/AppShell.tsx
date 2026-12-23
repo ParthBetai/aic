@@ -27,17 +27,20 @@ const MENU: Record<UserRole, ReadonlyArray<NavKey>> = {
 
 export interface AppShellProps {
   page: PageContext;
+  /** What the browser tab and a screen reader call this page. */
+  title: string;
   active: NavKey | null;
   /** This page's own address, so a language change comes back to it. */
   returnTo: string;
   children: ReactNode;
 }
 
-export function AppShell({ page, active, returnTo, children }: AppShellProps) {
+export function AppShell({ page, title, active, returnTo, children }: AppShellProps) {
   const { user, locale, dict } = page;
   return (
     <>
       <AppHeader
+        title={title}
         locale={locale}
         returnTo={returnTo}
         navItems={MENU[user.role].map((key) => ({

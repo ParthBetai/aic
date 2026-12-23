@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { checkPage, collectConsoleErrors, openAs, englishWords } from "./helpers";
+import { checkPage, closePages, collectConsoleErrors, englishWords, openAs } from "./helpers";
+
+test.afterEach(closePages);
 
 const SHOTS = "docs/screenshots/gate3";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -74,6 +76,8 @@ for (const view of [desktop, phone]) {
         test(`${who} ${name} at ${width} in ${lang}`, async ({ browser }) => {
           const { page } = await openAs(browser, id, view, lang);
           const errors = collectConsoleErrors(page);
+          const addresses: string[] = [];
+          page.on("request", (request) => addresses.push(decodeURIComponent(request.url())));
           await page.goto(url);
           await expect(page.locator("main h1")).toBeVisible();
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
@@ -88,6 +92,8 @@ for (const view of [desktop, phone]) {
           expect(scriptKb, `script size on ${url}`).toBeGreaterThan(0);
           expect.soft(scriptKb, `script size on ${url}`).toBeLessThan(150);
           expect(errors).toEqual([]);
+          // Nothing personal in an address: no email, no phone number, no name.
+          expect(addresses.filter((address) => /@|\+91|deshmukh|iyer|sunita|farhan|siddiqui|rao\b/i.test(address))).toEqual([]);
         });
       }
     }

@@ -51,7 +51,7 @@ export default async function MentorsPage() {
   }
 
   return (
-    <AppShell page={page} active="mentoring" returnTo="/mentors">
+    <AppShell page={page} title={text.title} active="mentoring" returnTo="/mentors">
       <div className="stack-12">
         <h1>{text.title}</h1>
         <p>

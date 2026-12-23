@@ -46,7 +46,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
 
   return (
-    <AppShell page={page} active="sessions" returnTo={`/sessions/${id}`}>
+    <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}`}>
       <div className="stack-12">
         <h1 className={styles.userText}>{session.title}</h1>
         <div className="row-wrap">

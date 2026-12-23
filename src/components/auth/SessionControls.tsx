@@ -18,6 +18,10 @@ export interface SessionControlsProps {
   dateLocale: string;
 }
 
+/** A full page load, so nothing the person had open stays in this tab's memory. */
+// eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an in-page move would keep it
+const leave = () => window.location.assign("/sign-in?signedOut=1");
+
 export function SessionControls({
   sessions,
   currentSessionId,
@@ -37,8 +41,7 @@ export function SessionControls({
       if (!response.ok) throw new Error("sign out refused");
       // Only after the server has signed out: a failed attempt must not lose unsent notes.
       clearDevice();
-      router.push("/sign-in?signedOut=1");
-      router.refresh();
+      leave();
     } catch {
       setStatusMessage(labels.signOutFailed);
       setBusy(false);
@@ -56,9 +59,8 @@ export function SessionControls({
     if (response.ok) {
       if (sessionId === currentSessionId) {
         clearDevice();
-        router.push("/sign-in?signedOut=1");
-      }
-      router.refresh();
+        leave();
+      } else router.refresh();
     } else {
       setStatusMessage(commonLabels.genericError);
     }

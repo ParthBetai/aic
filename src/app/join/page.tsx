@@ -36,7 +36,7 @@ export default async function JoinPage({
 
   return (
     <>
-      <AppHeader locale={locale} returnTo={returnTo} />
+      <AppHeader title={dict.auth.joinTitle} locale={locale} returnTo={returnTo} />
       <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "680px" }}>
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.joinTitle}</h1>

@@ -80,7 +80,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const isEmpty = counts.cohort.length === 0;
 
   return (
-    <AppShell page={page} active="reports" returnTo={`/reports?month=${month}`}>
+    <AppShell page={page} title={fill(text.monthTitle, { month: monthName })} active="reports" returnTo={`/reports?month=${month}`}>
       <div className="stack-12">
         <h1>{fill(text.monthTitle, { month: monthName })}</h1>
         <p className="print-only">
