@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+npm run scan:secrets
+npm run scan:rules
+npm run typecheck
+npm run lint
+npm run test

@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: aic-workspace-postgres
+    environment:
+      POSTGRES_DB: aic_workspace
+      POSTGRES_USER: aic_owner
+      POSTGRES_PASSWORD: local_dev_owner_change_me
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - aic_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aic_owner -d aic_workspace"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.24
+    container_name: aic-workspace-mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  aic_pgdata:

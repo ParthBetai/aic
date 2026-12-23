@@ -1,0 +1,85 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import nodemailer from "nodemailer";
+import { getServerEnv } from "@/lib/env";
+
+export interface OutgoingEmail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+export interface StoredLocalEmail {
+  id: string;
+  to: string;
+  from: string;
+  subject: string;
+  text: string;
+  sentAt: string;
+}
+
+const INBOX_DIR = path.join(process.cwd(), ".local-inbox");
+
+export function getLocalInboxDir(): string {
+  return INBOX_DIR;
+}
+
+/**
+ * Sends a plain-text email via SMTP or writes to the local test inbox directory.
+ * Never log message contents or recipient emails to stdout.
+ */
+export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }> {
+  const env = getServerEnv();
+  const id = crypto.randomUUID();
+
+  if (env.EMAIL_TRANSPORT === "file") {
+    fs.mkdirSync(INBOX_DIR, { recursive: true });
+    const record: StoredLocalEmail = {
+      id,
+      to: message.to,
+      from: env.EMAIL_FROM,
+      subject: message.subject,
+      text: message.text,
+      sentAt: new Date().toISOString(),
+    };
+    const filePath = path.join(INBOX_DIR, `${Date.now()}-${id}.json`);
+    fs.writeFileSync(filePath, JSON.stringify(record, null, 2), "utf8");
+    return { id };
+  }
+
+  const transport = nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE,
+    ...(env.SMTP_USER && env.SMTP_PASS
+      ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }
+      : {}),
+  });
+
+  await transport.sendMail({
+    from: env.EMAIL_FROM,
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+  });
+
+  return { id };
+}
+
+export function readLocalInbox(): StoredLocalEmail[] {
+  if (!fs.existsSync(INBOX_DIR)) return [];
+  const files = fs
+    .readdirSync(INBOX_DIR)
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .reverse();
+
+  const items: StoredLocalEmail[] = [];
+  for (const file of files.slice(0, 100)) {
+    const raw = fs.readFileSync(path.join(INBOX_DIR, file), "utf8");
+    const parsed = JSON.parse(raw) as StoredLocalEmail;
+    items.push(parsed);
+  }
+  return items;
+}

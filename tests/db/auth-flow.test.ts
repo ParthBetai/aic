@@ -1,0 +1,231 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { execSync } from "node:child_process";
+import { Client } from "pg";
+import { closeDbPools } from "@/lib/db";
+import { readLocalInbox } from "@/lib/email";
+import { computeTotpCode } from "@/lib/crypto";
+import {
+  acceptInvitation,
+  beginMfaEnrollment,
+  createInvitation,
+  getCurrentSessionUser,
+  lookupInvitationByToken,
+  requestSignInOtp,
+  revokeCurrentSession,
+  verifyMfaForSession,
+  verifySignInOtp,
+} from "@/features/auth/service";
+import { listOwnSessions, revokeAllOwnSessions } from "@/features/auth/repo";
+
+const ADMIN_URL =
+  process.env.DATABASE_ADMIN_URL ??
+  "postgres://aic_owner:local_dev_owner_change_me@127.0.0.1:5432/aic_workspace";
+const APP_URL =
+  process.env.DATABASE_URL ??
+  "postgres://aic_app:local_dev_app_change_me@127.0.0.1:5432/aic_workspace";
+
+const ADMIN_ID = "10000000-0000-4000-8000-000000000001";
+const INBOX_DIR = path.join(process.cwd(), ".local-inbox");
+
+function extractLatestOtp(recipientEmail: string): string {
+  const email = readLocalInbox().find((m) => m.to.toLowerCase() === recipientEmail.toLowerCase());
+  if (!email) throw new Error(`No email found for ${recipientEmail}`);
+  const match = email.text.match(/\b(\d{6})\b/);
+  if (!match?.[1]) throw new Error("No 6-digit OTP found in email body");
+  return match[1];
+}
+
+describe("end-to-end auth flow for all four roles", () => {
+  beforeAll(() => {
+    process.env.DATABASE_ADMIN_URL = ADMIN_URL;
+    process.env.DATABASE_URL = APP_URL;
+    process.env.AUTH_SECRET = "test-auth-secret-minimum-32-bytes-long-value";
+    process.env.MFA_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString("base64");
+    process.env.APP_ORIGIN = "http://127.0.0.1:3000";
+    process.env.EMAIL_TRANSPORT = "file";
+    process.env.EMAIL_FROM = "noreply@aic.test.invalid";
+
+    fs.rmSync(INBOX_DIR, { recursive: true, force: true });
+    execSync("npx.cmd tsx db/scripts/migrate.ts", { env: process.env, stdio: "pipe" });
+    execSync("npx.cmd tsx db/scripts/seed.ts", { env: process.env, stdio: "pipe" });
+  });
+
+  afterAll(async () => {
+    // Clean up test-created accounts/invitations so seeded state stays predictable.
+    const client = new Client({ connectionString: ADMIN_URL });
+    await client.connect();
+    try {
+      await client.query(`DELETE FROM auth_rate_limits`);
+      await client.query(`DELETE FROM auth_otp_codes`);
+      await client.query(`DELETE FROM auth_sessions`);
+      await client.query(`DELETE FROM auth_mfa`);
+      await client.query(`DELETE FROM invitations WHERE email_normalized LIKE 'new-%@aic.test.invalid'`);
+      await client.query(
+        `DELETE FROM profiles WHERE id IN (SELECT person_id FROM contact_emails WHERE email_normalized LIKE 'new-%@aic.test.invalid')`
+      );
+    } finally {
+      await client.end();
+    }
+    await closeDbPools();
+    fs.rmSync(INBOX_DIR, { recursive: true, force: true });
+  });
+
+  it("refuses joining without 18+ confirmation and leaves no account behind", async () => {
+    const invite = await createInvitation({
+      adminUserId: ADMIN_ID,
+      email: "new-founder@aic.test.invalid",
+      role: "founder",
+    });
+    const token = new URL(invite.joinUrl).searchParams.get("token");
+    expect(token).toBeTruthy();
+    // No personal data in join URL.
+    expect(invite.joinUrl).not.toContain("new-founder");
+
+    const lookup = await lookupInvitationByToken(token!);
+    expect(lookup.valid).toBe(true);
+
+    const refused = await acceptInvitation({
+      token: token!,
+      fullName: "Underage Attempt",
+      language: "en",
+      adultConfirmed: false,
+      consentPhoneReminders: false,
+      consentSpeechToText: false,
+      userAgent: "Vitest",
+    });
+    expect(refused).toEqual({ ok: false, reason: "adult_required" });
+
+    // Confirm nothing was stored.
+    const client = new Client({ connectionString: ADMIN_URL });
+    await client.connect();
+    try {
+      const res = await client.query(
+        `SELECT count(*)::int AS n FROM contact_emails WHERE email_normalized = 'new-founder@aic.test.invalid'`
+      );
+      expect(res.rows[0]?.n).toBe(0);
+    } finally {
+      await client.end();
+    }
+
+    // Now accept with BOTH optional consents left unticked.
+    const accepted = await acceptInvitation({
+      token: token!,
+      fullName: "New Founder",
+      language: "hi",
+      adultConfirmed: true,
+      consentPhoneReminders: false,
+      consentSpeechToText: false,
+      userAgent: "Vitest Chrome/130.0",
+    });
+    expect(accepted.ok).toBe(true);
+    if (!accepted.ok) return;
+
+    const sessionUser = await getCurrentSessionUser(accepted.rawToken);
+    expect(sessionUser?.role).toBe("founder");
+    expect(sessionUser?.mfaRequired).toBe(false);
+
+    // Invitation cannot be reused.
+    const secondTry = await lookupInvitationByToken(token!);
+    expect(secondTry.valid).toBe(false);
+
+    await revokeCurrentSession(accepted.rawToken);
+    expect(await getCurrentSessionUser(accepted.rawToken)).toBeNull();
+  });
+
+  it("signs in admin and portfolio manager with OTP + TOTP second step + recovery code", async () => {
+    for (const email of ["admin@aic.test.invalid", "pm1@aic.test.invalid"]) {
+      const req = await requestSignInOtp(email);
+      expect(req.ok).toBe(true);
+      const otp = extractLatestOtp(email);
+
+      const ver = await verifySignInOtp({ email, code: otp, userAgent: "Vitest" });
+      expect(ver.ok).toBe(true);
+      if (!ver.ok) return;
+
+      expect(ver.user.mfaRequired).toBe(true);
+      expect(ver.user.mfaVerified).toBe(false);
+
+      const enrollment = await beginMfaEnrollment(ver.user);
+      expect(enrollment.alreadyEnrolled).toBe(false);
+      expect(enrollment.secretBase32).toBeTruthy();
+      expect(enrollment.qrDataUrl).toContain("data:image/png;base64,");
+
+      const totp = computeTotpCode(enrollment.secretBase32!);
+      const mfaOk = await verifyMfaForSession({ user: ver.user, code: totp });
+      expect(mfaOk.ok).toBe(true);
+      if (!mfaOk.ok) return;
+      expect(mfaOk.recoveryCodesShownOnce).toHaveLength(8);
+
+      const verifiedUser = await getCurrentSessionUser(ver.rawToken);
+      expect(verifiedUser?.mfaVerified).toBe(true);
+
+      // Reusing same OTP fails (single-use).
+      const replay = await verifySignInOtp({ email, code: otp, userAgent: "Vitest" });
+      expect(replay.ok).toBe(false);
+
+      // Sign out everywhere revokes active sessions.
+      const before = await listOwnSessions(ver.user.id);
+      expect(before.length).toBeGreaterThanOrEqual(1);
+      await revokeAllOwnSessions(ver.user.id);
+      expect(await getCurrentSessionUser(ver.rawToken)).toBeNull();
+    }
+  });
+
+  it("returns neutral success for unknown emails, locks OTP after 5 wrong tries, and signs in mentor & founder", async () => {
+    const unknown = await requestSignInOtp("nobody@aic.test.invalid");
+    expect(unknown.ok).toBe(true);
+    expect(readLocalInbox().some((m) => m.to === "nobody@aic.test.invalid")).toBe(false);
+
+    // Mentor sign in
+    await requestSignInOtp("sunita@aic.test.invalid");
+    const mentorOtp = extractLatestOtp("sunita@aic.test.invalid");
+
+    // 5 wrong attempts lock the OTP even if the 6th is right.
+    for (let i = 0; i < 5; i += 1) {
+      const bad = await verifySignInOtp({
+        email: "sunita@aic.test.invalid",
+        code: mentorOtp === "000000" ? "111111" : "000000",
+        userAgent: "Vitest",
+      });
+      expect(bad.ok).toBe(false);
+    }
+    const locked = await verifySignInOtp({
+      email: "sunita@aic.test.invalid",
+      code: mentorOtp,
+      userAgent: "Vitest",
+    });
+    expect(locked.ok).toBe(false);
+
+    // Request a fresh OTP and succeed for mentor.
+    await requestSignInOtp("sunita@aic.test.invalid");
+    const freshMentorOtp = extractLatestOtp("sunita@aic.test.invalid");
+    const mentorOk = await verifySignInOtp({
+      email: "sunita@aic.test.invalid",
+      code: freshMentorOtp,
+      userAgent: "Vitest",
+    });
+    expect(mentorOk.ok).toBe(true);
+    if (mentorOk.ok) {
+      expect(mentorOk.user.role).toBe("mentor");
+      expect(mentorOk.user.mfaRequired).toBe(false);
+      await revokeCurrentSession(mentorOk.rawToken);
+    }
+
+    // Founder sign in
+    await requestSignInOtp("farhan@aic.test.invalid");
+    const founderOtp = extractLatestOtp("farhan@aic.test.invalid");
+    const founderOk = await verifySignInOtp({
+      email: "farhan@aic.test.invalid",
+      code: founderOtp,
+      userAgent: "Vitest",
+    });
+    expect(founderOk.ok).toBe(true);
+    if (founderOk.ok) {
+      expect(founderOk.user.role).toBe("founder");
+      expect(founderOk.user.mfaRequired).toBe(false);
+      await revokeCurrentSession(founderOk.rawToken);
+    }
+  });
+});
