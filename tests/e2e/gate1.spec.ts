@@ -53,6 +53,7 @@ for (const view of VIEWS) {
            VALUES ($1, $2, $3, now() + INTERVAL '1 day', '10000000-0000-4000-8000-000000000001')`,
           [email, crypto.createHash("sha256").update(token).digest("hex"), role]
         );
+        const start = role === "mentor" || role === "founder" ? "**/home" : "**/today";
         const signOut = page.getByRole("button", { name: words.signOut, exact: true });
 
         await page.goto(`/join?token=${token}`);
@@ -74,9 +75,10 @@ for (const view of VIEWS) {
           await pressOn(page, page.locator("#mfa-recovery-ack"), "Space");
           await pressOn(page, page.getByRole("button", { name: words.confirm }), "Enter");
         }
-        await page.waitForURL("**/workspace");
+        await page.waitForURL(start);
+        await page.goto("/me");
         await expect(page.locator("html")).toHaveAttribute("lang", view.lang);
-        await checkPage(page, `/workspace ${role} ${tag}`, `${SHOTS}/workspace-${role}-${tag}.png`);
+        await checkPage(page, `/me ${role} ${tag}`, `docs/screenshots/gate3/me-${role}-${tag}.png`);
         await pressOn(page, signOut, "Enter");
         await page.waitForURL("**/sign-in?signedOut=1");
 
@@ -86,10 +88,11 @@ for (const view of VIEWS) {
           await typeInto(page, page.locator("#mfa-code"), recoveryCode);
           await page.keyboard.press("Enter");
         }
-        await page.waitForURL("**/workspace");
+        await page.waitForURL(start);
+        await page.goto("/me");
         await pressOn(page, signOut, "Enter");
         await page.waitForURL("**/sign-in?signedOut=1");
-        await page.goto("/workspace");
+        await page.goto("/me");
         await expect(page).toHaveURL(/sign-in/);
         expect(errors).toEqual([]);
       });
@@ -116,8 +119,9 @@ test("an admin invites a person, and the language switch keeps the page", async 
   await page.keyboard.press("Enter");
   await page.locator("#mfa-recovery-ack").check();
   await page.getByRole("button", { name: "Confirm and continue" }).click();
-  await page.waitForURL("**/workspace");
+  await page.waitForURL("**/today");
 
+  await page.goto("/people");
   await typeInto(page, page.locator("#invite-email"), "e2e-invited@aic.test.invalid");
   await tabTo(page, page.getByRole("button", { name: "Send invitation" }));
   await page.keyboard.press("Enter");

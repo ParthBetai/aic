@@ -71,7 +71,7 @@ export default async function CohortsPage() {
           {cohorts.map((cohort) => (
             <Disclosure
               key={cohort.id}
-              summary={`${cohort.name}: ${formatIstDate(cohort.startsOn)} - ${formatIstDate(cohort.endsOn)}`}
+              summary={`${cohort.name}: ${formatIstDate(cohort.startsOn, dict.brand.dateLocale)} - ${formatIstDate(cohort.endsOn, dict.brand.dateLocale)}`}
             >
               <CohortForm dict={dict} cohort={cohort} />
             </Disclosure>

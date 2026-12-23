@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { STAFF } from "@/features/auth/guard";
 import { getCurrentSessionUser } from "@/features/auth/service";
 
 export const dynamic = "force-dynamic";
@@ -8,5 +9,6 @@ export default async function HomePage(): Promise<never> {
   if (!user) {
     redirect("/sign-in");
   }
-  redirect(user.mfaRequired && !user.mfaVerified ? "/mfa" : "/workspace");
+  if (user.mfaRequired && !user.mfaVerified) redirect("/mfa");
+  redirect(STAFF.includes(user.role) ? "/today" : "/home");
 }

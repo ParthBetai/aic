@@ -122,7 +122,7 @@ export default async function StartupPage({
             <ol className={styles.plainList}>
               {timeline.map((entry) => (
                 <li key={entry.id} className="stack-4">
-                  <p className="muted-text">{formatIstDate(entry.at)}</p>
+                  <p className="muted-text">{formatIstDate(entry.at, dict.brand.dateLocale)}</p>
                   <h3 className={styles.entryTitle}>
                     {entry.kind === "session" ? (
                       <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink>
@@ -149,7 +149,7 @@ export default async function StartupPage({
                 {upcoming.map((session) => (
                   <li key={session.id}>
                     <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
-                    <p className="muted-text">{formatIstDateTime(session.startsAt)}</p>
+                    <p className="muted-text">{formatIstDateTime(session.startsAt, dict.brand.dateLocale)}</p>
                   </li>
                 ))}
               </ul>

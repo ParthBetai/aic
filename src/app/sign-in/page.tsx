@@ -18,7 +18,7 @@ export default async function SignInPage({
 }) {
   const user = await getCurrentSessionUser();
   if (user) {
-    redirect(user.mfaRequired && !user.mfaVerified ? "/mfa" : "/workspace");
+    redirect(user.mfaRequired && !user.mfaVerified ? "/mfa" : "/");
   }
 
   const params = await searchParams;

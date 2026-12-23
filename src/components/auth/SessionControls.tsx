@@ -17,6 +17,7 @@ export interface SessionControlsProps {
   currentSessionId: string;
   labels: Dictionary["auth"];
   commonLabels: Dictionary["common"];
+  dateLocale: string;
 }
 
 export function SessionControls({
@@ -24,6 +25,7 @@ export function SessionControls({
   currentSessionId,
   labels,
   commonLabels,
+  dateLocale,
 }: SessionControlsProps) {
   const router = useRouter();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function SessionControls({
     {
       key: "lastSeen",
       header: labels.lastActiveHeader,
-      render: (row) => formatIstDateTime(row.lastSeenAt),
+      render: (row) => formatIstDateTime(row.lastSeenAt, dateLocale),
     },
     {
       key: "action",

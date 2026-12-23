@@ -22,7 +22,7 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
     <AppShell page={page} active="sessions" returnTo={`/sessions/${id}/wrap-up`}>
       <div className={`stack-24 ${styles.stepMain}`}>
         <p className={styles.userText}>
-          {session.title}, {session.startupName}. {formatIstDateTime(session.startsAt)}
+          {session.title}, {session.startupName}. {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
         </p>
         {session.startsAt > new Date() ? (
           <p>{dict.errors.session_not_started}</p>

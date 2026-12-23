@@ -6,7 +6,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 
 - **`aic_app` (`DATABASE_URL`)**: Executes all signed-in domain requests inside a transaction with transaction-local `app.user_id`. Blocked from `auth_otp_codes`, `auth_mfa`, and `auth_rate_limits`.
 - **`aic_auth` (`DATABASE_AUTH_URL`)**: Executes pre-auth OTP, invitation lookup/acceptance, TOTP enrollment/verification, session lookup/creation, and hashed IP rate-limit updates. Blocked from reading `startups`, `startup_finances`, `sessions`, `session_notes`, `next_actions`, `data_requests`, and `audit_log`.
-- **`aic_owner` (`DATABASE_ADMIN_URL`)**: Never used by the running app; used only by CLI migrations, rollback, RLS policy guard, and local/test seed scripts.
+- **`aic_owner` (`DATABASE_ADMIN_URL`)**: Never used by the running app; used only by the named background jobs, CLI migrations, rollback, the RLS policy guard, and local/test seed scripts.
 
 ## Role access matrix
 
@@ -36,5 +36,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 - `session_clashes()` runs for staff only and never names the other startup. `session_recipients()` can be called only by `aic_auth`, to send link-only emails.
 - Mentors may change only a session's outcome and a suggested new time. Sessions, notes and actions check the sender again on every request.
 
+- Reminders: a portfolio manager may add a `nudge:` row for a session they manage and read what was sent about it. Timed reminders (`notes:`) are written only by the background job.
+- The background jobs in `src/jobs/` use `aic_owner`. The running app never does.
 - `npm run test:db` runs a 620-check matrix (`tests/db/access-matrix.test.ts`: 31 tables × 5 actors × 4 actions) plus targeted field-trigger, anchor-limit, MFA replay/reset, IP rate-limit, and content-free audit tests.
 - `npm run db:check-rls` verifies every table in `public` has `ENABLE + FORCE ROW LEVEL SECURITY` and explicit policies for `SELECT`, `INSERT`, `UPDATE`, and `DELETE`, and that both `aic_app` and `aic_auth` remain unprivileged.

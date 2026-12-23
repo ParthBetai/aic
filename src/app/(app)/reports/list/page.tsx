@@ -56,12 +56,12 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
       {rows.length > 0 ? (
         <SessionTable
           id="report-list"
-          caption={fill(text.listCaption, { n: rows.length, month: formatMonth(month) })}
+          caption={fill(text.listCaption, { n: rows.length, month: formatMonth(month, dict.brand.dateLocale) })}
           rows={rows}
           dict={dict}
         />
       ) : (
-        <p>{fill(text.listCaption, { n: 0, month: formatMonth(month) })}</p>
+        <p>{fill(text.listCaption, { n: 0, month: formatMonth(month, dict.brand.dateLocale) })}</p>
       )}
     </AppShell>
   );

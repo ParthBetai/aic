@@ -65,7 +65,7 @@ export default async function SessionsPage() {
           <ul className={styles.plainList}>
             {endedNotes.map((note) => (
               <li key={note.id} className="stack-4">
-                <p className="muted-text">{formatIstDate(note.recordedAt)}</p>
+                <p className="muted-text">{formatIstDate(note.recordedAt, dict.brand.dateLocale)}</p>
                 <p className={styles.userText}>{note.body}</p>
               </li>
             ))}

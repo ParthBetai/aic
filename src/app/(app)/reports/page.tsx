@@ -24,7 +24,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const month = isMonth(asked) ? asked : istDay().slice(0, 7);
   const counts = await withUserDb(user.id, (client) => countMonth(client, month));
   const text = dict.reports;
-  const monthName = formatMonth(month);
+  const monthName = formatMonth(month, dict.brand.dateLocale);
 
   const groupLabel = (split: Split | null, row: CountRow) =>
     split === "stage"
