@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkPage, collectConsoleErrors, openAs } from "./helpers";
+import { checkPage, collectConsoleErrors, openAs, englishWords } from "./helpers";
 
 const SHOTS = "docs/screenshots/gate3";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -78,6 +78,7 @@ for (const view of [desktop, phone]) {
           await expect(page.locator("main h1")).toBeVisible();
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
           await checkPage(page, `${who} ${name} ${lang} ${width}`, `${SHOTS}/${who}-${name}-${lang}-${width}.png`);
+          if (lang === "hi") expect(await englishWords(page), `English left on ${url}`).toEqual([]);
           const scriptKb = await page.evaluate(
             () =>
               (performance.getEntriesByType("resource") as PerformanceResourceTiming[])

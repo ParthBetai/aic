@@ -79,6 +79,7 @@ All addresses use `.invalid` so mail cannot leave the machine:
 
 - [DECISIONS.md](DECISIONS.md) — Architectural decisions and package justifications.
 - [docs/ACCESS_TABLE.md](docs/ACCESS_TABLE.md) — Role access matrix and enforcement details.
+- [docs/hindi-review.csv](docs/hindi-review.csv) — Every Hindi text beside its English, for a fluent speaker to correct. `npm run hindi:list` writes it again.
 - [docs/BREACH_RESPONSE.md](docs/BREACH_RESPONSE.md) — Draft breach response note with placeholders pending AIC review.
 
 ## Marked placeholders waiting on AIC

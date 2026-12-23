@@ -113,8 +113,10 @@ export const en = {
     devInboxLink: "Open local test inbox (dev only)",
     devUiLink: "Open component showcase (dev only)",
     roleRulesSummaryHeading: "Access rules",
+    otherDevice: "Another browser",
+    noAnswer: "That did not go through. Check your connection and try again.",
     deviceHeader: "Device",
-    lastActiveHeader: "Last active (IST)",
+    lastActiveHeader: "Last active (India time)",
     inviteHeading: "Invite a person",
     inviteIntro: "They get an email with a link that works once, for 7 days.",
     inviteRoleLabel: "Role",
@@ -289,6 +291,7 @@ export const en = {
     account_closed: "This account is closed. A closed account stays closed.",
     ownAccount: "You cannot do this to your own account. Ask another admin.",
     alreadyAsked: "You have already asked for this. AIC is working on it.",
+    badCode: "Enter the six digits from your email.",
     badPhone: "Enter a phone number like 98765 43210, or leave it empty.",
     badEmail: "Enter an email address like name@example.com.",
     badDays: "Enter a whole number of days from 30 to 3650.",
@@ -725,6 +728,12 @@ export const en = {
     back: "Back to the counts",
   },
   emails: {
+    codeSubject: "Your {app} sign-in code",
+    codeBody:
+      "Your six-digit sign-in code is: {code}\n\nThis code works once, for {n} minutes. If you did not ask for it, ignore this email.",
+    joinSubject: "Invitation to {app}",
+    joinBody:
+      "AIC invites you to join {app}. Open the link at the end of this email to read the privacy notice and create your account. It works once, for {n} days. Do not pass it on.",
     scheduledSubject: "A session was scheduled",
     scheduledBody: "A session was scheduled for you. See the time and plan:",
     movedSubject: "A session has a new time",

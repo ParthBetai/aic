@@ -95,8 +95,9 @@ export function ApiForm({
   }
 
   return (
+    // Not checked by the browser: its messages are in its own language, not the page's. The server checks and answers.
     // A changed answer needs a fresh look, so the earlier warning no longer counts.
-    <form method="post" onSubmit={submit} onChange={() => setWarnings([])} className="stack-16">
+    <form method="post" onSubmit={submit} onChange={() => setWarnings([])} className="stack-16" noValidate>
       {message ? <Message tone={message.tone}>{message.text}</Message> : null}
       {children}
       {warnings.length > 0 ? (

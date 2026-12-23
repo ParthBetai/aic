@@ -18,7 +18,6 @@ import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 
 export const metadata: Metadata = {
   title: APP_CONFIG.productName,
-  description: "Mentoring portal for AIC incubator programmes.",
 };
 
 export default async function RootLayout({

@@ -60,7 +60,7 @@ export function MfaForm({
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
-      setErrorMessage(labels.mfaInvalidError);
+      setErrorMessage(labels.noAnswer);
     } finally {
       setBusy(false);
     }
@@ -116,7 +116,7 @@ export function MfaForm({
 
       {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
-      <form method="post" onSubmit={handleSubmit} className="stack-16">
+      <form method="post" onSubmit={handleSubmit} className="stack-16" noValidate>
         <TextField
           id="mfa-code"
           name="code"

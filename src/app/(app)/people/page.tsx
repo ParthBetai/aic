@@ -1,8 +1,11 @@
+import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
-import { AdminMfaResetPanel, AdminQuickInvite } from "@/components/auth/SessionControls";
 import { AppLink } from "@/components/ui/AppLink";
 import { DataTable } from "@/components/ui/DataTable";
+import { TextField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
+import { SelectField } from "@/components/ui/SelectField";
+import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listMfaStaffForAdmin } from "@/features/auth/repo";
 import { ROLE_RULE_KEYS } from "@/features/auth/types";
@@ -20,7 +23,7 @@ export default async function PeoplePage() {
     people: await listPeople(client),
     changes: await listChanges(client, 100),
   }));
-  const staff = await listMfaStaffForAdmin(user.id);
+  const staff = (await listMfaStaffForAdmin(user.id)).filter((person) => person.id !== user.id);
 
   return (
     <AppShell page={page} active={null} returnTo="/people">
@@ -50,7 +53,25 @@ export default async function PeoplePage() {
       <Panel className="stack-16">
         <h2>{dict.auth.inviteHeading}</h2>
         <p className="muted-text">{dict.auth.inviteIntro}</p>
-        <AdminQuickInvite labels={dict.auth} roleLabels={dict.roles} requiredText={dict.common.required} />
+        <div className={styles.narrow}>
+          <ApiForm action="/api/auth/invitations" submitLabel={dict.auth.inviteButton} failedText={dict.auth.inviteFailed} reset>
+            <TextField
+              id="invite-email"
+              name="email"
+              type="email"
+              autoComplete="off"
+              label={dict.auth.emailLabel}
+              required
+              requiredText={dict.common.required}
+            />
+            <SelectField
+              id="invite-role"
+              name="role"
+              label={dict.auth.inviteRoleLabel}
+              options={[...ROLES].reverse().map((role) => ({ value: role, label: dict.roles[role] }))}
+            />
+          </ApiForm>
+        </div>
       </Panel>
       <section className="stack-12" aria-labelledby="rules-heading">
         <h2 id="rules-heading">{dict.auth.roleRulesSummaryHeading}</h2>
@@ -74,15 +95,30 @@ export default async function PeoplePage() {
           getRowKey={(key) => key}
         />
       </section>
-      <Panel className="stack-16">
-        <h2>{dict.auth.mfaResetHeading}</h2>
-        <p className="muted-text">{dict.auth.mfaResetIntro}</p>
-        <AdminMfaResetPanel
-          staff={staff.filter((person) => person.id !== user.id)}
-          labels={dict.auth}
-          roleLabels={dict.roles}
-        />
-      </Panel>
+      {staff.length > 0 ? (
+        <Panel className="stack-16">
+          <h2>{dict.auth.mfaResetHeading}</h2>
+          <p className="muted-text">{dict.auth.mfaResetIntro}</p>
+          <div className={styles.narrow}>
+            <ApiForm
+              action="/api/admin/mfa/reset"
+              submitLabel={dict.auth.mfaResetButton}
+              failedText={dict.auth.mfaResetFailed}
+              variant="danger"
+            >
+              <SelectField
+                id="mfa-reset-person"
+                name="personId"
+                label={dict.auth.mfaPersonHeader}
+                options={staff.map((person) => ({
+                  value: person.id,
+                  label: `${person.fullName} (${dict.roles[person.role]})`,
+                }))}
+              />
+            </ApiForm>
+          </div>
+        </Panel>
+      ) : null}
       <section className="stack-12" aria-labelledby="changes-heading">
         <h2 id="changes-heading">{text.changes}</h2>
         <p>{text.changesIntro}</p>

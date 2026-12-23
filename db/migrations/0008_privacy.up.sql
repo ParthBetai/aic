@@ -7,6 +7,10 @@ ALTER TABLE cohorts ADD COLUMN kept_counts jsonb;
 -- 3. The very first admin is invited by nobody. See db/scripts/first-admin.ts.
 ALTER TABLE invitations ALTER COLUMN invited_by DROP NOT NULL;
 
+-- The page names an unknown browser in the reader's language.
+ALTER TABLE auth_sessions ALTER COLUMN user_agent_summary SET DEFAULT '';
+UPDATE auth_sessions SET user_agent_summary = '' WHERE user_agent_summary = 'Browser session';
+
 -- 4. Closing is final, and AIC always keeps one admin.
 CREATE FUNCTION enforce_account_rules() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$

@@ -102,3 +102,32 @@ export async function openAs(browser: Browser, personId: string, options: Browse
   ]);
   return { context, page: await context.newPage() };
 }
+
+/** English words a Hindi reader could meet on this page, leaving out initials, names and whatever people typed themselves. */
+export async function englishWords(page: Page): Promise<string[]> {
+  const shown = await page.evaluate(() => {
+    const texts = [document.title];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement;
+      if (parent && !["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(parent.tagName)) texts.push(walker.currentNode.nodeValue ?? "");
+    }
+    for (const element of document.querySelectorAll("[aria-label], [placeholder], [title], [alt]")) {
+      for (const name of ["aria-label", "placeholder", "title", "alt"]) texts.push(element.getAttribute(name) ?? "");
+    }
+    return texts.join(" ");
+  });
+  const [typed] = await ownerQuery<{ words: string }>(
+    `SELECT concat_ws(' ',
+       (SELECT string_agg(full_name, ' ') FROM profiles), (SELECT string_agg(email, ' ') FROM contact_emails),
+       (SELECT string_agg(concat_ws(' ', name, synopsis), ' ') FROM startups), (SELECT string_agg(name, ' ') FROM cohorts),
+       (SELECT string_agg(concat_ws(' ', title, plan, place_or_link, cancel_reason), ' ') FROM sessions),
+       (SELECT string_agg(reason, ' ') FROM session_changes), (SELECT string_agg(body, ' ') FROM session_notes),
+       (SELECT string_agg(action, ' ') FROM next_actions), (SELECT string_agg(concat_ws(' ', need, decline_reason), ' ') FROM specialist_requests),
+       (SELECT string_agg(concat_ws(' ', headline, expertise::text), ' ') FROM mentor_profiles), (SELECT string_agg(body, ' ') FROM report_notes),
+       (SELECT string_agg(concat_ws(' ', detail, answer), ' ') FROM data_requests), (SELECT string_agg(concat_ws(' ', version, body), ' ') FROM notices),
+       (SELECT string_agg(override_reason, ' ') FROM mentor_assignments)) AS words`
+  );
+  const known = new Set([...(typed?.words.match(/[A-Za-z]+/g) ?? []), "AIC", "Workspace", "English", "PDF", "Chrome", "Android", "seed", "loaded"]);
+  return [...new Set(shown.replace(/\[[^\]]*\]/g, "").match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !known.has(word));
+}

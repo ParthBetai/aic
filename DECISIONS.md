@@ -84,6 +84,14 @@
 - The first admin of a real installation is invited by `npm run db:first-admin`. It refuses once an active admin exists.
 - Notices can only be added. A new version does not ask people to agree again: whether they must is a legal question for AIC.
 
+## Hindi throughout (step 16)
+
+- The server checks every form and answers in the page's language. The browser's own messages are turned off because they follow the browser's language, not the page's.
+- An invitation email is in both languages, because nobody knows yet which one the person reads.
+- Device names are product names only, such as "Chrome, Android". An unknown browser is named in the reader's language.
+- Every Hindi page is searched for English words in the browser tests. Names and what people typed are left out. The date and time pickers are drawn by the browser and may still use its language.
+- No Hindi text has been read by a fluent speaker. `npm run hindi:list` writes all of them to `docs/hindi-review.csv`.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.

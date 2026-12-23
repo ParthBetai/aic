@@ -34,6 +34,7 @@ DROP FUNCTION enforce_account_rules();
 -- An invitation with no inviter cannot exist in the older version.
 DELETE FROM invitations WHERE invited_by IS NULL;
 ALTER TABLE invitations ALTER COLUMN invited_by SET NOT NULL;
+ALTER TABLE auth_sessions ALTER COLUMN user_agent_summary SET DEFAULT 'Browser session';
 ALTER TABLE cohorts DROP COLUMN kept_counts;
 ALTER TABLE data_requests DROP COLUMN answer;
 DELETE FROM schema_migrations WHERE version = '0008_privacy';

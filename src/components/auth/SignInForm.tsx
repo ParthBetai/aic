@@ -43,7 +43,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       setInfoMessage(data.message ?? labels.codeSentNeutral);
       setStep("code");
     } catch {
-      setErrorMessage(labels.emailHint);
+      setErrorMessage(labels.noAnswer);
     } finally {
       setBusy(false);
     }
@@ -69,7 +69,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
-      setErrorMessage(labels.invalidCodeError);
+      setErrorMessage(labels.noAnswer);
     } finally {
       setBusy(false);
     }
@@ -81,7 +81,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
       {step === "email" ? (
-        <form method="post" onSubmit={handleRequestOtp} className="stack-16">
+        <form method="post" onSubmit={handleRequestOtp} className="stack-16" noValidate>
           <TextField
             id="signin-email"
             name="email"
@@ -104,7 +104,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
           </div>
         </form>
       ) : (
-        <form method="post" onSubmit={handleVerifyOtp} className="stack-16">
+        <form method="post" onSubmit={handleVerifyOtp} className="stack-16" noValidate>
           <p className="muted-text">{email}</p>
           <TextField
             id="signin-code"

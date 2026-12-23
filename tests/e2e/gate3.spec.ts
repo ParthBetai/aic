@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
-import { checkPage, latestEmailText, openAs, ownerQuery } from "./helpers";
+import { checkPage, englishWords, latestEmailText, openAs, ownerQuery } from "./helpers";
 
 const SHOTS = "docs/screenshots/gate3";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -532,4 +532,57 @@ test("a saved change whose email failed says so before moving on", async ({ brow
   await expect(page.locator("main form")).toHaveCount(0);
   await page.getByRole("link", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/startups$/);
+});
+
+test("a Hindi reader meets no English when signing in, joining, or when something fails", async ({ browser }) => {
+  const own = await ownStartup(320, "Terrace Test");
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3010", ...phone });
+  await context.addCookies([{ name: "aic_lang", value: "hi", url: "http://127.0.0.1:3010" }]);
+  const page = await context.newPage();
+  await page.goto("/sign-in");
+  await page.locator("main form button").click();
+  await expect(page.getByText("ईमेल पता ऐसे लिखें", { exact: false })).toBeVisible();
+  expect((await englishWords(page)).filter((word) => !"name@example.com".includes(word))).toEqual([]);
+  await page.locator("#signin-email").fill("nobody@aic.test.invalid");
+  await page.locator("main form button").click();
+  await page.locator("#signin-code").fill("12");
+  await page.locator("main form button[type=submit]").first().click();
+  await expect(page.getByText("ईमेल में आए छह अंक लिखें।")).toBeVisible();
+  await page.goto("/join?token=notarealtokenbutlongenough");
+  expect(await englishWords(page)).toEqual([]);
+
+  // A link that is real, opened by someone who reads Hindi.
+  const token = crypto.randomBytes(24).toString("base64url");
+  await ownerQuery(
+    `INSERT INTO invitations (email_normalized, token_hash, role, expires_at, invited_by) VALUES ('hindi@aic.test.invalid', $1, 'mentor', now() + INTERVAL '1 day', $2)`,
+    [crypto.createHash("sha256").update(token).digest("hex"), person(1)]
+  );
+  await page.goto(`/join?token=${token}`);
+  await page.locator("#join-adult").check();
+  await page.locator("main form button").click();
+  await expect(page.getByText("आगे बढ़ने के लिए इसे भरें।")).toBeVisible();
+  expect(await englishWords(page)).toEqual([]);
+
+  // A date no calendar can show makes this one person's page fail on the server.
+  await ownerQuery(
+    `INSERT INTO mentor_availability (mentor_id, kind, specific_date, start_time, end_time) VALUES ($1, 'unavailable_override', 'infinity', '10:00', '11:00')`,
+    [own.mentor]
+  );
+  const mentor = (await openAs(browser, own.mentor, phone, "hi")).page;
+  await mentor.goto("/my-time");
+  await expect(mentor.getByRole("heading", { name: "यह पृष्ठ नहीं खुला" })).toBeVisible();
+  expect(await englishWords(mentor)).toEqual([]);
+  await checkPage(mentor, "failed page hi", `${SHOTS}/failed-page-hi-360.png`);
+  await ownerQuery("DELETE FROM mentor_availability WHERE mentor_id = $1", [own.mentor]);
+  await mentor.getByRole("button", { name: "फिर कोशिश करें" }).click();
+  await expect(mentor.getByRole("heading", { name: "मेरा समय" })).toBeVisible();
+  await mentor.goto("/people");
+  expect(await englishWords(mentor)).toEqual([]);
+});
+
+test("a link that looks like a button stays readable under the pointer", async ({ browser }) => {
+  const { page } = await openAs(browser, person(1), desktop);
+  await page.goto("/startups");
+  await page.locator("main").getByRole("link", { name: "Add a startup" }).hover();
+  await checkPage(page, "hovered button link");
 });

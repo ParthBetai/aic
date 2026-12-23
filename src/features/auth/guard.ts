@@ -5,12 +5,14 @@ import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { AppLocale } from "@/config/app";
 import { assertSameOrigin, jsonNoStore } from "@/features/auth/cookies";
+import { resolveTrustedClientIp } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
 import { readPulse } from "@/features/auth/pulse";
 import type { SessionUser, UserRole } from "@/features/auth/types";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
 import { withUserDb } from "@/lib/db";
+import { getServerEnv } from "@/lib/env";
 
 export interface PageContext {
   user: SessionUser;
@@ -81,6 +83,48 @@ function explain(err: unknown, dict: Dictionary): AppError | null {
   return null;
 }
 
+const refuse = (error: AppError, dict: Dictionary) =>
+  jsonNoStore({ error: dict.errors[error.key], field: error.field }, error.status);
+
+/** The checked input, or the sentence to show. Schemas name an entry in dict.errors as their message. */
+async function readInput<S extends z.ZodType>(request: NextRequest, schema: S): Promise<z.output<S> | AppError> {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (parsed.success) return parsed.data;
+  const issue = parsed.error.issues[0];
+  const key = issue && issue.message in getDictionary("en").errors ? (issue.message as ErrorKey) : "checkField";
+  return new AppError(key, issue?.path[0]?.toString());
+}
+
+export interface OpenRouteInput<T> {
+  request: NextRequest;
+  input: T;
+  locale: AppLocale;
+  dict: Dictionary;
+  clientIp: string;
+}
+
+/** For signing in, joining and signing out: checks origin and input. Who is asking is up to the handler. */
+export function openRoute<S extends z.ZodType>(
+  schema: S,
+  handler: (args: OpenRouteInput<z.output<S>>) => Promise<NextResponse>
+) {
+  return async (request: NextRequest): Promise<NextResponse> => {
+    const env = getServerEnv();
+    const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value);
+    const dict = getDictionary(locale);
+    if (!assertSameOrigin(request)) return refuse(new AppError("noAccess", undefined, 403), dict);
+    const input = await readInput(request, schema);
+    if (input instanceof AppError) return refuse(input, dict);
+    const clientIp = resolveTrustedClientIp({
+      headers: request.headers,
+      trustProxy: env.TRUST_PROXY,
+      trustedProxyIpsCsv: env.TRUSTED_PROXY_IPS,
+      trustedProxySecret: env.TRUSTED_PROXY_SECRET,
+    });
+    return handler({ request, input, locale, dict, clientIp });
+  };
+}
+
 export interface RouteInput<T> {
   user: SessionUser;
   input: T;
@@ -105,33 +149,27 @@ export function userRoute<S extends z.ZodType>(
     const user = await getCurrentSessionUser(undefined, options.keepSessionAlive);
     const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value ?? user?.language);
     const dict = getDictionary(locale);
-    const refuse = (error: AppError) =>
-      jsonNoStore({ error: dict.errors[error.key], field: error.field }, error.status);
 
-    if (!assertSameOrigin(request)) return refuse(new AppError("noAccess", undefined, 403));
-    if (!user || (user.mfaRequired && !user.mfaVerified)) return refuse(new AppError("noAccess", undefined, 401));
+    if (!assertSameOrigin(request)) return refuse(new AppError("noAccess", undefined, 403), dict);
+    if (!user || (user.mfaRequired && !user.mfaVerified)) return refuse(new AppError("noAccess", undefined, 401), dict);
 
     // Next.js passes no params at all to a route without [id], although its type says otherwise.
     const id = (await context.params)?.id ?? "";
-    if (id && !isUuid(id)) return refuse(new AppError("noAccess", undefined, 404));
+    if (id && !isUuid(id)) return refuse(new AppError("noAccess", undefined, 404), dict);
 
-    const parsed = schema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) {
-      const issue = parsed.error.issues[0];
-      const key = issue && issue.message in dict.errors ? (issue.message as ErrorKey) : "checkField";
-      return refuse(new AppError(key, issue?.path[0]?.toString()));
-    }
+    const input = await readInput(request, schema);
+    if (input instanceof AppError) return refuse(input, dict);
 
     const tasks: Array<() => Promise<object | void>> = [];
     let body: object;
     try {
       body = await withUserDb(user.id, (client) =>
-        handler({ user, input: parsed.data, id, client, dict, afterSave: (task) => tasks.push(task) })
+        handler({ user, input, id, client, dict, afterSave: (task) => tasks.push(task) })
       );
     } catch (err) {
       if (err instanceof Warnings) return jsonNoStore({ warnings: err.list }, 409);
       const known = explain(err, dict);
-      if (known) return refuse(known);
+      if (known) return refuse(known, dict);
       console.error("Request failed", { code: (err as { code?: string }).code ?? "unknown" });
       return jsonNoStore({ error: dict.errors.notSaved }, 500);
     }
