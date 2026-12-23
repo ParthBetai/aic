@@ -15,8 +15,11 @@ export async function ownerQuery<T extends object>(sql: string, params: unknown[
   }
 }
 
-export function latestEmailText(recipient: string): string {
-  const email = readLocalInbox().find((m) => m.to.toLowerCase() === recipient.toLowerCase());
+/** The newest email to this person, or the newest one that mentions something when other tests write to them too. */
+export function latestEmailText(recipient: string, mentioning = ""): string {
+  const email = readLocalInbox().find(
+    (m) => m.to.toLowerCase() === recipient.toLowerCase() && m.text.includes(mentioning)
+  );
   if (!email) throw new Error(`No email found in local inbox for ${recipient}`);
   return email.text;
 }
@@ -27,11 +30,13 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
     window: window.innerWidth,
   }));
   expect(width.content, `sideways scroll on ${label}`).toBeLessThanOrEqual(width.window);
+  // A colour measured halfway through a hover is not a colour anyone reads.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(
-    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.html} ${n.failureSummary ?? ""}`).join(", ")}`),
     `accessibility on ${label}`
   ).toEqual([]);
   if (shotPath) await saveShot(page, shotPath);
@@ -39,7 +44,10 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
 
 /** Pictures are evidence for a gate. An ordinary run leaves the saved ones alone. */
 export async function saveShot(page: Page, path: string): Promise<void> {
-  if (process.env.SAVE_SHOTS) await page.screenshot({ path, fullPage: true });
+  if (!process.env.SAVE_SHOTS) return;
+  // The browser cannot picture more than 16,384 pixels at once.
+  const fullPage = await page.evaluate(() => document.documentElement.scrollHeight * window.devicePixelRatio < 16_000);
+  await page.screenshot({ path, fullPage });
 }
 
 /** Reaches a control the way a keyboard user does, so an unreachable control fails the test. */
@@ -81,6 +89,11 @@ export function collectConsoleErrors(page: Page): string[] {
   return errors;
 }
 
+/** For afterEach. A page left open keeps asking the server for changes and slows every test after it. */
+export async function closePages({ browser }: { browser: Browser }): Promise<void> {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+}
+
 /** A browser already signed in as a seeded person. Gate 1 covers signing in itself. */
 export async function openAs(browser: Browser, personId: string, options: BrowserContextOptions = {}, lang = "en") {
   const token = crypto.randomBytes(32).toString("base64url");
@@ -91,7 +104,38 @@ export async function openAs(browser: Browser, personId: string, options: Browse
   const context = await browser.newContext({ baseURL: "http://127.0.0.1:3010", ...options });
   await context.addCookies([
     { name: "__Host-aic_session", value: token, url: "https://127.0.0.1:3010", secure: true, httpOnly: true, sameSite: "Lax" },
+    // The development server, which cannot use a cookie that needs https.
+    { name: "aic_session", value: token, url: "http://127.0.0.1:3011", httpOnly: true, sameSite: "Lax" },
     { name: "aic_lang", value: lang, url: "http://127.0.0.1:3010" },
   ]);
   return { context, page: await context.newPage() };
+}
+
+/** English words a Hindi reader could meet on this page, leaving out initials, names and whatever people typed themselves. */
+export async function englishWords(page: Page): Promise<string[]> {
+  const shown = await page.evaluate(() => {
+    const texts = [document.title];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement;
+      if (parent && !["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(parent.tagName)) texts.push(walker.currentNode.nodeValue ?? "");
+    }
+    for (const element of document.querySelectorAll("[aria-label], [placeholder], [title], [alt]")) {
+      for (const name of ["aria-label", "placeholder", "title", "alt"]) texts.push(element.getAttribute(name) ?? "");
+    }
+    return texts.join(" ");
+  });
+  const [typed] = await ownerQuery<{ words: string }>(
+    `SELECT concat_ws(' ',
+       (SELECT string_agg(full_name, ' ') FROM profiles), (SELECT string_agg(email, ' ') FROM contact_emails),
+       (SELECT string_agg(concat_ws(' ', name, synopsis), ' ') FROM startups), (SELECT string_agg(name, ' ') FROM cohorts),
+       (SELECT string_agg(concat_ws(' ', title, plan, place_or_link, cancel_reason), ' ') FROM sessions),
+       (SELECT string_agg(reason, ' ') FROM session_changes), (SELECT string_agg(body, ' ') FROM session_notes),
+       (SELECT string_agg(action, ' ') FROM next_actions), (SELECT string_agg(concat_ws(' ', need, decline_reason), ' ') FROM specialist_requests),
+       (SELECT string_agg(concat_ws(' ', headline, expertise::text), ' ') FROM mentor_profiles), (SELECT string_agg(body, ' ') FROM report_notes),
+       (SELECT string_agg(concat_ws(' ', detail, answer), ' ') FROM data_requests), (SELECT string_agg(concat_ws(' ', version, body), ' ') FROM notices),
+       (SELECT string_agg(override_reason, ' ') FROM mentor_assignments)) AS words`
+  );
+  const known = new Set([...(typed?.words.match(/[A-Za-z]+/g) ?? []), "AIC", "Workspace", "English", "PDF", "Chrome", "Android", "seed", "loaded"]);
+  return [...new Set(shown.replace(/\[[^\]]*\]/g, "").match(/[A-Za-z]{3,}/g) ?? [])].filter((word) => !known.has(word));
 }

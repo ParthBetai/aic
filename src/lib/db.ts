@@ -6,6 +6,9 @@ declare global {
   var __aicAuthPool: Pool | undefined;
 }
 
+/** A full pool gives an error page instead of a page that never answers. */
+const WAIT_FOR_CONNECTION_MS = 10_000;
+
 /**
  * Restricted domain application role (aic_app). Cannot bypass RLS and never owns tables.
  */
@@ -16,6 +19,7 @@ export function getAppPool(): Pool {
       connectionString: env.DATABASE_URL,
       max: 10,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: WAIT_FOR_CONNECTION_MS,
     });
   }
   return globalThis.__aicAppPool;
@@ -33,6 +37,7 @@ function getAuthPool(): Pool {
       connectionString: env.DATABASE_AUTH_URL,
       max: 5,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: WAIT_FOR_CONNECTION_MS,
     });
   }
   return globalThis.__aicAuthPool;
@@ -41,6 +46,7 @@ function getAuthPool(): Pool {
 /**
  * Runs database work strictly as the unprivileged aic_app role inside a transaction
  * with app.user_id set locally. Row Level Security enforces all access rules.
+ * Never call it, or anything that calls it, inside fn: each call holds a connection, and enough of them at once stop the app.
  */
 export async function withUserDb<T>(
   userId: string | null,

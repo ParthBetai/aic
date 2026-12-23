@@ -4,11 +4,12 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import { STAFF, type PageContext } from "@/features/auth/guard";
 import type { UserRole } from "@/features/auth/types";
 
-type NavKey = "today" | "home" | "me" | "startups" | "mentoring" | "sessions" | "myTime" | "reports";
+type NavKey = "today" | "home" | "help" | "me" | "startups" | "mentoring" | "sessions" | "myTime" | "reports";
 
 const HREF: Record<NavKey, string> = {
   today: "/today",
   home: "/home",
+  help: "/help",
   me: "/me",
   startups: "/startups",
   mentoring: "/sessions",
@@ -21,22 +22,25 @@ const MENU: Record<UserRole, ReadonlyArray<NavKey>> = {
   admin: ["today", "startups", "mentoring", "reports"],
   portfolio_manager: ["today", "startups", "mentoring", "reports"],
   mentor: ["home", "startups", "myTime", "me"],
-  founder: ["home", "sessions", "me"],
+  founder: ["home", "sessions", "help", "me"],
 };
 
 export interface AppShellProps {
   page: PageContext;
+  /** What the browser tab and a screen reader call this page. */
+  title: string;
   active: NavKey | null;
   /** This page's own address, so a language change comes back to it. */
   returnTo: string;
   children: ReactNode;
 }
 
-export function AppShell({ page, active, returnTo, children }: AppShellProps) {
+export function AppShell({ page, title, active, returnTo, children }: AppShellProps) {
   const { user, locale, dict } = page;
   return (
     <>
       <AppHeader
+        title={title}
         locale={locale}
         returnTo={returnTo}
         navItems={MENU[user.role].map((key) => ({

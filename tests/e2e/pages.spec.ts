@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { checkPage, collectConsoleErrors, openAs } from "./helpers";
+import { checkPage, closePages, collectConsoleErrors, englishWords, openAs } from "./helpers";
+
+test.afterEach(closePages);
 
 const SHOTS = "docs/screenshots/gate3";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -20,6 +22,9 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["today", "/today"],
       ["me", "/me"],
       ["people", "/people"],
+      ["person", `/people/${SUNITA}`],
+      ["data-requests", "/data-requests"],
+      ["data-request", "/data-requests/92000000-0000-4000-8000-000000000001"],
       ["startups", "/startups"],
       ["startup-new", "/startups/new"],
       ["startup", `/startups/${KAVERI}`],
@@ -29,6 +34,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["session-new", "/sessions/new"],
       ["mentors", "/mentors"],
       ["mentor", `/mentors/${SUNITA}`],
+      ["find-mentor", "/requests/40000000-0000-4000-8000-000000000003"],
       ["reports", "/reports"],
     ],
   },
@@ -44,6 +50,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["session-held", `/sessions/${HELD}`],
       ["wrap-up", `/sessions/${AUDIO_FEEDBACK}/wrap-up`],
       ["my-time", "/my-time"],
+      ["notice", "/notice"],
     ],
   },
   {
@@ -51,6 +58,8 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     id: FARHAN,
     pages: [
       ["home", "/home"],
+      ["help", "/help"],
+      ["my-data", "/my-data"],
       ["startups", "/startups"],
       ["startup", `/startups/${KAVERI}`],
       ["startup-edit", `/startups/${KAVERI}/edit`],
@@ -67,10 +76,13 @@ for (const view of [desktop, phone]) {
         test(`${who} ${name} at ${width} in ${lang}`, async ({ browser }) => {
           const { page } = await openAs(browser, id, view, lang);
           const errors = collectConsoleErrors(page);
+          const addresses: string[] = [];
+          page.on("request", (request) => addresses.push(decodeURIComponent(request.url())));
           await page.goto(url);
           await expect(page.locator("main h1")).toBeVisible();
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
           await checkPage(page, `${who} ${name} ${lang} ${width}`, `${SHOTS}/${who}-${name}-${lang}-${width}.png`);
+          if (lang === "hi") expect(await englishWords(page), `English left on ${url}`).toEqual([]);
           const scriptKb = await page.evaluate(
             () =>
               (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
@@ -80,6 +92,8 @@ for (const view of [desktop, phone]) {
           expect(scriptKb, `script size on ${url}`).toBeGreaterThan(0);
           expect.soft(scriptKb, `script size on ${url}`).toBeLessThan(150);
           expect(errors).toEqual([]);
+          // Nothing personal in an address: no email, no phone number, no name.
+          expect(addresses.filter((address) => /@|\+91|deshmukh|iyer|sunita|farhan|siddiqui|rao\b/i.test(address))).toEqual([]);
         });
       }
     }

@@ -4,6 +4,8 @@ import { AppLink } from "@/components/ui/AppLink";
 import { DataTable } from "@/components/ui/DataTable";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
+import { listDataRequests } from "@/features/privacy/repo";
+import { listRequests } from "@/features/requests/repo";
 import { listSessions } from "@/features/sessions/repo";
 import { buildToday } from "@/features/today/items";
 import { listLateSessions, listStartupSummaries, listSuggestedTimes } from "@/features/today/repo";
@@ -23,6 +25,8 @@ export default async function TodayPage() {
     late: await listLateSessions(client),
     suggested: await listSuggestedTimes(client),
     startups: await listStartupSummaries(client, month),
+    requests: await listRequests(client),
+    dataRequests: await listDataRequests(client),
     sessions: await listSessions(
       client,
       "(f.starts_at AT TIME ZONE 'Asia/Kolkata')::date = $1 AND f.outcome <> 'cancelled'",
@@ -31,11 +35,11 @@ export default async function TodayPage() {
     ),
     next: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", 1),
   }));
-  const { decisions, resting } = buildToday(data, dict);
+  const { decisions, resting } = buildToday(data, user.role === "admin", dict);
   const next = data.next[0];
 
   return (
-    <AppShell page={page} active="today" returnTo="/today">
+    <AppShell page={page} title={dict.nav.today} active="today" returnTo="/today">
       <h1>{greeting(user.fullName, dict)}</h1>
       <div className={`${styles.split} ${styles.splitTwoRows}`}>
         <div className={`stack-32 ${styles.splitMain}`}>

@@ -1,10 +1,10 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 import styles from "@/components/ui/ui.module.css";
 
 export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerSolid" | "ghost";
 export type ButtonSize = "default" | "large";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   variant?: ButtonVariant;
   size?: ButtonSize;
 }

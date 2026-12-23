@@ -18,7 +18,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
   const text = dict.sessions;
 
   return (
-    <AppShell page={page} active="mentoring" returnTo={startup ? `/sessions/new?startup=${startup}` : "/sessions/new"}>
+    <AppShell page={page} title={text.schedule} active="mentoring" returnTo={startup ? `/sessions/new?startup=${startup}` : "/sessions/new"}>
       <h1>{text.schedule}</h1>
       <div className={styles.narrow}>
         {choices.length > 0 ? (

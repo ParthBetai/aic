@@ -47,6 +47,61 @@
 - **A quiet startup appears on Today after 30 days without a held session**, only while it has a mentor and nothing planned. The table still shows how long it has been.
 - **Dates follow the language of the page.** Hindi names the part of the day instead of am and pm.
 
+## Asking a specialist (step 12)
+
+- **A specialist helps for 31 days, counted from the day they accept** (`specialistDays` in `src/config/app.ts`). The brief gives no length, so this is the shortest one that fits "one need". An admin can end it sooner. AIC should confirm it.
+- **Suggestions follow a fixed order and the first difference decides**: matching expertise, vertical, free time, fewest startups now, most past help. The page shows the reason, never a rank or a number. Words are compared, so a need written in Hindi matches only expertise written in Hindi; the vertical still counts.
+- **Proposing someone else closes the open invitation at once.** The database refuses a late "yes". When the new mentor is asked, the old unanswered invitation row is removed and the audit log keeps that it existed.
+- **Two days without an answer returns the request to the portfolio manager's Today**, worked out from the time of the invitation, so no job has to run for it. An admin sees it only when the startup has no portfolio manager.
+- **Workload is shown to staff as two counts** for the whole of AIC, with no startup named (`mentor_workload()`).
+- **Founders hear a mentor's name only after that mentor accepts.**
+- **A connection is never taken while another is held.** The check that open pages make every five seconds did this, and about ten at the same moment stopped the app. It now uses one, a full pool gives an error after ten seconds instead of waiting for ever, and a test sends sixty checks at once.
+
+## Speaking in notes (step 13)
+
+- **Speech is off unless `SPEECH_SERVICE` is set.** The only setting besides `off` is `test`, which gives the same sample words and sends nothing anywhere. AIC's provider goes behind `SpeechService` in `src/features/speech/service.ts`. With speech off there is no Speak button at all.
+- **Saying yes does not start the microphone.** The question is asked alone, the first time someone presses Speak, and both answers look the same. The server checks the newest answer on every recording, so a no works at once on pages already open.
+- **A recording lasts two minutes at most** and lives only in the page and in one request. It is never written to disk, the database or a log. Sixty recordings an hour are allowed for each person.
+- **`experimental.useOffline` is on in `next.config.ts`.** Without it, a background refresh caught by a dropped connection replaces the page someone is writing on with the browser's offline page. The notes were safe on the device, but the page was gone. A test drops the connection at that moment.
+- **An owner and due date are filled in from the last sentence only**, and nothing is sent until the mentor finishes. A name is matched as it is spelled in the profile, so a Hindi or Bengali sentence fills in the date but usually not the person.
+
+## Monthly report (step 14)
+
+- **The report is the dashboard page, laid out for paper.** "Print or save as PDF" opens the browser's own print window. The figures cannot differ from the dashboard because they are the same ones, Hindi is set correctly, and no PDF package is needed. The cost is one more tap, in the print window.
+- **An admin's note covers all of AIC and any admin can change it.** A portfolio manager's note covers their own startups. Admins read every note, and managers read only their own.
+- **Taking a copy is logged and limited to 20 an hour for each person.** Printing from the browser's own menu cannot be logged, as with any page.
+
+## My data, data requests and clean-up (step 15)
+
+- An admin closes the account to complete a request to delete. That one act hides the person, ends their sign-ins and running assignments, marks the request done and emails them what is kept and until when. Refusing needs a written reason.
+- A closed account is hidden by one access rule on `profiles`, so every page falls back to "A former mentor" instead of a name. Closing is final. The database refuses to remove the last admin, even when two admins try at once.
+- Sessions already planned with a person who leaves are not cancelled by the app. The admin is told how many there are first. Cancelling them would write a reason nobody gave.
+- Email is the sign-in address, so a person asks for it to be changed and an admin changes it. Name and phone they change themselves.
+- The clean-up only counts unless it is started with `--delete`. A dry run does the real work inside a transaction and takes it back, so its counts cannot differ from a real run. No real deletion may be scheduled until AIC's adviser has confirmed the periods.
+- "Accounts never activated" are unused invitations, because an account exists only once an invitation is accepted.
+- Erasing a closed account replaces the name with a dash and deletes the email, phone and invitations. The row stays so that records others still need keep their shape.
+- Counts of startups and of planned, held and missed sessions are stored on the cohort when its records go. No new table.
+- The first admin of a real installation is invited by `npm run db:first-admin`. It refuses once an active admin exists.
+- Notices can only be added. A new version does not ask people to agree again: whether they must is a legal question for AIC.
+
+## Hindi throughout (step 16)
+
+- The server checks every form and answers in the page's language. The browser's own messages are turned off because they follow the browser's language, not the page's.
+- An invitation email is in both languages, because nobody knows yet which one the person reads.
+- Device names are product names only, such as "Chrome, Android". An unknown browser is named in the reader's language.
+- Every Hindi page is searched for English words in the browser tests. Names and what people typed are left out. The date and time pickers are drawn by the browser and may still use its language.
+- No Hindi text has been read by a fluent speaker. `npm run hindi:list` writes all of them to `docs/hindi-review.csv`.
+
+## Speed, access and security checks (step 17)
+
+- Every page has its own title. It may name a startup or a session, but never a person, because titles stay in the browser's history.
+- A refused form links its message to the field that caused it, so a screen reader reads both.
+- A form can be sent only once its page is ready. Before that the browser would send it itself and empty it.
+- Signing out is a full page load, so nothing the person had open stays in that tab.
+- Speed is measured in the browser tests on an emulated phone, after the other tests have finished. The limits fail the test.
+- The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
+- `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.

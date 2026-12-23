@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NoteConflict, SaveStatus } from "@/components/app/NoteStatus";
-import { useReady } from "@/components/app/NoteEditor";
+import { Speak, type SpeakProps } from "@/components/app/Speak";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import styles from "@/components/ui/ui.module.css";
-import { lastSentence } from "@/features/sessions/last-sentence";
 import type { Participant } from "@/features/sessions/repo";
+import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
+import { istDay } from "@/lib/format";
+import { useReady } from "@/lib/use-ready";
 
 type Step = "met" | "moved" | "how" | "who";
 
@@ -22,15 +24,17 @@ export interface WrapUpProps {
   sessionId: string;
   saved: SavedNote;
   people: ReadonlyArray<Participant>;
-  dict: Pick<Dictionary, "wrapUp" | "room" | "errors" | "page">;
+  speech: SpeakProps["speech"];
+  dict: Pick<Dictionary, "wrapUp" | "room" | "errors" | "page" | "speech" | "brand">;
 }
 
-export function WrapUp({ userId, userName, sessionId, saved, people, dict }: WrapUpProps) {
+export function WrapUp({ userId, userName, sessionId, saved, people, speech, dict }: WrapUpProps) {
   const text = dict.wrapUp;
   const ready = useReady();
   const note = useNoteDraft({ userId, sessionId, saved, failedText: dict.errors.notSaved });
   const [step, setStep] = useState<Step>("met");
   const [when, setWhen] = useState({ date: "", time: "" });
+  const [speaking, setSpeaking] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const line = note.lines[0];
 
@@ -63,7 +67,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, dict }: Wra
       return;
     }
     if (!line) {
-      note.edit({ lines: [{ id: crypto.randomUUID(), action: lastSentence(note.body), ownerId: "", dueOn: "" }] });
+      note.edit({ lines: [{ id: crypto.randomUUID(), ...suggestAction(note.body, people, istDay(new Date())) }] });
     }
     setStep("who");
   };
@@ -84,7 +88,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, dict }: Wra
     setStep(next);
   };
   const back = (to: Step) => (
-    <Button variant="secondary" size="large" onClick={go(to)}>
+    <Button variant="secondary" size="large" disabled={speaking} onClick={go(to)}>
       {text.back}
     </Button>
   );
@@ -166,9 +170,10 @@ export function WrapUp({ userId, userName, sessionId, saved, people, dict }: Wra
           />
           <SaveStatus note={note} text={dict.room} />
         </div>
+        <Speak speech={speech} size="large" onWords={note.append} onBusy={setSpeaking} dict={dict} />
         {error}
         <div className="row-wrap">
-          <Button size="large" onClick={toWho}>
+          <Button size="large" disabled={speaking} onClick={toWho}>
             {text.next}
           </Button>
           {back("met")}
@@ -188,6 +193,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, dict }: Wra
           <TextField
             id="wrap-action"
             label={text.whatNext}
+            hint={text.whatNextHint}
             maxLength={500}
             value={line?.action ?? ""}
             onChange={(event) => setLine({ action: event.target.value })}

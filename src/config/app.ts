@@ -3,6 +3,8 @@ export const APP_CONFIG = {
   organisationPlaceholder: "[AIC organisation name]",
   contactEmailPlaceholder: "[AIC contact email]",
   grievanceOfficerPlaceholder: "[AIC Grievance Officer name and email]",
+  speechServicePlaceholder: "[AIC speech service]",
+  keepReasonPlaceholder: "[Reason for keeping records, confirmed by AIC's legal adviser]",
   dataBoardPlaceholder: "[Data Protection Board of India reporting link]",
   defaultTimeZone: "Asia/Kolkata",
   defaultLocale: "en" as const,
@@ -16,6 +18,8 @@ export const APP_CONFIG = {
   anchorMaxStartups: 3,
   anchorMinMonths: 6,
   anchorMaxMonths: 8,
+  /** How long a specialist helps with one need, counted from the day they accept. AIC may change it. */
+  specialistDays: 31,
   notesRetentionDaysAfterEnd: 30,
   dataRequestDueDays: 30,
 } as const;

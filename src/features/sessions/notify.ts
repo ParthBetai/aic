@@ -1,10 +1,5 @@
-import type { Dictionary } from "@/i18n/en";
-import { getDictionary, resolveLocale } from "@/i18n";
 import { withAuthDb } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
-import { getServerEnv } from "@/lib/env";
-
-type EmailKind = "scheduled" | "moved" | "cancelled" | "shared" | "noteDue";
+import { sendLinks, type EmailKind } from "@/lib/email";
 
 /** Everyone in the session except the person who acted, or only one of them, gets a link with no details. */
 export async function notifySession(
@@ -20,16 +15,5 @@ export async function notifySession(
     );
     return result.rows.filter((person) => person.person_id !== actorId && (!onlyTo || person.person_id === onlyTo));
   });
-  const link = `${getServerEnv().APP_ORIGIN}/sessions/${sessionId}`;
-  const results = await Promise.allSettled(
-    people.map((person) => {
-      const text: Dictionary["emails"] = getDictionary(resolveLocale(person.language)).emails;
-      return sendEmail({
-        to: person.email,
-        subject: text[`${kind}Subject`],
-        text: `${text[`${kind}Body`]}\n\n${link}`,
-      });
-    })
-  );
-  if (results.some((result) => result.status === "rejected")) throw new Error("An email did not go out");
+  await sendLinks(people, kind, `/sessions/${sessionId}`);
 }

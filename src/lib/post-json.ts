@@ -5,6 +5,8 @@ export interface ApiAnswer {
   next?: string;
   message?: string;
   notice?: string;
+  /** The words for going on to `next` once the notice has been read. */
+  onward?: string;
 }
 
 /** Never throws: with no answer, or a refusal without a reason, the person gets failedText. */

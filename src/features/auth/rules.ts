@@ -51,15 +51,16 @@ export function isSameOriginRequest(originHeader: string | null, expectedOrigin:
   }
 }
 
+/** Only names that read the same in every language. Empty when the browser is not one of these. */
 export function summarizeUserAgent(raw: string | null): string {
-  if (!raw) return "Browser session";
-  if (/Edg\//i.test(raw)) return "Edge browser";
-  if (/Chrome\//i.test(raw) && /Android/i.test(raw)) return "Chrome on Android";
-  if (/Chrome\//i.test(raw)) return "Chrome browser";
-  if (/Firefox\//i.test(raw)) return "Firefox browser";
-  if (/Safari\//i.test(raw) && /iPhone|iPad/i.test(raw)) return "Safari on iOS";
-  if (/Safari\//i.test(raw)) return "Safari browser";
-  return "Browser session";
+  if (!raw) return "";
+  if (/Edg\//i.test(raw)) return "Edge";
+  if (/Chrome\//i.test(raw) && /Android/i.test(raw)) return "Chrome, Android";
+  if (/Chrome\//i.test(raw)) return "Chrome";
+  if (/Firefox\//i.test(raw)) return "Firefox";
+  if (/Safari\//i.test(raw) && /iPhone|iPad/i.test(raw)) return "Safari, iOS";
+  if (/Safari\//i.test(raw)) return "Safari";
+  return "";
 }
 
 function isValidIpLiteral(candidate: string): boolean {

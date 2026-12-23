@@ -55,6 +55,6 @@ describe("auth business rules", () => {
     expect(inviteAcceptSchema.safeParse({ ...base, adultConfirmed: true }).success).toBe(true);
     expect(otpVerifySchema.safeParse({ email: "a@example.in", code: "123456" }).success).toBe(true);
     expect(otpVerifySchema.safeParse({ email: "a@example.in", code: "12ab56" }).success).toBe(false);
-    expect(summarizeUserAgent("Mozilla/5.0 Chrome/130.0 Android 14")).toBe("Chrome on Android");
+    expect(summarizeUserAgent("Mozilla/5.0 Chrome/130.0 Android 14")).toBe("Chrome, Android");
   });
 });

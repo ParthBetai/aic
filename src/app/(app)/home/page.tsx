@@ -6,6 +6,7 @@ import { Initials } from "@/components/ui/Initials";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, type PageContext } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
+import { listInvitations } from "@/features/requests/repo";
 import { listSessions, type SessionRow } from "@/features/sessions/repo";
 import { listStartups } from "@/features/startups/repo";
 import { listOwnActions } from "@/features/today/repo";
@@ -36,41 +37,83 @@ function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict:
 async function MentorHome({ page }: { page: PageContext }) {
   const { dict, user } = page;
   const text = dict.home;
-  const { toWrapUp, coming, assignments } = await withUserDb(user.id, async (client) => ({
+  const { toWrapUp, invitations, coming, assignments } = await withUserDb(user.id, async (client) => ({
     toWrapUp: await listSessions(client, "f.needs_wrap_up", [], "ASC"),
+    invitations: await listInvitations(client),
     coming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", COMING_UP),
     assignments: (await listAssignments(client, { mentorId: user.id })).filter((assignment) => assignment.live),
   }));
   return (
     <div className={styles.split}>
-      <section className={`stack-8 ${styles.splitMain}`} aria-labelledby="wrap-up-heading">
-        <h2 id="wrap-up-heading">{text.wrapUp}</h2>
-        {toWrapUp.length > 0 ? (
-          <ul className={styles.plainList}>
-            {toWrapUp.map((session, index) => (
-              <li key={session.id} className="stack-8">
-                <div className={styles.userText}>
-                  <h3 className={styles.entryTitle}>{session.title}</h3>
-                  <p className="muted-text">
-                    {session.startupName}, {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
-                  </p>
-                </div>
-                <div>
-                  <ButtonLink
-                    href={`/sessions/${session.id}/wrap-up`}
-                    variant={index === 0 ? "primary" : "secondary"}
-                    aria-label={`${text.wrapUpNow}: ${session.title}`}
-                  >
-                    {text.wrapUpNow}
-                  </ButtonLink>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>{text.wrapUpNone}</p>
-        )}
-      </section>
+      <div className={`stack-32 ${styles.splitMain}`}>
+        <section className="stack-8" aria-labelledby="wrap-up-heading">
+          <h2 id="wrap-up-heading">{text.wrapUp}</h2>
+          {toWrapUp.length > 0 ? (
+            <ul className={styles.plainList}>
+              {toWrapUp.map((session, index) => (
+                <li key={session.id} className="stack-8">
+                  <div className={styles.userText}>
+                    <h3 className={styles.entryTitle}>{session.title}</h3>
+                    <p className="muted-text">
+                      {session.startupName}, {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
+                    </p>
+                  </div>
+                  <div>
+                    <ButtonLink
+                      href={`/sessions/${session.id}/wrap-up`}
+                      variant={index === 0 ? "primary" : "secondary"}
+                      aria-label={`${text.wrapUpNow}: ${session.title}`}
+                    >
+                      {text.wrapUpNow}
+                    </ButtonLink>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{text.wrapUpNone}</p>
+          )}
+        </section>
+        {invitations.length > 0 ? (
+          <section className="stack-8" aria-labelledby="invitations-heading">
+            <h2 id="invitations-heading">{dict.requests.invitations}</h2>
+            <p>{dict.requests.invitationsIntro}</p>
+            <ul className={styles.plainList}>
+              {invitations.map((invitation, index) => (
+                <li key={invitation.id} className="stack-8">
+                  <div className={styles.userText}>
+                    <h3 className={styles.entryTitle}>{invitation.need}</h3>
+                    <p className="muted-text">
+                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}.{" "}
+                      {fill(dict.requests.askedOn, { date: formatIstDate(invitation.invitedAt, dict.brand.dateLocale) })}
+                    </p>
+                  </div>
+                  <TodayActions
+                    actions={[
+                      {
+                        label: dict.requests.accept,
+                        url: `/api/invitations/${invitation.id}`,
+                        body: { accept: true },
+                        done: dict.requests.acceptedByYou,
+                      },
+                      {
+                        label: dict.requests.refuse,
+                        url: `/api/invitations/${invitation.id}`,
+                        body: { accept: false },
+                        done: dict.requests.refusedByYou,
+                      },
+                    ]}
+                    about={invitation.need}
+                    undoLabel={dict.common.undo}
+                    failedText={dict.errors.notSaved}
+                    mainFirst={toWrapUp.length === 0 && index === 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
       <div className={`stack-32 ${styles.splitSide}`}>
         <section className="stack-8" aria-labelledby="coming-heading">
           <h2 id="coming-heading" className={styles.sideHeading}>
@@ -175,6 +218,9 @@ async function FounderHome({ page }: { page: PageContext }) {
           ) : (
             <p className="muted-text">{text.mentorsNone}</p>
           )}
+          <div>
+            <ButtonLink href="/help">{dict.requests.askButton}</ButtonLink>
+          </div>
         </section>
         <section className="stack-8" aria-labelledby="startup-heading">
           <h2 id="startup-heading" className={styles.sideHeading}>
@@ -194,7 +240,7 @@ async function FounderHome({ page }: { page: PageContext }) {
 export default async function HomePage() {
   const page = await requirePage({ roles: ["mentor", "founder"] });
   return (
-    <AppShell page={page} active="home" returnTo="/home">
+    <AppShell page={page} title={page.dict.nav.home} active="home" returnTo="/home">
       <h1>{greeting(page.user.fullName, page.dict)}</h1>
       {page.user.role === "mentor" ? <MentorHome page={page} /> : <FounderHome page={page} />}
     </AppShell>

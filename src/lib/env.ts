@@ -17,6 +17,7 @@ const serverEnvSchema = z.object({
     .transform((v) => v === "true"),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  SPEECH_SERVICE: z.enum(["off", "test"]).default("off"),
   TRUST_PROXY: z
     .enum(["true", "false"])
     .default("false")

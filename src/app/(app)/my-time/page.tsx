@@ -20,7 +20,7 @@ export default async function MyTimePage() {
   const required = { required: true, requiredText: dict.common.required };
 
   return (
-    <AppShell page={page} active="myTime" returnTo="/my-time">
+    <AppShell page={page} title={text.myTimeTitle} active="myTime" returnTo="/my-time">
       <div className="stack-12">
         <h1>{text.myTimeTitle}</h1>
         <p>{text.myTimeIntro}</p>

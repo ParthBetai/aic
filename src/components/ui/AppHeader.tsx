@@ -10,17 +10,19 @@ export interface HeaderNavItem {
 }
 
 export interface AppHeaderProps {
+  title: string;
   locale: AppLocale;
   navItems?: ReadonlyArray<HeaderNavItem>;
   returnTo: string;
   accountLink?: { href: string; label: string } | undefined;
 }
 
-export function AppHeader({ locale, navItems = [], returnTo, accountLink }: AppHeaderProps) {
+export function AppHeader({ title, locale, navItems = [], returnTo, accountLink }: AppHeaderProps) {
   const dict = getDictionary(locale);
 
   return (
     <header className={styles.header}>
+      <title>{`${title} - ${APP_CONFIG.productName}`}</title>
       <div className={styles.headerInner}>
         <Link href="/" className={styles.headerBrand}>
           {APP_CONFIG.productName}

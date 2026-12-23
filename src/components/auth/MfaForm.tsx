@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { CheckboxField, TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import type { Dictionary } from "@/i18n/en";
+import { useReady } from "@/lib/use-ready";
 
 export interface MfaFormProps {
   labels: Dictionary["auth"];
@@ -28,6 +29,7 @@ export function MfaForm({
   const [savedConfirmed, setSavedConfirmed] = useState(false);
   const [nextPath, setNextPath] = useState("/");
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -60,7 +62,7 @@ export function MfaForm({
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
-      setErrorMessage(labels.mfaInvalidError);
+      setErrorMessage(labels.noAnswer);
     } finally {
       setBusy(false);
     }
@@ -114,9 +116,7 @@ export function MfaForm({
         </div>
       ) : null}
 
-      {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
-
-      <form method="post" onSubmit={handleSubmit} className="stack-16">
+      <form method="post" onSubmit={handleSubmit} className="stack-16" noValidate>
         <TextField
           id="mfa-code"
           name="code"
@@ -130,9 +130,10 @@ export function MfaForm({
           hint={labels.mfaCodeHint}
           required
           requiredText={requiredText}
+          {...(errorMessage ? { error: errorMessage } : {})}
         />
         <div>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" disabled={busy || !ready}>
             {labels.mfaVerifyButton}
           </Button>
         </div>

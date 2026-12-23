@@ -84,6 +84,11 @@ export function useNoteDraft({
     store(nothingWaiting ? null : next);
   };
 
+  const append = (words: string) => {
+    const body = readDraft(key)?.body ?? saved.body;
+    edit({ body: body.trim() ? `${body.trimEnd()} ${words}` : words });
+  };
+
   /** The chosen words are sent even when they match the shared ones, so the kept version is marked settled. */
   const settle = (body: string) => {
     if (!draft?.conflict) return;
@@ -162,6 +167,7 @@ export function useNoteDraft({
     setError,
     notice,
     edit,
+    append,
     settle,
   };
 }

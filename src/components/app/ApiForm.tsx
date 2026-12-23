@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
+import { AppLink } from "@/components/ui/AppLink";
 import { Message, type MessageTone } from "@/components/ui/Message";
 import { postJson } from "@/lib/post-json";
+import { useReady } from "@/lib/use-ready";
 
 export interface ApiFormProps {
   action: string;
@@ -43,15 +45,25 @@ export function ApiForm({
   children,
 }: ApiFormProps) {
   const router = useRouter();
-  const invalid = useRef<Element | null>(null);
+  const messageId = useId();
+  const invalid = useRef<{ field: HTMLElement; hint: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const ready = useReady();
   const [message, setMessage] = useState<{ tone: MessageTone; text: string } | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+
+  const [onward, setOnward] = useState<{ href: string; label: string } | null>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    invalid.current?.removeAttribute("aria-invalid");
+    if (invalid.current) {
+      const { field, hint } = invalid.current;
+      field.removeAttribute("aria-invalid");
+      if (hint) field.setAttribute("aria-describedby", hint);
+      else field.removeAttribute("aria-describedby");
+      invalid.current = null;
+    }
     setBusy(true);
     setMessage(null);
     const answer = await postJson(action, { ...toJson(form), ...values, confirmed: warnings.length > 0 }, failedText);
@@ -62,14 +74,19 @@ export function ApiForm({
       setMessage({ tone: "error", text: answer.error });
       const field = answer.field ? form.elements.namedItem(answer.field) : null;
       if (field instanceof HTMLElement) {
+        const hint = field.getAttribute("aria-describedby");
+        invalid.current = { field, hint };
         field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", [messageId, hint].filter(Boolean).join(" "));
         field.focus();
-        invalid.current = field;
       }
       return;
     }
     if (answer.next) {
-      router.push(answer.next);
+      if (answer.notice && answer.onward) {
+        setMessage({ tone: "warning", text: answer.notice });
+        setOnward({ href: answer.next, label: answer.onward });
+      } else router.push(answer.next);
       return;
     }
     const done = answer.message ?? successText;
@@ -79,10 +96,24 @@ export function ApiForm({
     router.refresh();
   };
 
+  // It is saved. Only the notice is left to read, so the form cannot be sent a second time.
+  if (message && onward) {
+    return (
+      <Message tone={message.tone} action={<AppLink href={onward.href}>{onward.label}</AppLink>}>
+        {message.text}
+      </Message>
+    );
+  }
+
   return (
+    // Not checked by the browser: its messages are in its own language, not the page's. The server checks and answers.
     // A changed answer needs a fresh look, so the earlier warning no longer counts.
-    <form method="post" onSubmit={submit} onChange={() => setWarnings([])} className="stack-16">
-      {message ? <Message tone={message.tone}>{message.text}</Message> : null}
+    <form method="post" onSubmit={submit} onChange={() => setWarnings([])} className="stack-16" noValidate>
+      {message ? (
+        <div id={messageId}>
+          <Message tone={message.tone}>{message.text}</Message>
+        </div>
+      ) : null}
       {children}
       {warnings.length > 0 ? (
         <Message tone="warning">
@@ -92,7 +123,7 @@ export function ApiForm({
         </Message>
       ) : null}
       <div>
-        <Button type="submit" variant={variant} disabled={busy}>
+        <Button type="submit" variant={variant} disabled={busy || !ready}>
           {warnings.length > 0 && confirmLabel ? confirmLabel : submitLabel}
         </Button>
       </div>

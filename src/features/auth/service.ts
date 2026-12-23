@@ -1,4 +1,6 @@
 import QRCode from "qrcode";
+import { getDictionary, resolveLocale } from "@/i18n";
+import { fill } from "@/i18n/fill";
 import { APP_CONFIG } from "@/config/app";
 import {
   buildTotpUri,
@@ -94,14 +96,9 @@ export async function requestSignInOtp(
   }
 
   if (allowed.sendPayload) {
-    const isHindi = allowed.sendPayload.language === "hi";
-    const subject = isHindi
-      ? `${APP_CONFIG.productName} साइन-इन कोड`
-      : `Your ${APP_CONFIG.productName} sign-in code`;
-    const text = isHindi
-      ? `आपका छह अंकों का साइन-इन कोड है: ${allowed.sendPayload.code}\n\nयह कोड 10 मिनट में समाप्त होगा और केवल एक बार काम करता है। यदि आपने यह अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।`
-      : `Your six-digit sign-in code is: ${allowed.sendPayload.code}\n\nThis code expires in 10 minutes and works once. If you did not request it, ignore this email.`;
-    await sendEmail({ to: allowed.sendPayload.to, subject, text });
+    const text = getDictionary(resolveLocale(allowed.sendPayload.language)).emails;
+    const values = { app: APP_CONFIG.productName, code: allowed.sendPayload.code, n: APP_CONFIG.otpExpiryMinutes };
+    await sendEmail({ to: allowed.sendPayload.to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) });
   }
 
   return { ok: true };
@@ -532,11 +529,14 @@ export async function createInvitation(params: {
     return row;
   });
 
+  const both = APP_CONFIG.supportedLocales.map((locale) => getDictionary(locale).emails);
+  const values = { app: APP_CONFIG.productName, n: APP_CONFIG.invitationExpiryDays };
   const joinUrl = `${env.APP_ORIGIN}/join?token=${encodeURIComponent(rawToken)}`;
   await sendEmail({
     to: emailNormalized,
-    subject: `Invitation to ${APP_CONFIG.productName}`,
-    text: `You have been invited to join ${APP_CONFIG.productName}.\n\nOpen this link to review the notice and create your account (valid for ${APP_CONFIG.invitationExpiryDays} days):\n${joinUrl}\n\nDo not forward this link.`,
+    // Nobody knows yet which language this person reads.
+    subject: both.map((text) => fill(text.joinSubject, values)).join(" / "),
+    text: [...both.map((text) => fill(text.joinBody, values)), joinUrl].join("\n\n"),
   });
 
   return { id: created.id, joinUrl };

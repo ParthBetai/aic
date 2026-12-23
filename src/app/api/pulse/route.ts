@@ -4,6 +4,6 @@ import { readPulse } from "@/features/auth/pulse";
 
 export const POST = userRoute(
   z.object({ sessionId: z.uuid().nullable() }),
-  async ({ user, input }) => ({ pulse: await readPulse(user.id, input.sessionId) }),
+  async ({ client, input }) => ({ pulse: await readPulse(client, input.sessionId) }),
   { keepSessionAlive: false }
 );

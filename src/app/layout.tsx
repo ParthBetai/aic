@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import "@fontsource/bricolage-grotesque/600.css";
 import "@fontsource/bricolage-grotesque/700.css";
@@ -13,13 +12,7 @@ import "@fontsource/noto-sans-bengali/400.css";
 import "@fontsource/noto-sans-bengali/500.css";
 import "@fontsource/noto-sans-bengali/600.css";
 import "./globals.css";
-import { APP_CONFIG } from "@/config/app";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
-
-export const metadata: Metadata = {
-  title: APP_CONFIG.productName,
-  description: "Mentoring portal for AIC incubator programmes.",
-};
 
 export default async function RootLayout({
   children,
