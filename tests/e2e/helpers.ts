@@ -1,5 +1,6 @@
+import crypto from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { readLocalInbox } from "@/lib/email";
 import { testDbUrls } from "../support/test-db";
@@ -73,4 +74,19 @@ export function collectConsoleErrors(page: Page): string[] {
   });
   page.on("pageerror", (err) => errors.push(err.message));
   return errors;
+}
+
+/** A browser already signed in as a seeded person. Gate 1 covers signing in itself. */
+export async function openAs(browser: Browser, personId: string, options: BrowserContextOptions = {}, lang = "en") {
+  const token = crypto.randomBytes(32).toString("base64url");
+  await ownerQuery(
+    `INSERT INTO auth_sessions (person_id, token_hash, expires_at, mfa_verified_at) VALUES ($1, $2, now() + INTERVAL '1 hour', now())`,
+    [personId, crypto.createHash("sha256").update(token).digest("hex")]
+  );
+  const context = await browser.newContext({ baseURL: "http://127.0.0.1:3010", ...options });
+  await context.addCookies([
+    { name: "__Host-aic_session", value: token, url: "https://127.0.0.1:3010", secure: true, httpOnly: true, sameSite: "Lax" },
+    { name: "aic_lang", value: lang, url: "http://127.0.0.1:3010" },
+  ]);
+  return { context, page: await context.newPage() };
 }

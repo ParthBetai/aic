@@ -22,6 +22,23 @@
 - **TypeScript pinned to `5.9.3` and ESLint pinned to `9.39.5`**: Accepted peer compatibility with `eslint-config-next@16.5.3` and `eslint-plugin-react`.
 - **Local PostgreSQL 17 on Windows without WSL2**: Runs official EnterpriseDB PostgreSQL 17.12 binaries in `%USERPROFILE%\.local\postgres17`. `docker-compose.yml` stays ready for Docker hosts.
 
+## Mentoring (steps 6 to 10)
+
+- **An assignment ends when its last day ends in India**, whether or not anyone pressed End. Access, the three-startup limit and the choice of mentors all use `assignment_is_live()`. An assignment that starts later already gives access, so a mentor can prepare.
+- **History is written by the database**: `session_changes` and `startup_stage_history` rows come from triggers, and a move without a reason is refused.
+- **Clashes say who is busy, never with whom**: `session_clashes()` can look across startups a portfolio manager cannot see, and returns only "mentor" or "startup".
+- **One definition of every number**: the view `session_facts` and the `MEASURES` table in `src/features/reports/counts.ts`. The dashboard, its lists and the startups list all read them. Splits use a startup's stage today, not its stage on the day of the session.
+- **Notes overdue** counts held sessions only. A past session with no answer counts as "needs an update".
+- **Open pages check their access every 5 seconds** and when a tab comes back to the front (`/api/pulse`). The check does not count as use, so it never delays the 12-hour sign out. The server itself refuses from the moment an assignment ends.
+- **Notes save as they are written.** A save that got no answer is sent again word for word, and the server treats a repeat as already done. If the shared notes changed in between, both versions are kept in `session_note_conflicts` and the person chooses.
+- **Offline works on a page that is already open.** There is no service worker, so a page cannot be opened for the first time offline. Notes that were not sent stay on the device, and every page shows a link to them until they are sent or the person signs out.
+- **Startup filters are kept on the device**, not in the address, because a search can be a name.
+- **Wrap-up step 3 suggests the last sentence of the notes as the next action.** The mentor sees it and can change it.
+- **Only a held session needs notes and a next action.** "They didn't come" and "We moved it" finish straight away.
+- **A startup may have more than one anchor mentor.** The brief limits startups per mentor, not mentors per startup.
+- **Startups is in every menu for now.** Founders and mentors reach their startup from it until Home is built in step 11, and everyone lands on the account page after signing in until then.
+- **Dates use English month names in Hindi too**, until the wording review in step 16.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.

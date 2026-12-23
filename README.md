@@ -31,6 +31,12 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 - `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
 - `DATABASE_ADMIN_URL` (`aic_owner`): used only by CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
+## Finding your way
+
+- `src/features/*`: rules and database reads for startups, mentoring, sessions and reports.
+- `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in.
+- `src/app/(app)`: the pages. `src/app/api`: one route for each change.
+
 ## Checks and tests
 
 ```sh
