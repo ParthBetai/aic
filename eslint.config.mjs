@@ -30,7 +30,7 @@ const eslintConfig = defineConfig([
       "no-console": "off",
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**", ".local-inbox/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**", ".local-inbox/**", "test-results/**"]),
 ]);
 
 export default eslintConfig;

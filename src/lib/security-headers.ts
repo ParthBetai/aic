@@ -23,7 +23,7 @@ export function buildContentSecurityPolicy(nonce: string, isDev: boolean): strin
 export const BASE_SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["X-Content-Type-Options", "nosniff"],
   ["X-Frame-Options", "DENY"],
-  ["Referrer-Policy", "no-referrer"],
+  ["Referrer-Policy", "same-origin"],
   ["Permissions-Policy", "camera=(), geolocation=(), microphone=(self), payment=()"],
   ["Cross-Origin-Opener-Policy", "same-origin"],
   ["Cross-Origin-Resource-Policy", "same-origin"],

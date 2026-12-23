@@ -108,11 +108,9 @@ export function generateTotpSecret(): string {
   return base32Encode(crypto.randomBytes(20));
 }
 
-export function computeTotpCode(secretBase32: string, timestampMs = Date.now(), stepSeconds = 30): string {
-  const key = base32Decode(secretBase32);
-  const counter = Math.floor(timestampMs / 1000 / stepSeconds);
+export function computeHotpFromKey(key: Buffer, counter: bigint, digits = 6): string {
   const counterBuf = Buffer.alloc(8);
-  counterBuf.writeBigUInt64BE(BigInt(counter), 0);
+  counterBuf.writeBigUInt64BE(counter, 0);
   const hmac = crypto.createHmac("sha1", key).update(counterBuf).digest();
   const offset = (hmac[hmac.length - 1] ?? 0) & 0x0f;
   const binary =
@@ -120,7 +118,39 @@ export function computeTotpCode(secretBase32: string, timestampMs = Date.now(), 
     (((hmac[offset + 1] ?? 0) & 0xff) << 16) |
     (((hmac[offset + 2] ?? 0) & 0xff) << 8) |
     ((hmac[offset + 3] ?? 0) & 0xff);
-  return String(binary % 1_000_000).padStart(6, "0");
+  return String(binary % 10 ** digits).padStart(digits, "0");
+}
+
+export function computeTotpCode(
+  secretBase32: string,
+  timestampMs = Date.now(),
+  stepSeconds = 30,
+  digits = 6
+): string {
+  const key = base32Decode(secretBase32);
+  const counter = BigInt(Math.floor(timestampMs / 1000 / stepSeconds));
+  return computeHotpFromKey(key, counter, digits);
+}
+
+export function verifyTotpCodeWithStep(
+  secretBase32: string,
+  candidate: string,
+  timestampMs = Date.now(),
+  windowSteps = 1
+): { valid: true; matchedStep: bigint } | { valid: false } {
+  const normalized = candidate.replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(normalized)) return { valid: false };
+  const baseStep = Math.floor(timestampMs / 1000 / 30);
+  const key = base32Decode(secretBase32);
+
+  for (let delta = -windowSteps; delta <= windowSteps; delta += 1) {
+    const step = BigInt(baseStep + delta);
+    const expected = computeHotpFromKey(key, step, 6);
+    if (timingSafeEqualString(expected, normalized)) {
+      return { valid: true, matchedStep: step };
+    }
+  }
+  return { valid: false };
 }
 
 export function verifyTotpCode(
@@ -129,15 +159,7 @@ export function verifyTotpCode(
   timestampMs = Date.now(),
   windowSteps = 1
 ): boolean {
-  const normalized = candidate.replace(/\s+/g, "");
-  if (!/^\d{6}$/.test(normalized)) return false;
-  for (let delta = -windowSteps; delta <= windowSteps; delta += 1) {
-    const expected = computeTotpCode(secretBase32, timestampMs + delta * 30_000);
-    if (timingSafeEqualString(expected, normalized)) {
-      return true;
-    }
-  }
-  return false;
+  return verifyTotpCodeWithStep(secretBase32, candidate, timestampMs, windowSteps).valid;
 }
 
 export function buildTotpUri(params: {

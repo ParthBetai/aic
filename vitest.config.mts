@@ -12,11 +12,21 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts"],
     testTimeout: 20000,
-    hookTimeout: 20000,
-    sequence: {
-      concurrent: false,
-    },
+    hookTimeout: 60000,
+    maxWorkers: 4,
+    projects: [
+      { extends: true, test: { name: "unit", include: ["tests/unit/**/*.test.ts"] } },
+      {
+        extends: true,
+        test: {
+          name: "db",
+          include: ["tests/db/**/*.test.ts"],
+          pool: "forks",
+          globalSetup: ["tests/support/db-global-setup.ts"],
+          setupFiles: ["tests/support/db-file-setup.ts"],
+        },
+      },
+    ],
   },
 });

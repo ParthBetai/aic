@@ -1,7 +1,17 @@
 #!/bin/sh
 set -e
-npm run scan:secrets
-npm run scan:rules
-npm run typecheck
-npm run lint
-npm run test
+
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  MINGW*|MSYS*|CYGWIN*)
+    NPM_BIN="npm.cmd"
+    ;;
+  *)
+    NPM_BIN="npm"
+    ;;
+esac
+
+"$NPM_BIN" run scan:secrets
+"$NPM_BIN" run scan:rules
+"$NPM_BIN" run typecheck
+"$NPM_BIN" run lint
+"$NPM_BIN" run test

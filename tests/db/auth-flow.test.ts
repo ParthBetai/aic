@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
-import path from "node:path";
-import { execSync } from "node:child_process";
 import { Client } from "pg";
 import { closeDbPools } from "@/lib/db";
-import { readLocalInbox } from "@/lib/email";
+import { resetServerEnvCache } from "@/lib/env";
+import { getLocalInboxDir, readLocalInbox } from "@/lib/email";
 import { computeTotpCode } from "@/lib/crypto";
 import {
   acceptInvitation,
@@ -25,9 +24,12 @@ const ADMIN_URL =
 const APP_URL =
   process.env.DATABASE_URL ??
   "postgres://aic_app:local_dev_app_change_me@127.0.0.1:5432/aic_workspace";
+const AUTH_URL =
+  process.env.DATABASE_AUTH_URL ??
+  "postgres://aic_auth:local_dev_auth_change_me@127.0.0.1:5432/aic_workspace";
 
 const ADMIN_ID = "10000000-0000-4000-8000-000000000001";
-const INBOX_DIR = path.join(process.cwd(), ".local-inbox");
+const INBOX_DIR = getLocalInboxDir();
 
 function extractLatestOtp(recipientEmail: string): string {
   const email = readLocalInbox().find((m) => m.to.toLowerCase() === recipientEmail.toLowerCase());
@@ -38,22 +40,36 @@ function extractLatestOtp(recipientEmail: string): string {
 }
 
 describe("end-to-end auth flow for all four roles", () => {
-  beforeAll(() => {
-    process.env.DATABASE_ADMIN_URL = ADMIN_URL;
+  const savedAdminUrl = process.env.DATABASE_ADMIN_URL;
+
+  beforeAll(async () => {
+
+    const owner = new Client({ connectionString: ADMIN_URL });
+    await owner.connect();
+    try {
+      await owner.query(`DELETE FROM auth_rate_limits`);
+      await owner.query(`DELETE FROM auth_otp_codes`);
+      await owner.query(`DELETE FROM auth_sessions`);
+      await owner.query(`DELETE FROM auth_mfa`);
+    } finally {
+      await owner.end();
+    }
+
+    // Confirm runtime auth works with DATABASE_ADMIN_URL completely absent.
+    delete process.env.DATABASE_ADMIN_URL;
     process.env.DATABASE_URL = APP_URL;
+    process.env.DATABASE_AUTH_URL = AUTH_URL;
     process.env.AUTH_SECRET = "test-auth-secret-minimum-32-bytes-long-value";
     process.env.MFA_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString("base64");
     process.env.APP_ORIGIN = "http://127.0.0.1:3000";
     process.env.EMAIL_TRANSPORT = "file";
     process.env.EMAIL_FROM = "noreply@aic.test.invalid";
+    resetServerEnvCache();
 
     fs.rmSync(INBOX_DIR, { recursive: true, force: true });
-    execSync("npx.cmd tsx db/scripts/migrate.ts", { env: process.env, stdio: "pipe" });
-    execSync("npx.cmd tsx db/scripts/seed.ts", { env: process.env, stdio: "pipe" });
   });
 
   afterAll(async () => {
-    // Clean up test-created accounts/invitations so seeded state stays predictable.
     const client = new Client({ connectionString: ADMIN_URL });
     await client.connect();
     try {
@@ -69,6 +85,7 @@ describe("end-to-end auth flow for all four roles", () => {
       await client.end();
     }
     await closeDbPools();
+    if (savedAdminUrl) process.env.DATABASE_ADMIN_URL = savedAdminUrl;
     fs.rmSync(INBOX_DIR, { recursive: true, force: true });
   });
 
@@ -80,10 +97,9 @@ describe("end-to-end auth flow for all four roles", () => {
     });
     const token = new URL(invite.joinUrl).searchParams.get("token");
     expect(token).toBeTruthy();
-    // No personal data in join URL.
     expect(invite.joinUrl).not.toContain("new-founder");
 
-    const lookup = await lookupInvitationByToken(token!);
+    const lookup = await lookupInvitationByToken(token!, "198.51.100.1");
     expect(lookup.valid).toBe(true);
 
     const refused = await acceptInvitation({
@@ -97,7 +113,6 @@ describe("end-to-end auth flow for all four roles", () => {
     });
     expect(refused).toEqual({ ok: false, reason: "adult_required" });
 
-    // Confirm nothing was stored.
     const client = new Client({ connectionString: ADMIN_URL });
     await client.connect();
     try {
@@ -109,7 +124,6 @@ describe("end-to-end auth flow for all four roles", () => {
       await client.end();
     }
 
-    // Now accept with BOTH optional consents left unticked.
     const accepted = await acceptInvitation({
       token: token!,
       fullName: "New Founder",
@@ -126,8 +140,7 @@ describe("end-to-end auth flow for all four roles", () => {
     expect(sessionUser?.role).toBe("founder");
     expect(sessionUser?.mfaRequired).toBe(false);
 
-    // Invitation cannot be reused.
-    const secondTry = await lookupInvitationByToken(token!);
+    const secondTry = await lookupInvitationByToken(token!, "198.51.100.1");
     expect(secondTry.valid).toBe(false);
 
     await revokeCurrentSession(accepted.rawToken);
@@ -136,11 +149,11 @@ describe("end-to-end auth flow for all four roles", () => {
 
   it("signs in admin and portfolio manager with OTP + TOTP second step + recovery code", async () => {
     for (const email of ["admin@aic.test.invalid", "pm1@aic.test.invalid"]) {
-      const req = await requestSignInOtp(email);
+      const req = await requestSignInOtp(email, "198.51.100.2");
       expect(req.ok).toBe(true);
       const otp = extractLatestOtp(email);
 
-      const ver = await verifySignInOtp({ email, code: otp, userAgent: "Vitest" });
+      const ver = await verifySignInOtp({ email, code: otp, userAgent: "Vitest", clientIp: "198.51.100.2" });
       expect(ver.ok).toBe(true);
       if (!ver.ok) return;
 
@@ -153,7 +166,7 @@ describe("end-to-end auth flow for all four roles", () => {
       expect(enrollment.qrDataUrl).toContain("data:image/png;base64,");
 
       const totp = computeTotpCode(enrollment.secretBase32!);
-      const mfaOk = await verifyMfaForSession({ user: ver.user, code: totp });
+      const mfaOk = await verifyMfaForSession({ user: ver.user, code: totp, clientIp: "198.51.100.2" });
       expect(mfaOk.ok).toBe(true);
       if (!mfaOk.ok) return;
       expect(mfaOk.recoveryCodesShownOnce).toHaveLength(8);
@@ -161,11 +174,9 @@ describe("end-to-end auth flow for all four roles", () => {
       const verifiedUser = await getCurrentSessionUser(ver.rawToken);
       expect(verifiedUser?.mfaVerified).toBe(true);
 
-      // Reusing same OTP fails (single-use).
-      const replay = await verifySignInOtp({ email, code: otp, userAgent: "Vitest" });
+      const replay = await verifySignInOtp({ email, code: otp, userAgent: "Vitest", clientIp: "198.51.100.2" });
       expect(replay.ok).toBe(false);
 
-      // Sign out everywhere revokes active sessions.
       const before = await listOwnSessions(ver.user.id);
       expect(before.length).toBeGreaterThanOrEqual(1);
       await revokeAllOwnSessions(ver.user.id);
@@ -174,20 +185,19 @@ describe("end-to-end auth flow for all four roles", () => {
   });
 
   it("returns neutral success for unknown emails, locks OTP after 5 wrong tries, and signs in mentor & founder", async () => {
-    const unknown = await requestSignInOtp("nobody@aic.test.invalid");
+    const unknown = await requestSignInOtp("nobody@aic.test.invalid", "198.51.100.3");
     expect(unknown.ok).toBe(true);
     expect(readLocalInbox().some((m) => m.to === "nobody@aic.test.invalid")).toBe(false);
 
-    // Mentor sign in
-    await requestSignInOtp("sunita@aic.test.invalid");
+    await requestSignInOtp("sunita@aic.test.invalid", "198.51.100.3");
     const mentorOtp = extractLatestOtp("sunita@aic.test.invalid");
 
-    // 5 wrong attempts lock the OTP even if the 6th is right.
     for (let i = 0; i < 5; i += 1) {
       const bad = await verifySignInOtp({
         email: "sunita@aic.test.invalid",
         code: mentorOtp === "000000" ? "111111" : "000000",
         userAgent: "Vitest",
+        clientIp: "198.51.100.3",
       });
       expect(bad.ok).toBe(false);
     }
@@ -195,16 +205,17 @@ describe("end-to-end auth flow for all four roles", () => {
       email: "sunita@aic.test.invalid",
       code: mentorOtp,
       userAgent: "Vitest",
+      clientIp: "198.51.100.3",
     });
     expect(locked.ok).toBe(false);
 
-    // Request a fresh OTP and succeed for mentor.
-    await requestSignInOtp("sunita@aic.test.invalid");
+    await requestSignInOtp("sunita@aic.test.invalid", "198.51.100.3");
     const freshMentorOtp = extractLatestOtp("sunita@aic.test.invalid");
     const mentorOk = await verifySignInOtp({
       email: "sunita@aic.test.invalid",
       code: freshMentorOtp,
       userAgent: "Vitest",
+      clientIp: "198.51.100.3",
     });
     expect(mentorOk.ok).toBe(true);
     if (mentorOk.ok) {
@@ -213,13 +224,13 @@ describe("end-to-end auth flow for all four roles", () => {
       await revokeCurrentSession(mentorOk.rawToken);
     }
 
-    // Founder sign in
-    await requestSignInOtp("farhan@aic.test.invalid");
+    await requestSignInOtp("farhan@aic.test.invalid", "198.51.100.4");
     const founderOtp = extractLatestOtp("farhan@aic.test.invalid");
     const founderOk = await verifySignInOtp({
       email: "farhan@aic.test.invalid",
       code: founderOtp,
       userAgent: "Vitest",
+      clientIp: "198.51.100.4",
     });
     expect(founderOk.ok).toBe(true);
     if (founderOk.ok) {

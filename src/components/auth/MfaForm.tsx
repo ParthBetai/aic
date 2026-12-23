@@ -23,15 +23,16 @@ export function MfaForm({
   secretBase32,
 }: MfaFormProps) {
   const router = useRouter();
-  const [code, setCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [savedConfirmed, setSavedConfirmed] = useState(false);
   const [nextPath, setNextPath] = useState("/workspace");
   const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Uncontrolled inputs keep whatever was typed before this script loaded.
+    const code = new FormData(event.currentTarget).get("code");
     setBusy(true);
     setErrorMessage(null);
 
@@ -108,14 +109,14 @@ export function MfaForm({
           <img src={qrDataUrl} alt={labels.mfaEnrollTitle} width={200} height={200} />
           <div className="stack-4">
             <span className="muted-text">{labels.mfaSecretLabel}</span>
-            <code>{secretBase32}</code>
+            <code style={{ wordBreak: "break-all", letterSpacing: "0.06em" }}>{secretBase32}</code>
           </div>
         </div>
       ) : null}
 
       {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
-      <form onSubmit={handleSubmit} className="stack-16">
+      <form method="post" onSubmit={handleSubmit} className="stack-16">
         <TextField
           id="mfa-code"
           name="code"
@@ -129,11 +130,6 @@ export function MfaForm({
           hint={labels.mfaCodeHint}
           required
           requiredText={requiredText}
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            if (errorMessage) setErrorMessage(null);
-          }}
         />
         <div>
           <Button type="submit" disabled={busy}>

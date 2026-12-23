@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Client } from "pg";
 import { execSync } from "node:child_process";
 
@@ -86,17 +86,6 @@ async function asAdminOwner<T>(fn: (client: Client) => Promise<T>): Promise<T> {
 }
 
 describe("RLS, field triggers, and business rules", () => {
-  beforeAll(() => {
-    execSync("npx.cmd tsx db/scripts/migrate.ts", {
-      env: { ...process.env, DATABASE_ADMIN_URL: ADMIN_URL },
-      stdio: "pipe",
-    });
-    execSync("npx.cmd tsx db/scripts/seed.ts", {
-      env: { ...process.env, DATABASE_ADMIN_URL: ADMIN_URL },
-      stdio: "pipe",
-    });
-  });
-
   it("denies unauthenticated users every domain table except public notices", async () => {
     await asUser(null, async (c) => {
       const notices = await c.query("SELECT count(*)::int AS n FROM notices");
@@ -471,7 +460,7 @@ describe("RLS, field triggers, and business rules", () => {
       );
       let failed = false;
       try {
-        execSync("npx.cmd tsx db/scripts/check-rls.ts", {
+        execSync("npx tsx db/scripts/check-rls.ts", {
           env: { ...process.env, DATABASE_ADMIN_URL: ADMIN_URL },
           stdio: "pipe",
         });

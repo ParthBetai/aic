@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, { error: "DATABASE_URL is required" }),
-  DATABASE_ADMIN_URL: z.string().optional(),
+  DATABASE_AUTH_URL: z.string().min(1, { error: "DATABASE_AUTH_URL is required" }),
   AUTH_SECRET: z.string().min(16, { error: "AUTH_SECRET must be at least 16 characters" }),
   MFA_ENCRYPTION_KEY: z.string().min(16, { error: "MFA_ENCRYPTION_KEY must be at least 16 characters" }),
   APP_ORIGIN: z.url({ error: "APP_ORIGIN must be a valid URL" }).default("http://127.0.0.1:3000"),
@@ -17,10 +17,19 @@ const serverEnvSchema = z.object({
     .transform((v) => v === "true"),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  TRUST_PROXY: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  TRUSTED_PROXY_IPS: z.string().default(""),
+  TRUSTED_PROXY_SECRET: z.string().optional(),
   ENABLE_DEV_PAGES: z
     .enum(["true", "false"])
     .default("false")
     .transform((v) => v === "true"),
+}).refine((env) => !env.TRUST_PROXY || (env.TRUSTED_PROXY_SECRET ?? "").length >= 16, {
+  path: ["TRUSTED_PROXY_SECRET"],
+  error: "TRUSTED_PROXY_SECRET (16+ characters) is required when TRUST_PROXY is true",
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -38,6 +47,10 @@ export function getServerEnv(): ServerEnv {
   }
   cachedEnv = parsed.data;
   return cachedEnv;
+}
+
+export function resetServerEnvCache(): void {
+  cachedEnv = null;
 }
 
 export function isDevPagesEnabled(): boolean {

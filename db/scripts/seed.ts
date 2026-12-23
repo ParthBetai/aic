@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
+import { assertSafeSeedTarget } from "./seed-guard";
 
 function getAdminUrl(): string {
   const url = process.env.DATABASE_ADMIN_URL;
@@ -11,10 +12,10 @@ function getAdminUrl(): string {
 }
 
 async function main(): Promise<void> {
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Refusing to load invented test seed data in production.");
-  }
-  const client = new Client({ connectionString: getAdminUrl() });
+  const url = getAdminUrl();
+  assertSafeSeedTarget(url, process.env.NODE_ENV);
+
+  const client = new Client({ connectionString: url });
   await client.connect();
   try {
     const sql = fs.readFileSync(path.join(process.cwd(), "db", "seed.sql"), "utf8");

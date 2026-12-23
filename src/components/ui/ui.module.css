@@ -365,6 +365,7 @@
 
 @container (width < 600px) {
   .table,
+  .tableCaption,
   .tableHead,
   .table tbody,
   .table tr,

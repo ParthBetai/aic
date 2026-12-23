@@ -7,20 +7,22 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "setup": "node scripts/setup-and-start.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run tests/unit",
-    "test:db": "vitest run tests/db",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
     "scan:secrets": "node scripts/secret-scan.mjs",
     "scan:rules": "node scripts/check-banned.mjs",
     "db:migrate": "tsx db/scripts/migrate.ts",
     "db:rollback": "tsx db/scripts/rollback.ts",
     "db:seed": "tsx db/scripts/seed.ts",
     "db:check-rls": "tsx db/scripts/check-rls.ts",
-    "check": "npm run scan:secrets && npm run scan:rules && npm run typecheck && npm run lint && npm run test && npm run build"
+    "check": "npm run scan:secrets && npm run scan:rules && npm run typecheck && npm run lint && npm run test && npm run test:db && npm run build"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -32,10 +34,12 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@fontsource/bricolage-grotesque": "5.3.2",
     "@fontsource/figtree": "5.3.1",
     "@fontsource/noto-sans-bengali": "5.3.1",
     "@fontsource/noto-sans-devanagari": "5.3.2",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",

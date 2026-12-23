@@ -1,0 +1,55 @@
+import os from "node:os";
+import path from "node:path";
+import { defineConfig } from "@playwright/test";
+import { testDbUrls } from "./tests/support/test-db";
+
+const urls = testDbUrls("aic_test_e2e");
+process.env.LOCAL_INBOX_DIR = path.join(os.tmpdir(), "aic_test_e2e_inbox");
+
+const env = {
+  DATABASE_URL: urls.app,
+  DATABASE_AUTH_URL: urls.auth,
+  // Blank, not omitted: .env.local would otherwise supply the owner account to the running app.
+  DATABASE_ADMIN_URL: "",
+  LOCAL_INBOX_DIR: process.env.LOCAL_INBOX_DIR,
+  AUTH_SECRET: "e2e-auth-secret-minimum-32-bytes-long-value",
+  MFA_ENCRYPTION_KEY: "bG9jYWwtZGV2LW9ubHktbWZhLWtleS1jaGFuZ2UtMzJi",
+  APP_ORIGIN: "http://127.0.0.1:3010",
+  APP_NAME: "AIC Workspace",
+  EMAIL_TRANSPORT: "file",
+  EMAIL_FROM: "e2e@aic.test.invalid",
+  TRUST_PROXY: "false",
+};
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 60_000,
+  fullyParallel: true,
+  workers: 5,
+  retries: 0,
+  reporter: "list",
+  use: {
+    baseURL: "http://127.0.0.1:3010",
+    // Recording traces makes each test three times slower. To debug one, run it with --trace on.
+    trace: "off",
+  },
+  webServer: [
+    {
+      // The production build: the same code, headers and cookies that people will use.
+      command:
+        "npx tsx tests/support/build-e2e-db.ts && npm run build && npm run start -- -H 127.0.0.1 -p 3010",
+      url: "http://127.0.0.1:3010/api/health",
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env,
+    },
+    {
+      // Only for /dev/ui, which production refuses to serve.
+      command: "npm run dev -- -H 127.0.0.1 -p 3011",
+      url: "http://127.0.0.1:3011/api/health",
+      reuseExistingServer: false,
+      timeout: 90_000,
+      env,
+    },
+  ],
+});
