@@ -270,3 +270,57 @@ dialog::backdrop {
     font-size: var(--text-21);
   }
 }
+
+.print-only {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .screen-only,
+  body > header,
+  body > [role="status"],
+  .skip-link {
+    display: none;
+  }
+
+  .shell-main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .shell-main > * + * {
+    margin-top: var(--space-16);
+  }
+
+  /* These win over the screen's own classes, which are more specific. */
+  .shell-main a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  .shell-main :is(th, td, caption) {
+    padding: var(--space-4) var(--space-8) !important;
+  }
+
+  table,
+  h2 {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+}

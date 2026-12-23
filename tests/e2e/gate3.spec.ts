@@ -321,3 +321,51 @@ test("a connection that drops during a background refresh leaves the page as it 
   await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Next" })).toBeVisible();
 });
+
+test("the monthly report prints the same figures as the dashboard, with a note from a person", async ({ browser }) => {
+  const own = await ownStartup(270, "Orchard Test");
+  await own.addSession("Yield review", "-1 hour");
+  const month = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 7);
+  const { page } = await openAs(browser, own.manager, desktop);
+  await page.goto(`/reports?month=${month}`);
+  await page.getByText("Write a note", { exact: true }).click();
+  await page.getByLabel("Note for this month").fill("One yield review is waiting for its notes.");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText("Test Manager, ", { exact: false }).last()).toBeVisible();
+  await page.evaluate(() => {
+    window.print = () => document.body.setAttribute("data-printed", "yes");
+  });
+  await page.getByRole("button", { name: "Print or save as PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+  expect(await ownerQuery("SELECT action FROM audit_log WHERE actor_id = $1 AND record_type = 'report'", [own.manager])).toEqual([
+    { action: "report_exported" },
+  ]);
+
+  const cells = () => page.locator("table td, table tbody th").allInnerTexts();
+  const onScreen = await cells();
+  expect(onScreen).toContain("1");
+  await page.emulateMedia({ media: "print" });
+  expect(await cells()).toEqual(onScreen);
+  await expect(page.getByText("One yield review is waiting for its notes.").first()).toBeVisible();
+  for (const hidden of [page.locator("header"), page.getByRole("button"), page.getByRole("navigation")]) {
+    await expect(hidden.filter({ visible: true })).toHaveCount(0);
+  }
+  const pdf = await page.pdf({ preferCSSPageSize: true, ...(process.env.SAVE_SHOTS ? { path: `${SHOTS}/report-en.pdf` } : {}) });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  // The paper is 182 mm wide inside its margins. Nothing may be cut off at that width.
+  await page.setViewportSize({ width: 687, height: 1000 });
+  const cutOff = await page.locator("table").evaluateAll((tables) =>
+    tables.filter((table) => table.scrollWidth > (table.parentElement?.clientWidth ?? 0)).length
+  );
+  expect(cutOff).toBe(0);
+
+  // The admin reads it, and a manager who looks after other startups does not.
+  const admin = (await openAs(browser, person(1), desktop, "hi")).page;
+  await admin.goto(`/reports?month=${month}`);
+  await expect(admin.getByText("One yield review is waiting for its notes.")).toBeVisible();
+  if (process.env.SAVE_SHOTS) await admin.pdf({ preferCSSPageSize: true, path: `${SHOTS}/report-hi.pdf` });
+  const other = (await openAs(browser, person(2), desktop)).page;
+  await other.goto(`/reports?month=${month}`);
+  await expect(other.getByRole("heading", { name: "What happened this month" })).toBeVisible();
+  await expect(other.getByText("One yield review is waiting for its notes.")).toHaveCount(0);
+});

@@ -65,6 +65,12 @@
 - **`experimental.useOffline` is on in `next.config.ts`.** Without it, a background refresh caught by a dropped connection replaces the page someone is writing on with the browser's offline page. The notes were safe on the device, but the page was gone. A test drops the connection at that moment.
 - **An owner and due date are filled in from the last sentence only**, and nothing is sent until the mentor finishes. A name is matched as it is spelled in the profile, so a Hindi or Bengali sentence fills in the date but usually not the person.
 
+## Monthly report (step 14)
+
+- **The report is the dashboard page, laid out for paper.** "Print or save as PDF" opens the browser's own print window. The figures cannot differ from the dashboard because they are the same ones, Hindi is set correctly, and no PDF package is needed. The cost is one more tap, in the print window.
+- **An admin's note covers all of AIC and any admin can change it.** A portfolio manager's note covers their own startups. Admins read every note, and managers read only their own.
+- **Taking a copy is logged and limited to 20 an hour for each person.** Printing from the browser's own menu cannot be logged, as with any page.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.
