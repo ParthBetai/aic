@@ -10,3 +10,5 @@ process.env.DATABASE_ADMIN_URL = urls.owner;
 process.env.DATABASE_URL = urls.app;
 process.env.DATABASE_AUTH_URL = urls.auth;
 process.env.LOCAL_INBOX_DIR = path.join(os.tmpdir(), `${name}_inbox`);
+process.env.AUTH_SECRET ??= "db-test-auth-secret-minimum-32-bytes";
+process.env.MFA_ENCRYPTION_KEY ??= "bG9jYWwtZGV2LW9ubHktbWZhLWtleS1jaGFuZ2UtMzJi";

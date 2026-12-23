@@ -74,3 +74,20 @@ export function getInitials(fullName: string): string {
   const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
   return (first + second).toUpperCase();
 }
+
+/** "2026-12" to "December 2026". */
+export function formatMonth(month: string): string {
+  return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${month}-01T00:00:00Z`)
+  );
+}
+
+/** Today in India as YYYY-MM-DD, or the date part of any moment in India. */
+export function istDay(moment: Date = new Date()): string {
+  return new Date(moment.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** The clock time in India as HH:MM, ready for a time field. */
+export function istClock(moment: Date): string {
+  return new Date(moment.getTime() + 330 * 60 * 1000).toISOString().slice(11, 16);
+}
