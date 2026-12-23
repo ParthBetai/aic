@@ -123,7 +123,8 @@ a {
   text-underline-offset: 2px;
 }
 
-a:hover {
+/* No stronger than the rule above, so a link that looks like a button keeps its own colour. */
+a:where(:hover) {
   color: var(--pine);
 }
 
