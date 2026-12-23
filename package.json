@@ -8,7 +8,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup-and-start.mjs",
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
