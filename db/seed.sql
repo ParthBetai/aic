@@ -60,6 +60,10 @@ DECLARE
   v_ses_end45  uuid := '60000000-0000-4000-8000-000000000008'; -- ended 45d ago (note NOT readable)
   v_ses_s3     uuid := '60000000-0000-4000-8000-000000000009'; -- PM2 managed startup session
   v_ses_spec   uuid := '60000000-0000-4000-8000-000000000010'; -- specialist session
+
+  -- Relative to today, so the live and ended assignments stay live and ended whenever the tests run.
+  v_long_ago   date := (CURRENT_DATE - INTERVAL '5 months')::date;
+  v_recent     date := (CURRENT_DATE - INTERVAL '3 months')::date;
 BEGIN
   -- Privacy notices (placeholder text explicitly marked for AIC legal adviser)
   INSERT INTO notices (id, version, language, body, published_at) VALUES
@@ -195,15 +199,15 @@ BEGIN
 
   -- Mentor assignments (2 active for anchor A, 3 active for anchor B, 1 active + 1 invited for specialist S, 2 ended)
   INSERT INTO mentor_assignments (id, startup_id, mentor_id, kind, starts_on, ends_on, status, invited_at, ended_at, specialist_request_id) VALUES
-    (v_a_1,        v_s_1, v_mentor_a,   'anchor',     '2026-07-01', '2027-02-01', 'active',  NULL, NULL, NULL),
-    (v_a_2,        v_s_2, v_mentor_a,   'anchor',     '2026-07-01', '2027-02-01', 'active',  NULL, NULL, NULL),
-    (v_a_3,        v_s_3, v_mentor_b,   'anchor',     '2026-09-01', '2027-04-01', 'active',  NULL, NULL, NULL),
-    (v_a_4,        v_s_4, v_mentor_b,   'anchor',     '2026-09-01', '2027-04-01', 'active',  NULL, NULL, NULL),
-    (v_a_5,        v_s_5, v_mentor_b,   'anchor',     '2026-09-01', '2027-04-01', 'active',  NULL, NULL, NULL),
-    (v_a_spec_act, v_s_1, v_mentor_s,   'specialist', '2026-12-10', '2027-01-10', 'active',  now() - INTERVAL '14 days', NULL, v_sr_1),
-    (v_a_spec_inv, v_s_2, v_mentor_s,   'specialist', '2026-12-20', '2027-01-20', 'invited', now() - INTERVAL '3 days',  NULL, v_sr_2),
-    (v_a_end_10d,  v_s_1, v_mentor_e,   'anchor',     '2026-05-01', '2026-12-13', 'active',  NULL, NULL, NULL),
-    (v_a_end_45d,  v_s_1, v_mentor_old, 'anchor',     '2026-03-01', '2026-11-01', 'active',  NULL, NULL, NULL)
+    (v_a_1,        v_s_1, v_mentor_a,   'anchor',     v_long_ago, v_long_ago + INTERVAL '7 months', 'active',  NULL, NULL, NULL),
+    (v_a_2,        v_s_2, v_mentor_a,   'anchor',     v_long_ago, v_long_ago + INTERVAL '7 months', 'active',  NULL, NULL, NULL),
+    (v_a_3,        v_s_3, v_mentor_b,   'anchor',     v_recent, v_recent + INTERVAL '7 months', 'active',  NULL, NULL, NULL),
+    (v_a_4,        v_s_4, v_mentor_b,   'anchor',     v_recent, v_recent + INTERVAL '7 months', 'active',  NULL, NULL, NULL),
+    (v_a_5,        v_s_5, v_mentor_b,   'anchor',     v_recent, v_recent + INTERVAL '7 months', 'active',  NULL, NULL, NULL),
+    (v_a_spec_act, v_s_1, v_mentor_s,   'specialist', CURRENT_DATE - 13, CURRENT_DATE + 18, 'active',  now() - INTERVAL '14 days', NULL, v_sr_1),
+    (v_a_spec_inv, v_s_2, v_mentor_s,   'specialist', CURRENT_DATE - 3, CURRENT_DATE + 28, 'invited', now() - INTERVAL '3 days',  NULL, v_sr_2),
+    (v_a_end_10d,  v_s_1, v_mentor_e,   'anchor',     CURRENT_DATE - 10 - INTERVAL '7 months', CURRENT_DATE - 10, 'active',  NULL, NULL, NULL),
+    (v_a_end_45d,  v_s_1, v_mentor_old, 'anchor',     CURRENT_DATE - 45 - INTERVAL '7 months', CURRENT_DATE - 45, 'active',  NULL, NULL, NULL)
   ON CONFLICT (id) DO NOTHING;
 
   -- Sessions covering every state (guarded with NOT EXISTS so BEFORE INSERT triggers stay idempotent)
