@@ -90,8 +90,7 @@ for (const path of PATHS) {
     await expect(pm.getByRole("heading", { level: 1, name: title })).toBeVisible();
     const id = pm.url().split("/").at(-1) ?? "";
 
-    const email = latestEmailText(path.mentorEmail);
-    expect(email).toContain(`/sessions/${id}`);
+    const email = latestEmailText(path.mentorEmail, `/sessions/${id}`);
     expect(email).not.toContain(path.startup);
     expect(email).not.toContain(title);
 
@@ -288,6 +287,21 @@ test("anchor limits: the fourth startup is refused, an unusual length needs a re
   await ownerQuery("DELETE FROM profiles WHERE id = $1", [person(99)]);
 });
 
+test("many open pages can check for changes at the same moment", async ({ browser }) => {
+  const { page } = await openAs(browser, SUNITA, desktop);
+  await page.goto("/sessions");
+  const started = Date.now();
+  const statuses = await page.evaluate(async () =>
+    Promise.all(
+      Array.from({ length: 60 }, async () =>
+        (await fetch("/api/pulse", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"sessionId":null}' })).status
+      )
+    )
+  );
+  expect(new Set(statuses)).toEqual(new Set([200]));
+  expect(Date.now() - started).toBeLessThan(10_000);
+});
+
 test("two people change the same notes: both versions stay until one is chosen", async ({ browser }) => {
   const id = await addSession("50000000-0000-4000-8000-000000000002", "Audio pilot", "-30 minutes");
   const { page: mentor, context } = await openAs(browser, SUNITA, desktop);
@@ -363,46 +377,42 @@ test("startup filters stay when you come back, and never reach the address", asy
   expect(new URL(page.url()).search).toBe("");
 });
 
-test("screens hold up with nothing, one long record, very many, and an error", async ({ browser }) => {
-  const manager = person(90);
-  const startup = crypto.randomUUID();
-  const mentor = person(91);
-  const longName = "Vishakhapatnam Coastal Aquaculture Traceability and Smallholder Livelihood Cooperative Private Limited";
-  await ownerQuery(
-    `INSERT INTO profiles (id, full_name, role, status, adult_confirmed_at) VALUES
-       ($1, 'Test Manager', 'portfolio_manager', 'active', now()),
-       ($2, 'Venkatanarasimharajuvaripeta Krishnamurthy Subramaniam', 'mentor', 'active', now())`,
-    [manager, mentor]
-  );
-  for (const view of [desktop, phone]) {
+for (const [view, n] of [[desktop, 90], [phone, 92]] as const) {
+  test(`screens hold up with nothing, one long record, very many, and an error at ${view.viewport.width}`, async ({ browser }) => {
+    const manager = person(n);
+    const startup = crypto.randomUUID();
+    const mentor = person(n + 1);
     const width = view.viewport.width;
+    const longName = "Vishakhapatnam Coastal Aquaculture Traceability and Smallholder Livelihood Cooperative Private Limited";
+    await ownerQuery(
+      `INSERT INTO profiles (id, full_name, role, status, adult_confirmed_at) VALUES
+         ($1, 'Test Manager', 'portfolio_manager', 'active', now()),
+         ($2, 'Venkatanarasimharajuvaripeta Krishnamurthy Subramaniam', 'mentor', 'active', now())`,
+      [manager, mentor]
+    );
     const { page } = await openAs(browser, manager, view);
-    for (const [name, url] of [["startups", "/startups"], ["sessions", "/sessions"], ["new session", "/sessions/new"], ["reports", "/reports"]] as const) {
+    for (const [name, url] of [["today", "/today"], ["startups", "/startups"], ["sessions", "/sessions"], ["new session", "/sessions/new"], ["reports", "/reports"]] as const) {
       await page.goto(url);
       await expect(page.locator("main h1")).toBeVisible();
       await checkPage(page, `empty ${name} ${width}`, `${SHOTS}/state-empty-${name.replace(" ", "-")}-${width}.png`);
     }
-  }
-  await ownerQuery(
-    `INSERT INTO startups (id, name, cohort_id, stage, vertical, product_status, portfolio_manager_id)
-     VALUES ($1, $2, '20000000-0000-4000-8000-000000000001', 'incubation', 'Emerging Tech', 'prototype', $3)`,
-    [startup, longName, manager]
-  );
-  const [assignment] = await ownerQuery<{ id: string }>(
-    `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status)
-     VALUES ($1, $2, 'anchor', CURRENT_DATE, CURRENT_DATE + INTERVAL '7 months', 'active') RETURNING id`,
-    [startup, mentor]
-  );
-  await ownerQuery(
-    `INSERT INTO sessions (assignment_id, title, starts_at, duration_minutes, mode, place_or_link, scheduled_by)
-     SELECT $1, $2 || n, now() + make_interval(hours => n), 30, 'in person', $3, $4 FROM generate_series(1, 200) n`,
-    [assignment?.id, `Review ${"averylongwordwithoutspaces".repeat(3)} `, "Room ".repeat(40), manager]
-  );
-  const [first] = await ownerQuery<{ id: string }>(`SELECT id FROM sessions WHERE assignment_id = $1 ORDER BY starts_at LIMIT 1`, [assignment?.id]);
-  for (const view of [desktop, phone]) {
-    const width = view.viewport.width;
-    const { page } = await openAs(browser, manager, view);
-    for (const [name, url] of [["startups", "/startups"], ["startup", `/startups/${startup}`], ["session", `/sessions/${first?.id}`]] as const) {
+    await ownerQuery(
+      `INSERT INTO startups (id, name, cohort_id, stage, vertical, product_status, portfolio_manager_id)
+       VALUES ($1, $2, '20000000-0000-4000-8000-000000000001', 'incubation', 'Emerging Tech', 'prototype', $3)`,
+      [startup, longName, manager]
+    );
+    const [assignment] = await ownerQuery<{ id: string }>(
+      `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status)
+       VALUES ($1, $2, 'anchor', CURRENT_DATE, CURRENT_DATE + INTERVAL '7 months', 'active') RETURNING id`,
+      [startup, mentor]
+    );
+    await ownerQuery(
+      `INSERT INTO sessions (assignment_id, title, starts_at, duration_minutes, mode, place_or_link, scheduled_by)
+       SELECT $1, $2 || n, now() + make_interval(hours => n), 30, 'in person', $3, $4 FROM generate_series(1, 200) n`,
+      [assignment?.id, `Review ${"averylongwordwithoutspaces".repeat(3)} `, "Room ".repeat(40), manager]
+    );
+    const [first] = await ownerQuery<{ id: string }>(`SELECT id FROM sessions WHERE assignment_id = $1 ORDER BY starts_at LIMIT 1`, [assignment?.id]);
+    for (const [name, url] of [["today", "/today"], ["startups", "/startups"], ["startup", `/startups/${startup}`], ["session", `/sessions/${first?.id}`]] as const) {
       await page.goto(url);
       await expect(page.locator("main h1")).toBeVisible();
       await checkPage(page, `long ${name} ${width}`, `${SHOTS}/state-long-${name}-${width}.png`);
@@ -414,5 +424,5 @@ test("screens hold up with nothing, one long record, very many, and an error", a
     await page.goto("/reports/list?month=2026-12&count=held&by=stage&value=%00");
     await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
     await checkPage(page, `error ${width}`, `${SHOTS}/state-error-${width}.png`);
-  }
-});
+  });
+}

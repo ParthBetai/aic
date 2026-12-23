@@ -23,9 +23,10 @@ const env = {
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  timeout: 60_000,
+  timeout: 45_000,
+  globalTimeout: 420_000,
   fullyParallel: true,
-  workers: 5,
+  workers: 6,
   retries: 0,
   reporter: "list",
   use: {

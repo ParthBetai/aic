@@ -31,7 +31,8 @@ export async function requirePage(
   const sessionId = options.sessionId ?? null;
   if (sessionId && !isUuid(sessionId)) notFound();
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE_NAME)?.value ?? user.language);
-  return { user, locale, dict: getDictionary(locale), sessionId, pulse: await readPulse(user.id, sessionId) };
+  const pulse = await withUserDb(user.id, (client) => readPulse(client, sessionId));
+  return { user, locale, dict: getDictionary(locale), sessionId, pulse };
 }
 
 export function isUuid(value: string): boolean {

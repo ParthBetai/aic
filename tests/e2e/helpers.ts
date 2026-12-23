@@ -15,8 +15,11 @@ export async function ownerQuery<T extends object>(sql: string, params: unknown[
   }
 }
 
-export function latestEmailText(recipient: string): string {
-  const email = readLocalInbox().find((m) => m.to.toLowerCase() === recipient.toLowerCase());
+/** The newest email to this person, or the newest one that mentions something when other tests write to them too. */
+export function latestEmailText(recipient: string, mentioning = ""): string {
+  const email = readLocalInbox().find(
+    (m) => m.to.toLowerCase() === recipient.toLowerCase() && m.text.includes(mentioning)
+  );
   if (!email) throw new Error(`No email found in local inbox for ${recipient}`);
   return email.text;
 }
@@ -27,11 +30,13 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
     window: window.innerWidth,
   }));
   expect(width.content, `sideways scroll on ${label}`).toBeLessThanOrEqual(width.window);
+  // A colour measured halfway through a hover is not a colour anyone reads.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
   expect(
-    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.html} ${n.failureSummary ?? ""}`).join(", ")}`),
     `accessibility on ${label}`
   ).toEqual([]);
   if (shotPath) await saveShot(page, shotPath);
