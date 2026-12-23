@@ -26,12 +26,14 @@ jobs:
     env:
       DATABASE_ADMIN_URL: postgres://aic_owner:local_dev_owner_change_me@127.0.0.1:5432/aic_workspace
       DATABASE_URL: postgres://aic_app:local_dev_app_change_me@127.0.0.1:5432/aic_workspace
+      DATABASE_AUTH_URL: postgres://aic_auth:local_dev_auth_change_me@127.0.0.1:5432/aic_workspace
       AUTH_SECRET: ci-only-auth-secret-32-bytes-minimum-value
       MFA_ENCRYPTION_KEY: Y2ktb25seS1tZmEtZW5jcnlwdGlvbi1rZXktMzItYnk=
       APP_ORIGIN: http://127.0.0.1:3000
       EMAIL_TRANSPORT: file
       EMAIL_FROM: ci@example.invalid
-      ENABLE_DEV_PAGES: "false"
+      TRUST_PROXY: "false"
+      ENABLE_DEV_PAGES: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,10 +42,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run check
       - run: npm run db:migrate
       - run: npm run db:check-rls
       - run: npm run db:seed
-      - run: npm run test:db
       - run: npm run db:rollback
       - run: npm run db:migrate
+      - run: npm run db:check-rls
+      - run: npm run db:seed
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

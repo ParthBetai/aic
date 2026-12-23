@@ -55,3 +55,7 @@ export const inviteAcceptSchema = z.object({
 export const revokeSessionSchema = z.object({
   sessionId: z.uuid({ error: "Invalid session identifier." }),
 });
+
+export const mfaResetSchema = z.object({
+  personId: z.uuid({ error: "Choose a valid person." }),
+});

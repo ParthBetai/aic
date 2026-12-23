@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { queryOne, withServiceJob, withUserDb } from "@/lib/db";
+import { queryOne, withAuthDb, withUserDb } from "@/lib/db";
 import type { AppLocale } from "@/config/app";
 import type { UserRole } from "@/features/auth/types";
 
@@ -22,6 +22,12 @@ export interface ActiveSessionSummary {
   expiresAt: string;
   userAgentSummary: string;
   mfaVerified: boolean;
+}
+
+export interface AdminStaffSummary {
+  id: string;
+  fullName: string;
+  role: UserRole;
 }
 
 export async function consumeRateLimit(
@@ -133,7 +139,7 @@ export async function revokeAllOwnSessions(userId: string): Promise<number> {
 }
 
 export async function lookupSessionByTokenHash(tokenHash: string): Promise<SessionRecordRow | null> {
-  return withServiceJob("auth_session_lookup", async (client) => {
+  return withAuthDb(async (client) => {
     return queryOne<SessionRecordRow>(
       client,
       `
@@ -155,5 +161,20 @@ export async function lookupSessionByTokenHash(tokenHash: string): Promise<Sessi
       `,
       [tokenHash]
     );
+  });
+}
+
+export async function listMfaStaffForAdmin(adminUserId: string): Promise<AdminStaffSummary[]> {
+  return withUserDb(adminUserId, async (client) => {
+    const res = await client.query<{ id: string; full_name: string; role: UserRole }>(
+      `
+      SELECT id, full_name, role
+      FROM profiles
+      WHERE status = 'active'
+        AND role IN ('admin', 'portfolio_manager')
+      ORDER BY full_name ASC
+      `
+    );
+    return res.rows.map((r) => ({ id: r.id, fullName: r.full_name, role: r.role }));
   });
 }

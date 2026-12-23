@@ -7,21 +7,10 @@ import { TextField } from "@/components/ui/Field";
 import { SelectField } from "@/components/ui/SelectField";
 import { Message } from "@/components/ui/Message";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
-import type { ActiveSessionSummary } from "@/features/auth/repo";
+import type { ActiveSessionSummary, AdminStaffSummary } from "@/features/auth/repo";
 import type { Dictionary } from "@/i18n/en";
+import { clearDevice } from "@/lib/device-store";
 import { formatIstDateTime } from "@/lib/format";
-
-function clearLocalDraftStorage(): void {
-  try {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    if ("indexedDB" in window) {
-      window.indexedDB.deleteDatabase("aic-workspace-offline");
-    }
-  } catch {
-    // Ignore storage cleanup restrictions in private browsing modes.
-  }
-}
 
 export interface SessionControlsProps {
   sessions: ReadonlyArray<ActiveSessionSummary>;
@@ -40,22 +29,20 @@ export function SessionControls({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleSignOut = async () => {
+  const signOut = async (endpoint: string) => {
     setBusy(true);
-    clearLocalDraftStorage();
-    const response = await fetch("/api/auth/sign-out", { method: "POST" });
-    const data = (await response.json()) as { nextPath?: string };
-    router.push(data.nextPath ?? "/sign-in?signedOut=1");
-    router.refresh();
-  };
-
-  const handleSignOutAll = async () => {
-    setBusy(true);
-    clearLocalDraftStorage();
-    const response = await fetch("/api/auth/sessions/revoke-all", { method: "POST" });
-    const data = (await response.json()) as { nextPath?: string };
-    router.push(data.nextPath ?? "/sign-in?signedOut=1");
-    router.refresh();
+    setStatusMessage(null);
+    try {
+      const response = await fetch(endpoint, { method: "POST" });
+      if (!response.ok) throw new Error("sign out refused");
+      // Only after the server has signed out: a failed attempt must not lose unsent notes.
+      clearDevice();
+      router.push("/sign-in?signedOut=1");
+      router.refresh();
+    } catch {
+      setStatusMessage(labels.signOutFailed);
+      setBusy(false);
+    }
   };
 
   const handleRevokeOne = async (sessionId: string) => {
@@ -68,7 +55,7 @@ export function SessionControls({
     });
     if (response.ok) {
       if (sessionId === currentSessionId) {
-        clearLocalDraftStorage();
+        clearDevice();
         router.push("/sign-in?signedOut=1");
       }
       router.refresh();
@@ -115,10 +102,10 @@ export function SessionControls({
         getRowKey={(row) => row.id}
       />
       <div className="row-wrap">
-        <Button variant="secondary" disabled={busy} onClick={handleSignOut}>
+        <Button variant="secondary" disabled={busy} onClick={() => signOut("/api/auth/sign-out")}>
           {commonLabels.signOut}
         </Button>
-        <Button variant="danger" disabled={busy} onClick={handleSignOutAll}>
+        <Button variant="danger" disabled={busy} onClick={() => signOut("/api/auth/sessions/revoke-all")}>
           {commonLabels.signOutEverywhere}
         </Button>
       </div>
@@ -133,20 +120,19 @@ export interface AdminQuickInviteProps {
 }
 
 export function AdminQuickInvite({ labels, roleLabels, requiredText }: AdminQuickInviteProps) {
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState("founder");
   const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
     setBusy(true);
     setMessage(null);
     try {
       const response = await fetch("/api/auth/invitations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, role }),
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
       const data = (await response.json()) as { sent?: boolean; error?: string };
       if (!response.ok) {
@@ -154,7 +140,7 @@ export function AdminQuickInvite({ labels, roleLabels, requiredText }: AdminQuic
         return;
       }
       setMessage({ tone: "success", text: labels.inviteSent });
-      setEmail("");
+      form.reset();
     } catch {
       setMessage({ tone: "error", text: labels.inviteFailed });
     } finally {
@@ -163,7 +149,7 @@ export function AdminQuickInvite({ labels, roleLabels, requiredText }: AdminQuic
   };
 
   return (
-    <form onSubmit={handleSubmit} className="stack-16" style={{ maxWidth: "480px" }}>
+    <form method="post" onSubmit={handleSubmit} className="stack-16" style={{ maxWidth: "480px" }}>
       {message ? <Message tone={message.tone}>{message.text}</Message> : null}
       <TextField
         id="invite-email"
@@ -173,15 +159,11 @@ export function AdminQuickInvite({ labels, roleLabels, requiredText }: AdminQuic
         label={labels.emailLabel}
         required
         requiredText={requiredText}
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
       />
       <SelectField
         id="invite-role"
         name="role"
         label={labels.inviteRoleLabel}
-        value={role}
-        onChange={(e) => setRole(e.target.value)}
         options={[
           { value: "founder", label: roleLabels.founder },
           { value: "mentor", label: roleLabels.mentor },
@@ -192,6 +174,67 @@ export function AdminQuickInvite({ labels, roleLabels, requiredText }: AdminQuic
       <div>
         <Button type="submit" disabled={busy}>
           {labels.inviteButton}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export interface AdminMfaResetPanelProps {
+  staff: ReadonlyArray<AdminStaffSummary>;
+  labels: Dictionary["auth"];
+  roleLabels: Dictionary["roles"];
+}
+
+export function AdminMfaResetPanel({ staff, labels, roleLabels }: AdminMfaResetPanelProps) {
+  const [selectedId, setSelectedId] = useState(staff[0]?.id ?? "");
+  const [message, setMessage] = useState<{ tone: "success" | "error"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (staff.length === 0) {
+    return null;
+  }
+
+  const handleReset = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!selectedId) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/mfa/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ personId: selectedId }),
+      });
+      if (!response.ok) {
+        setMessage({ tone: "error", text: labels.mfaResetFailed });
+        return;
+      }
+      setMessage({ tone: "success", text: labels.mfaResetDone });
+    } catch {
+      setMessage({ tone: "error", text: labels.mfaResetFailed });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form method="post" onSubmit={handleReset} className="stack-16" style={{ maxWidth: "480px" }}>
+      {message ? <Message tone={message.tone}>{message.text}</Message> : null}
+      <SelectField
+        id="mfa-reset-person"
+        name="personId"
+        label={labels.mfaPersonHeader}
+        value={selectedId}
+        onChange={(e) => setSelectedId(e.target.value)}
+        options={staff.map((person) => ({
+          value: person.id,
+          label: `${person.fullName} (${roleLabels[person.role]})`,
+        }))}
+      />
+      <div>
+        <Button type="submit" variant="danger" disabled={busy}>
+          {labels.mfaResetButton}
         </Button>
       </div>
     </form>

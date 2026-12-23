@@ -19,7 +19,7 @@ export interface StoredLocalEmail {
   sentAt: string;
 }
 
-const INBOX_DIR = path.join(process.cwd(), ".local-inbox");
+const INBOX_DIR = process.env.LOCAL_INBOX_DIR ?? path.join(process.cwd(), ".local-inbox");
 
 export function getLocalInboxDir(): string {
   return INBOX_DIR;
@@ -34,7 +34,7 @@ export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }>
   const id = crypto.randomUUID();
 
   if (env.EMAIL_TRANSPORT === "file") {
-    fs.mkdirSync(INBOX_DIR, { recursive: true });
+    fs.mkdirSync(/* turbopackIgnore: true */ INBOX_DIR, { recursive: true });
     const record: StoredLocalEmail = {
       id,
       to: message.to,
@@ -43,7 +43,7 @@ export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }>
       text: message.text,
       sentAt: new Date().toISOString(),
     };
-    const filePath = path.join(INBOX_DIR, `${Date.now()}-${id}.json`);
+    const filePath = path.join(/* turbopackIgnore: true */ INBOX_DIR, `${Date.now()}-${id}.json`);
     fs.writeFileSync(filePath, JSON.stringify(record, null, 2), "utf8");
     return { id };
   }
@@ -68,16 +68,16 @@ export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }>
 }
 
 export function readLocalInbox(): StoredLocalEmail[] {
-  if (!fs.existsSync(INBOX_DIR)) return [];
+  if (!fs.existsSync(/* turbopackIgnore: true */ INBOX_DIR)) return [];
   const files = fs
-    .readdirSync(INBOX_DIR)
+    .readdirSync(/* turbopackIgnore: true */ INBOX_DIR)
     .filter((file) => file.endsWith(".json"))
     .sort()
     .reverse();
 
   const items: StoredLocalEmail[] = [];
   for (const file of files.slice(0, 100)) {
-    const raw = fs.readFileSync(path.join(INBOX_DIR, file), "utf8");
+    const raw = fs.readFileSync(path.join(/* turbopackIgnore: true */ INBOX_DIR, file), "utf8");
     const parsed = JSON.parse(raw) as StoredLocalEmail;
     items.push(parsed);
   }

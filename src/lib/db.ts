@@ -1,26 +1,14 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { getServerEnv } from "@/lib/env";
 
-export type ServiceJobName =
-  | "auth_otp_request"
-  | "auth_otp_verify"
-  | "auth_mfa"
-  | "auth_session_create"
-  | "auth_session_lookup"
-  | "auth_session_revoke"
-  | "invite_lookup"
-  | "invite_accept"
-  | "admin_invite_create"
-  | "admin_people_list"
-  | "admin_profile_update"
-  | "audit_write"
-  | "retention_job";
-
 declare global {
   var __aicAppPool: Pool | undefined;
-  var __aicAdminPool: Pool | undefined;
+  var __aicAuthPool: Pool | undefined;
 }
 
+/**
+ * Restricted domain application role (aic_app). Cannot bypass RLS and never owns tables.
+ */
 export function getAppPool(): Pool {
   if (!globalThis.__aicAppPool) {
     const env = getServerEnv();
@@ -33,19 +21,21 @@ export function getAppPool(): Pool {
   return globalThis.__aicAppPool;
 }
 
-function getAdminPool(): Pool {
-  if (!globalThis.__aicAdminPool) {
+/**
+ * Dedicated least-privilege auth role (aic_auth). Scoped ONLY to OTP, MFA, rate limits,
+ * sessions, invitations, account creation on join, and audit inserts.
+ * The running app never uses DATABASE_ADMIN_URL or the database owner account.
+ */
+function getAuthPool(): Pool {
+  if (!globalThis.__aicAuthPool) {
     const env = getServerEnv();
-    if (!env.DATABASE_ADMIN_URL) {
-      throw new Error("DATABASE_ADMIN_URL is required for named server jobs.");
-    }
-    globalThis.__aicAdminPool = new Pool({
-      connectionString: env.DATABASE_ADMIN_URL,
+    globalThis.__aicAuthPool = new Pool({
+      connectionString: env.DATABASE_AUTH_URL,
       max: 5,
       idleTimeoutMillis: 30_000,
     });
   }
-  return globalThis.__aicAdminPool;
+  return globalThis.__aicAuthPool;
 }
 
 /**
@@ -72,14 +62,10 @@ export async function withUserDb<T>(
 }
 
 /**
- * Runs a named privileged server job (auth bootstrap, invite acceptance, retention).
- * Never pass user-supplied identifiers to bypass authorization checks.
+ * Runs pre-auth or auth-management queries strictly as the restricted aic_auth role.
  */
-export async function withServiceJob<T>(
-  _jobName: ServiceJobName,
-  fn: (client: PoolClient) => Promise<T>
-): Promise<T> {
-  const client = await getAdminPool().connect();
+export async function withAuthDb<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getAuthPool().connect();
   try {
     await client.query("BEGIN");
     const result = await fn(client);
@@ -107,8 +93,8 @@ export async function closeDbPools(): Promise<void> {
     await globalThis.__aicAppPool.end();
     globalThis.__aicAppPool = undefined;
   }
-  if (globalThis.__aicAdminPool) {
-    await globalThis.__aicAdminPool.end();
-    globalThis.__aicAdminPool = undefined;
+  if (globalThis.__aicAuthPool) {
+    await globalThis.__aicAuthPool.end();
+    globalThis.__aicAuthPool = undefined;
   }
 }

@@ -1,6 +1,7 @@
 import { Client } from "pg";
 
 const REQUIRED_ACTIONS = ["SELECT", "INSERT", "UPDATE", "DELETE"] as const;
+const RESTRICTED_ROLES = ["aic_app", "aic_auth"] as const;
 
 function getAdminUrl(): string {
   const url = process.env.DATABASE_ADMIN_URL;
@@ -38,9 +39,8 @@ async function main(): Promise<void> {
     const policiesRes = await client.query<{
       tablename: string;
       cmd: string;
-      policyname: string;
     }>(`
-      SELECT tablename, cmd, policyname
+      SELECT tablename, cmd
       FROM pg_policies
       WHERE schemaname = 'public';
     `);
@@ -69,18 +69,24 @@ async function main(): Promise<void> {
       }
     }
 
-    const appRoleRes = await client.query<{
-      rolsuper: boolean;
-      rolbypassrls: boolean;
-      rolcreaterole: boolean;
-      rolcreatedb: boolean;
-    }>(`SELECT rolsuper, rolbypassrls, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = 'aic_app'`);
-
-    const appRole = appRoleRes.rows[0];
-    if (!appRole) {
-      errors.push(`Restricted role "aic_app" does not exist.`);
-    } else if (appRole.rolsuper || appRole.rolbypassrls || appRole.rolcreaterole || appRole.rolcreatedb) {
-      errors.push(`Role "aic_app" has elevated privileges (must be NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB).`);
+    for (const roleName of RESTRICTED_ROLES) {
+      const roleRes = await client.query<{
+        rolsuper: boolean;
+        rolbypassrls: boolean;
+        rolcreaterole: boolean;
+        rolcreatedb: boolean;
+      }>(
+        `SELECT rolsuper, rolbypassrls, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = $1`,
+        [roleName]
+      );
+      const role = roleRes.rows[0];
+      if (!role) {
+        errors.push(`Restricted role "${roleName}" does not exist.`);
+      } else if (role.rolsuper || role.rolbypassrls || role.rolcreaterole || role.rolcreatedb) {
+        errors.push(
+          `Role "${roleName}" has elevated privileges (must be NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB).`
+        );
+      }
     }
 
     if (errors.length > 0) {
@@ -92,7 +98,7 @@ async function main(): Promise<void> {
     }
 
     console.log(
-      `RLS guard passed: ${tablesRes.rows.length} tables verified with ENABLE + FORCE RLS and explicit SELECT/INSERT/UPDATE/DELETE policies; aic_app is unprivileged.`
+      `RLS guard passed: ${tablesRes.rows.length} tables verified with ENABLE + FORCE RLS and explicit SELECT/INSERT/UPDATE/DELETE policies; ${RESTRICTED_ROLES.join(", ")} are unprivileged.`
     );
   } finally {
     await client.end();

@@ -5,6 +5,8 @@ import styles from "@/components/ui/ui.module.css";
 export interface AppLinkProps extends LinkProps {
   children: ReactNode;
   className?: string;
+  "aria-current"?: "true";
+  "aria-label"?: string;
 }
 
 export function AppLink({ children, className, ...rest }: AppLinkProps) {
