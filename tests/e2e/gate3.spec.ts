@@ -131,3 +131,67 @@ test("mentor and founder homes start with what they owe, and clear when done", a
   await founder.goto("/today");
   await expect(founder.getByRole("heading", { name: "You cannot see this page" })).toBeVisible();
 });
+
+test("a request goes from a founder to a mentor who accepts, and comes back when one stays silent", async ({ browser }) => {
+  const own = await ownStartup(230, "Lantern Test");
+  const need = "Need help writing a compliance checklist for hospital pilots.";
+  const founder = (await openAs(browser, own.founder, phone)).page;
+  await founder.goto("/home");
+  await founder.getByRole("link", { name: "Ask for help" }).click();
+  await founder.getByLabel("What do you need help with?").fill(need);
+  await founder.getByRole("button", { name: "Ask for help" }).click();
+  await expect(founder.getByText("AIC is looking for a mentor.")).toBeVisible();
+  await checkPage(founder, "help", `${SHOTS}/request-1-founder-360.png`);
+
+  const pm = (await openAs(browser, own.manager, desktop)).page;
+  await pm.goto("/today");
+  await pm.getByRole("link", { name: "Choose a mentor: Lantern Test has asked for help" }).click();
+  await expect(pm.getByText(need)).toBeVisible();
+  await expect(pm.getByText("Knows about compliance, pilots, which the request mentions.")).toBeVisible();
+  await checkPage(pm, "find a mentor", `${SHOTS}/request-2-find-1440.png`);
+  await pm.getByRole("button", { name: "Propose Meera" }).click();
+  await expect(pm.getByText("An admin decides next.", { exact: false })).toBeVisible();
+
+  const admin = (await openAs(browser, person(1), desktop)).page;
+  await admin.goto("/today");
+  await admin.getByRole("button", { name: /^Approve and ask Meera: .*Lantern Test/ }).click();
+  await expect(admin.getByText(/^Meera .* has been asked/)).toBeVisible();
+  const [request] = await ownerQuery<{ id: string }>("SELECT id FROM specialist_requests WHERE startup_id = $1", [own.startup]);
+  expect(latestEmailText("meera@aic.test.invalid")).toMatch(/\/home$/);
+  expect(latestEmailText("meera@aic.test.invalid")).not.toContain("Lantern");
+
+  const meera = (await openAs(browser, person(13), phone)).page;
+  await meera.goto("/home");
+  await expect(meera.getByText(need)).toBeVisible();
+  expect(await meera.content()).not.toContain("Lantern");
+  await checkPage(meera, "invitation", `${SHOTS}/request-3-invitation-360.png`);
+
+  // Two days pass without a word: it is back with the manager, and Meera's place goes to someone else.
+  await ownerQuery("UPDATE mentor_assignments SET invited_at = now() - INTERVAL '49 hours' WHERE specialist_request_id = $1", [request?.id]);
+  await pm.goto("/today");
+  await pm.getByRole("link", { name: /^Choose a mentor: Meera .* has not answered about helping Lantern Test$/ }).click();
+  await expect(pm.getByRole("button", { name: "Propose Meera" })).toHaveCount(0);
+  await checkPage(pm, "find another mentor", `${SHOTS}/request-4-returned-1440.png`);
+  await pm.getByRole("button", { name: "Propose Sunita" }).click();
+  await expect(pm.getByText("An admin decides next.", { exact: false })).toBeVisible();
+  await meera.getByRole("button", { name: `Accept: ${need}` }).click();
+  await expect(meera.getByText("This invitation is no longer open.", { exact: false })).toBeVisible();
+
+  await admin.goto(`/requests/${request?.id}`);
+  await checkPage(admin, "approve", `${SHOTS}/request-5-approve-1440.png`);
+  await admin.getByRole("button", { name: "Approve and ask Sunita" }).click();
+  await expect(admin.getByText("was asked on", { exact: false })).toBeVisible();
+
+  const sunita = (await openAs(browser, person(11), phone)).page;
+  await sunita.goto("/home");
+  await sunita.getByRole("button", { name: `Accept: ${need}` }).click();
+  await expect(sunita.getByRole("link", { name: "Lantern Test" })).toBeVisible({ timeout: 15_000 });
+  await founder.goto("/help");
+  await expect(founder.getByText("Sunita Rao is helping you with this.")).toBeVisible();
+  await founder.goto("/home");
+  await expect(founder.getByText("Sunita Rao")).toBeVisible();
+  // A specialist gets no figures, on the page or from the server.
+  await sunita.getByRole("link", { name: "Lantern Test" }).click();
+  await expect(sunita.getByRole("heading", { level: 1, name: "Lantern Test" })).toBeVisible();
+  await expect(sunita.getByText("Figures", { exact: true })).toHaveCount(0);
+});

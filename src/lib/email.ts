@@ -2,7 +2,18 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import nodemailer from "nodemailer";
+import { getDictionary, resolveLocale } from "@/i18n";
+import type { Dictionary } from "@/i18n/en";
 import { getServerEnv } from "@/lib/env";
+
+/** Every kind of email with a subject and a body in the language files. */
+export type EmailKind = {
+  [K in keyof Dictionary["emails"]]: K extends `${infer Kind}Subject`
+    ? `${Kind}Body` extends keyof Dictionary["emails"]
+      ? Kind
+      : never
+    : never;
+}[keyof Dictionary["emails"]];
 
 export interface OutgoingEmail {
   to: string;
@@ -65,6 +76,26 @@ export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }>
   });
 
   return { id };
+}
+
+/** One short message with a link to each person, in their own language. Nothing about the record goes in it. */
+export async function sendLinks(
+  people: ReadonlyArray<{ email: string; language: string }>,
+  kind: EmailKind,
+  path: string
+): Promise<void> {
+  const link = `${getServerEnv().APP_ORIGIN}${path}`;
+  const results = await Promise.allSettled(
+    people.map((person) => {
+      const text: Dictionary["emails"] = getDictionary(resolveLocale(person.language)).emails;
+      return sendEmail({
+        to: person.email,
+        subject: text[`${kind}Subject`],
+        text: `${text[`${kind}Body`]}\n\n${link}`,
+      });
+    })
+  );
+  if (results.some((result) => result.status === "rejected")) throw new Error("An email did not go out");
 }
 
 export function readLocalInbox(): StoredLocalEmail[] {

@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Disclosure } from "@/components/ui/Disclosure";
-import { TextField } from "@/components/ui/Field";
+import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Initials } from "@/components/ui/Initials";
 import { Tag } from "@/components/ui/Tag";
 import styles from "@/components/ui/ui.module.css";
@@ -202,6 +202,27 @@ export default async function StartupPage({
                 </div>
               </li>
             </ul>
+            {isStaff ? (
+              <Disclosure summary={dict.requests.askTitle}>
+                <ApiForm
+                  action="/api/requests"
+                  values={{ startupId: id }}
+                  submitLabel={dict.requests.findTitle}
+                  failedText={dict.errors.notSaved}
+                  variant="secondary"
+                >
+                  <TextAreaField
+                    id="need"
+                    name="need"
+                    label={dict.requests.need}
+                    hint={dict.requests.needHint}
+                    maxLength={1000}
+                    required
+                    requiredText={dict.common.required}
+                  />
+                </ApiForm>
+              </Disclosure>
+            ) : null}
             {user.role === "admin" ? (
               <Disclosure summary={text.inviteFounder}>
                 <p className="muted-text">{text.inviteFounderIntro}</p>

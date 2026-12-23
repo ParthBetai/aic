@@ -707,6 +707,30 @@
   }
 }
 
+.sideBySide {
+  display: grid;
+  gap: var(--space-16);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  align-items: start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.quote {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--text-18);
+}
+
+.quote::before {
+  content: "\201C";
+}
+
+.quote::after {
+  content: "\201D";
+}
+
 .narrow {
   max-width: 640px;
 }

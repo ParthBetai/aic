@@ -36,6 +36,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 - `session_clashes()` runs for staff only and never names the other startup. `session_recipients()` can be called only by `aic_auth`, to send link-only emails.
 - Mentors may change only a session's outcome and a suggested new time. Sessions, notes and actions check the sender again on every request.
 
+- Specialist invitations: `my_invitations()` gives an invited mentor the need, stage and vertical and no startup name. Accepting works only while AIC still wants that mentor. `mentor_workload()` answers staff only; `request_recipients()` can be called only by `aic_auth`.
 - Reminders: a portfolio manager may add a `nudge:` row for a session they manage and read what was sent about it. Timed reminders (`notes:`) are written only by the background job.
 - The background jobs in `src/jobs/` use `aic_owner`. The running app never does.
 - `npm run test:db` runs a 620-check matrix (`tests/db/access-matrix.test.ts`: 31 tables × 5 actors × 4 actions) plus targeted field-trigger, anchor-limit, MFA replay/reset, IP rate-limit, and content-free audit tests.

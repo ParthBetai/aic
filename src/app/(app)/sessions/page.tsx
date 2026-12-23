@@ -5,8 +5,10 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
+import { listRequests } from "@/features/requests/repo";
 import { listEndedNotes, listSessions } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
+import { fill } from "@/i18n/fill";
 import { formatIstDate } from "@/lib/format";
 
 const PAST_LIMIT = 50;
@@ -14,11 +16,14 @@ const PAST_LIMIT = 50;
 export default async function SessionsPage() {
   const page = await requirePage();
   const { dict, user } = page;
-  const { needsUpdate, upcoming, past, endedNotes } = await withUserDb(user.id, async (client) => ({
+  const { needsUpdate, upcoming, past, endedNotes, requests } = await withUserDb(user.id, async (client) => ({
     needsUpdate: await listSessions(client, "f.outcome = 'needs_update'", [], "ASC"),
     upcoming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC"),
     past: await listSessions(client, "f.outcome IN ('held', 'missed', 'cancelled')", [], "DESC", PAST_LIMIT),
     endedNotes: user.role === "mentor" ? await listEndedNotes(client) : [],
+    requests: STAFF.includes(user.role)
+      ? (await listRequests(client)).filter((r) => !["accepted", "declined", "withdrawn"].includes(r.state))
+      : [],
   }));
   const text = dict.sessions;
   const isStaff = STAFF.includes(user.role);
@@ -35,6 +40,26 @@ export default async function SessionsPage() {
         ) : null}
       </div>
 
+      {requests.length > 0 ? (
+        <section className="stack-8" aria-labelledby="requests-heading">
+          <h2 id="requests-heading">{dict.requests.open}</h2>
+          <ul className={`${styles.plainList} ${styles.narrow}`}>
+            {requests.map((request) => (
+              <li key={request.id} className={styles.userText}>
+                <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
+                <p className="muted-text">
+                  {request.startupName}.{" "}
+                  {fill(dict.requests.forStaff[request.state], {
+                    name: request.mentorName ?? dict.page.formerMentor,
+                    date: formatIstDate(request.since, dict.brand.dateLocale),
+                    reason: "",
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {needsUpdate.length + upcoming.length + past.length === 0 ? (
         <EmptyState title={text.emptyTitle} body={isStaff ? text.emptyBodyStaff : text.emptyBody} />
       ) : null}

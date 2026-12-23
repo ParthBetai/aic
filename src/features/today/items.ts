@@ -1,4 +1,5 @@
 import type { TodayAction } from "@/components/app/TodayActions";
+import type { RequestRow } from "@/features/requests/repo";
 import type { LateSession, StartupSummary, SuggestedTime } from "@/features/today/repo";
 import { bySeriousThenOldest, days, daysSince, isQuiet } from "@/features/today/rules";
 import type { Dictionary } from "@/i18n/en";
@@ -85,9 +86,42 @@ function fromQuiet(startup: StartupSummary, dict: Dictionary): TodayItem {
   };
 }
 
+/** What a request needs from this person now, or nothing. */
+function fromRequest(request: RequestRow, isAdmin: boolean, dict: Dictionary): TodayItem | null {
+  const text = dict.requests;
+  const names = { startup: request.startupName, name: request.mentorName ?? dict.page.formerMentor };
+  const item = { id: `request-${request.id}`, detail: `“${request.need}”`, since: request.since, serious: true };
+  const link = (label: string) => [{ href: `/requests/${request.id}`, label }];
+  if (request.state === "approve") {
+    if (!isAdmin || !request.mentorId) return null;
+    return {
+      ...item,
+      title: fill(text.todayApprove, names),
+      actions: [
+        {
+          label: fill(text.approveAndAsk, { name: names.name.split(" ")[0] ?? names.name }),
+          url: `/api/requests/${request.id}/mentor`,
+          body: { mentorId: request.mentorId },
+          done: fill(text.asked, names),
+        },
+      ],
+      links: link(text.seeOthers),
+    };
+  }
+  // The portfolio manager chooses. An admin steps in only when a startup has none.
+  if (isAdmin && request.hasManager) return null;
+  const title = {
+    choose: text.todayChoose,
+    unanswered: text.todayUnanswered,
+    refused: text.todayRefused,
+  }[request.state as string];
+  return title ? { ...item, title: fill(title, names), actions: [], links: link(text.choose) } : null;
+}
+
 /** Everything that waits for this person, and what waits for someone else after a nudge. */
 export function buildToday(
-  data: { late: LateSession[]; suggested: SuggestedTime[]; startups: StartupSummary[] },
+  data: { late: LateSession[]; suggested: SuggestedTime[]; startups: StartupSummary[]; requests: RequestRow[] },
+  isAdmin: boolean,
   dict: Dictionary
 ): { decisions: TodayItem[]; resting: LateSession[] } {
   const isResting = (s: LateSession) => s.nudgedAt !== null && daysSince(s.nudgedAt) < NUDGE_REST_DAYS;
@@ -96,6 +130,7 @@ export function buildToday(
     ...data.suggested.map((s) => fromSuggestion(s, dict)),
     // Once something is planned there is nothing left to decide. The table still says how long it has been.
     ...data.startups.filter((s) => s.hasMentor && s.nextAt === null && isQuiet(s)).map((s) => fromQuiet(s, dict)),
+    ...data.requests.map((r) => fromRequest(r, isAdmin, dict)).filter((item) => item !== null),
   ].sort(bySeriousThenOldest);
   return { decisions, resting: data.late.filter(isResting) };
 }

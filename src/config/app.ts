@@ -16,6 +16,8 @@ export const APP_CONFIG = {
   anchorMaxStartups: 3,
   anchorMinMonths: 6,
   anchorMaxMonths: 8,
+  /** How long a specialist helps with one need, counted from the day they accept. AIC may change it. */
+  specialistDays: 31,
   notesRetentionDaysAfterEnd: 30,
   dataRequestDueDays: 30,
 } as const;

@@ -4,11 +4,12 @@ import { AppHeader } from "@/components/ui/AppHeader";
 import { STAFF, type PageContext } from "@/features/auth/guard";
 import type { UserRole } from "@/features/auth/types";
 
-type NavKey = "today" | "home" | "me" | "startups" | "mentoring" | "sessions" | "myTime" | "reports";
+type NavKey = "today" | "home" | "help" | "me" | "startups" | "mentoring" | "sessions" | "myTime" | "reports";
 
 const HREF: Record<NavKey, string> = {
   today: "/today",
   home: "/home",
+  help: "/help",
   me: "/me",
   startups: "/startups",
   mentoring: "/sessions",
@@ -21,7 +22,7 @@ const MENU: Record<UserRole, ReadonlyArray<NavKey>> = {
   admin: ["today", "startups", "mentoring", "reports"],
   portfolio_manager: ["today", "startups", "mentoring", "reports"],
   mentor: ["home", "startups", "myTime", "me"],
-  founder: ["home", "sessions", "me"],
+  founder: ["home", "sessions", "help", "me"],
 };
 
 export interface AppShellProps {

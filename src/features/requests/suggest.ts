@@ -1,0 +1,59 @@
+import type { SlotRow } from "@/features/mentoring/repo";
+
+export interface Candidate {
+  id: string;
+  name: string;
+  headline: string;
+  expertise: string[];
+  verticals: string[];
+  slots: SlotRow[];
+  startupsNow: number;
+  helpedBefore: number;
+}
+
+export interface Suggestion extends Candidate {
+  /** What the request asks about and this mentor knows. */
+  matches: string[];
+  sameVertical: boolean;
+}
+
+const LIMIT = 3;
+const SMALL_WORDS = new Set(["and", "for", "the", "with"]);
+const words = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((word) => word.length > 2 && !SMALL_WORDS.has(word));
+
+/** "pilots" matches "pilot". Shorter words must be the same. */
+const sameWord = (a: string, b: string): boolean => {
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return short === long || (short.length > 3 && long.startsWith(short));
+};
+
+/**
+ * Plain rules in a fixed order: expertise, vertical, free time, workload, past help here. The first difference decides.
+ * shortcut: compares whole words, so a need written in Hindi matches only Hindi expertise; ask founders for a topic if that hurts.
+ */
+export function suggestMentors(
+  request: { need: string; vertical: string },
+  candidates: ReadonlyArray<Candidate>
+): Suggestion[] {
+  const asked = words(request.need);
+  return candidates
+    .map((mentor) => ({
+      ...mentor,
+      matches: mentor.expertise.filter((skill) => words(skill).some((word) => asked.some((w) => sameWord(w, word)))),
+      sameVertical: mentor.verticals.includes(request.vertical),
+    }))
+    .sort(
+      (a, b) =>
+        b.matches.length - a.matches.length ||
+        Number(b.sameVertical) - Number(a.sameVertical) ||
+        Number(b.slots.length > 0) - Number(a.slots.length > 0) ||
+        a.startupsNow - b.startupsNow ||
+        b.helpedBefore - a.helpedBefore ||
+        a.name.localeCompare(b.name)
+    )
+    .slice(0, LIMIT);
+}

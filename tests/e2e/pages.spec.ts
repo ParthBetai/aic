@@ -29,6 +29,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
       ["session-new", "/sessions/new"],
       ["mentors", "/mentors"],
       ["mentor", `/mentors/${SUNITA}`],
+      ["find-mentor", "/requests/40000000-0000-4000-8000-000000000003"],
       ["reports", "/reports"],
     ],
   },
@@ -51,6 +52,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     id: FARHAN,
     pages: [
       ["home", "/home"],
+      ["help", "/help"],
       ["startups", "/startups"],
       ["startup", `/startups/${KAVERI}`],
       ["startup-edit", `/startups/${KAVERI}/edit`],

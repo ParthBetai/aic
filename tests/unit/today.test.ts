@@ -39,7 +39,9 @@ describe("today", () => {
         late: [late("new", 3), late("old", 9)],
         suggested: [{ id: "time", title: "T", startupName: "K", mentorName: "S", suggestedAt: now, since: daysAgo(20) }],
         startups: [startup({ lastHeldAt: daysAgo(35) })],
+        requests: [],
       },
+      false,
       en
     );
     expect(decisions.map((item) => item.id)).toEqual(["quiet-s", "late-old", "late-new", "time-time"]);
@@ -47,8 +49,8 @@ describe("today", () => {
   });
 
   it("rests an item for two days after a reminder, then asks again", () => {
-    const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [] };
-    const { decisions, resting } = buildToday(data, en);
+    const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [], requests: [] };
+    const { decisions, resting } = buildToday(data, false, en);
     expect(decisions.map((item) => item.id)).toEqual(["late-b"]);
     expect(resting.map((session) => session.id)).toEqual(["a"]);
   });
@@ -56,7 +58,7 @@ describe("today", () => {
   it("has nothing to decide about a quiet startup once a session is planned or no mentor exists", () => {
     const quiet = { lastHeldAt: daysAgo(60) };
     const startups = [startup({ ...quiet, nextAt: now }), startup({ ...quiet, hasMentor: false })];
-    expect(buildToday({ late: [], suggested: [], startups }, en).decisions).toEqual([]);
+    expect(buildToday({ late: [], suggested: [], startups, requests: [] }, false, en).decisions).toEqual([]);
   });
 
   it("greets by the clock in India and says how long something waited", () => {

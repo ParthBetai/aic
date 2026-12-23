@@ -47,6 +47,16 @@
 - **A quiet startup appears on Today after 30 days without a held session**, only while it has a mentor and nothing planned. The table still shows how long it has been.
 - **Dates follow the language of the page.** Hindi names the part of the day instead of am and pm.
 
+## Asking a specialist (step 12)
+
+- **A specialist helps for 31 days, counted from the day they accept** (`specialistDays` in `src/config/app.ts`). The brief gives no length, so this is the shortest one that fits "one need". An admin can end it sooner. AIC should confirm it.
+- **Suggestions follow a fixed order and the first difference decides**: matching expertise, vertical, free time, fewest startups now, most past help. The page shows the reason, never a rank or a number. Words are compared, so a need written in Hindi matches only expertise written in Hindi; the vertical still counts.
+- **Proposing someone else closes the open invitation at once.** The database refuses a late "yes". When the new mentor is asked, the old unanswered invitation row is removed and the audit log keeps that it existed.
+- **Two days without an answer returns the request to the portfolio manager's Today**, worked out from the time of the invitation, so no job has to run for it. An admin sees it only when the startup has no portfolio manager.
+- **Workload is shown to staff as two counts** for the whole of AIC, with no startup named (`mentor_workload()`).
+- **Founders hear a mentor's name only after that mentor accepts.**
+- **A connection is never taken while another is held.** The check that open pages make every five seconds did this, and about ten at the same moment stopped the app. It now uses one, a full pool gives an error after ten seconds instead of waiting for ever, and a test sends sixty checks at once.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.
