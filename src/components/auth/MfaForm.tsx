@@ -26,7 +26,7 @@ export function MfaForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [savedConfirmed, setSavedConfirmed] = useState(false);
-  const [nextPath, setNextPath] = useState("/workspace");
+  const [nextPath, setNextPath] = useState("/");
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -52,12 +52,12 @@ export function MfaForm({
         return;
       }
 
-      setNextPath(data.nextPath ?? "/workspace");
+      setNextPath(data.nextPath ?? "/");
       if (data.recoveryCodes && data.recoveryCodes.length > 0) {
         setRecoveryCodes(data.recoveryCodes);
         return;
       }
-      router.push(data.nextPath ?? "/workspace");
+      router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
       setErrorMessage(labels.mfaInvalidError);

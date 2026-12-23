@@ -7,28 +7,26 @@ const indianCurrencyFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 0,
 });
 
-const istDateFormatter = new Intl.DateTimeFormat("en-IN", {
-  timeZone: APP_CONFIG.defaultTimeZone,
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
+const formatters = new Map<string, Intl.DateTimeFormat>();
 
-const istDateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
-  timeZone: APP_CONFIG.defaultTimeZone,
-  day: "numeric",
-  month: "short",
-  year: "numeric",
+/** dateLocale comes from the language file (brand.dateLocale), so a date always matches the words around it. */
+function format(input: Date | string, dateLocale: string, options: Intl.DateTimeFormatOptions): string {
+  const key = `${dateLocale}${Object.keys(options).join()}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: APP_CONFIG.defaultTimeZone, ...options });
+    formatters.set(key, formatter);
+  }
+  return formatter.format(new Date(input));
+}
+
+const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+// Hindi says which part of the day it is instead of am and pm.
+const clockOptions = (dateLocale: string): Intl.DateTimeFormatOptions => ({
   hour: "numeric",
   minute: "2-digit",
   hour12: true,
-});
-
-const istTimeFormatter = new Intl.DateTimeFormat("en-IN", {
-  timeZone: APP_CONFIG.defaultTimeZone,
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
+  ...(dateLocale.startsWith("hi") ? { dayPeriod: "short" } : {}),
 });
 
 /**
@@ -40,29 +38,13 @@ export function formatInr(amount: bigint | number): string {
   return indianCurrencyFormatter.format(whole);
 }
 
-/**
- * Formats a UTC Date or ISO string in Asia/Kolkata calendar date.
- */
-export function formatIstDate(input: Date | string): string {
-  const date = typeof input === "string" ? new Date(input) : input;
-  return istDateFormatter.format(date);
-}
+export const formatIstDate = (input: Date | string, dateLocale: string): string => format(input, dateLocale, DAY);
 
-/**
- * Formats a UTC Date or ISO string in Asia/Kolkata date and time.
- */
-export function formatIstDateTime(input: Date | string): string {
-  const date = typeof input === "string" ? new Date(input) : input;
-  return istDateTimeFormatter.format(date);
-}
+export const formatIstDateTime = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, { ...DAY, ...clockOptions(dateLocale) });
 
-/**
- * Formats a UTC Date or ISO string in Asia/Kolkata time only.
- */
-export function formatIstTime(input: Date | string): string {
-  const date = typeof input === "string" ? new Date(input) : input;
-  return istTimeFormatter.format(date);
-}
+export const formatIstTime = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, clockOptions(dateLocale));
 
 /**
  * Builds deterministic initials (max 2 characters) for circular initials markers.
@@ -76,11 +58,8 @@ export function getInitials(fullName: string): string {
 }
 
 /** "2026-12" to "December 2026". */
-export function formatMonth(month: string): string {
-  return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${month}-01T00:00:00Z`)
-  );
-}
+export const formatMonth = (month: string, dateLocale: string): string =>
+  format(`${month}-01T00:00:00Z`, dateLocale, { month: "long", year: "numeric" });
 
 /** Today in India as YYYY-MM-DD, or the date part of any moment in India. */
 export function istDay(moment: Date = new Date()): string {

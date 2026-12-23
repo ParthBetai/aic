@@ -61,7 +61,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
                 <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
                 <p className="muted-text">
                   {dict.values.kind[assignment.kind]}. {assignment.live ? text.until : text.ended}{" "}
-                  {formatIstDate(assignment.endsOn)}
+                  {formatIstDate(assignment.endsOn, dict.brand.dateLocale)}
                 </p>
                 {assignment.live && user.role === "admin" ? (
                   <Disclosure summary={fill(text.endTitle, { startup: assignment.startupName })}>

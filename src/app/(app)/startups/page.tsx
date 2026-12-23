@@ -22,7 +22,7 @@ export default async function StartupsPage() {
       return {
         ...startup,
         sessionsThisMonth: planned.get(startup.id) ?? 0,
-        nextSession: at ? formatIstDateTime(at) : null,
+        nextSession: at ? formatIstDateTime(at, dict.brand.dateLocale) : null,
       };
     });
   });

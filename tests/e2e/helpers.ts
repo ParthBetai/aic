@@ -34,7 +34,12 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
     `accessibility on ${label}`
   ).toEqual([]);
-  if (shotPath) await page.screenshot({ path: shotPath, fullPage: true });
+  if (shotPath) await saveShot(page, shotPath);
+}
+
+/** Pictures are evidence for a gate. An ordinary run leaves the saved ones alone. */
+export async function saveShot(page: Page, path: string): Promise<void> {
+  if (process.env.SAVE_SHOTS) await page.screenshot({ path, fullPage: true });
 }
 
 /** Reaches a control the way a keyboard user does, so an unreachable control fails the test. */

@@ -658,6 +658,23 @@
   }
 }
 
+/* Main, side, then a second main part: read in that order on a phone. */
+@media (min-width: 1024px) {
+  .splitTwoRows {
+    grid-template-rows: auto 1fr;
+  }
+
+  .splitTwoRows > .splitSide {
+    grid-row: 1 / span 2;
+  }
+
+  .splitBelow {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+}
+
 .plainList {
   list-style: none;
   margin: 0;

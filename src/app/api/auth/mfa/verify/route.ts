@@ -49,7 +49,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   return jsonNoStore(
     {
-      nextPath: "/workspace",
+      nextPath: "/",
       ...(result.recoveryCodesShownOnce
         ? { recoveryCodes: result.recoveryCodesShownOnce }
         : {}),

@@ -50,7 +50,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         <div className="row-wrap">
           <OutcomeTag outcome={session.outcome} dict={dict} />
           <p>
-            {formatIstDateTime(session.startsAt)}, {fill(text.lengthValue, { n: session.durationMinutes })}
+            {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {fill(text.lengthValue, { n: session.durationMinutes })}
           </p>
         </div>
         <p className={styles.userText}>
@@ -73,7 +73,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           <Message tone="warning" title={text.timeSuggested}>
             <div className="stack-12">
               <p>
-                {fill(text.suggestion, { name: mentorName, when: formatIstDateTime(session.suggestedStartsAt) })}
+                {fill(text.suggestion, { name: mentorName, when: formatIstDateTime(session.suggestedStartsAt, dict.brand.dateLocale) })}
               </p>
               {isStaff ? (
                 <ApiForm
@@ -126,8 +126,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                 {moves.map((move) => (
                   <li key={move.id} className={styles.userText}>
                     {fill(text.moved, {
-                      from: formatIstDateTime(move.from),
-                      to: formatIstDateTime(move.to),
+                      from: formatIstDateTime(move.from, dict.brand.dateLocale),
+                      to: formatIstDateTime(move.to, dict.brand.dateLocale),
                       reason: move.reason,
                     })}
                   </li>

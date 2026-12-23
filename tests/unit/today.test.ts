@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { buildToday } from "@/features/today/items";
+import type { LateSession, StartupSummary } from "@/features/today/repo";
+import { greeting, howItIsGoing, waited, type StartupHealth } from "@/features/today/rules";
+import { en } from "@/i18n/en";
+
+const now = new Date();
+const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
+const well: StartupHealth = { hasMentor: true, waiting: 0, lastHeldAt: daysAgo(3), createdAt: daysAgo(90), thisMonth: 2 };
+
+describe("how a startup is going", () => {
+  it.each<[Partial<StartupHealth>, string, boolean]>([
+    [{}, "On track", false],
+    [{ thisMonth: 1 }, "One this month, two is the target", false],
+    [{ thisMonth: 0 }, "Nothing this month", true],
+    [{ lastHeldAt: daysAgo(29) }, "On track", false],
+    [{ lastHeldAt: daysAgo(30) }, "No session for 30 days", true],
+    [{ lastHeldAt: null }, "No session yet", true],
+    [{ lastHeldAt: null, createdAt: daysAgo(5) }, "On track", false],
+    [{ waiting: 1, lastHeldAt: daysAgo(40) }, "1 session needs a wrap-up", true],
+    [{ hasMentor: false, waiting: 2 }, "No mentor yet", true],
+  ])("%o reads as %s", (patch, text, attention) => {
+    expect(howItIsGoing({ ...well, ...patch }, en, now)).toEqual({ text, attention });
+  });
+});
+
+describe("today", () => {
+  const late = (id: string, ended: number, patch: Partial<LateSession> = {}): LateSession => ({
+    id, title: id, startupName: "Kaveri", mentorName: "Sunita Rao", endsAt: daysAgo(ended), mentorId: "m",
+    answered: false, nudgedAt: null, ...patch,
+  });
+  const startup = (patch: Partial<StartupSummary>): StartupSummary => ({
+    ...well, id: "s", name: "Kaveri", planned: 0, nextAt: null, ...patch,
+  });
+
+  it("puts the most serious first, then the oldest", () => {
+    const { decisions } = buildToday(
+      {
+        late: [late("new", 3), late("old", 9)],
+        suggested: [{ id: "time", title: "T", startupName: "K", mentorName: "S", suggestedAt: now, since: daysAgo(20) }],
+        startups: [startup({ lastHeldAt: daysAgo(35) })],
+      },
+      en
+    );
+    expect(decisions.map((item) => item.id)).toEqual(["quiet-s", "late-old", "late-new", "time-time"]);
+    for (const item of decisions) expect(item.actions.length + (item.links?.length ?? 0)).toBeLessThanOrEqual(2);
+  });
+
+  it("rests an item for two days after a reminder, then asks again", () => {
+    const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [] };
+    const { decisions, resting } = buildToday(data, en);
+    expect(decisions.map((item) => item.id)).toEqual(["late-b"]);
+    expect(resting.map((session) => session.id)).toEqual(["a"]);
+  });
+
+  it("has nothing to decide about a quiet startup once a session is planned or no mentor exists", () => {
+    const quiet = { lastHeldAt: daysAgo(60) };
+    const startups = [startup({ ...quiet, nextAt: now }), startup({ ...quiet, hasMentor: false })];
+    expect(buildToday({ late: [], suggested: [], startups }, en).decisions).toEqual([]);
+  });
+
+  it("greets by the clock in India and says how long something waited", () => {
+    expect(greeting("Rohan Iyer", en, new Date("2026-12-23T06:29:00Z"))).toBe("Good morning, Rohan");
+    expect(greeting("Rohan Iyer", en, new Date("2026-12-23T06:30:00Z"))).toBe("Good afternoon, Rohan");
+    expect(greeting("Rohan Iyer", en, new Date("2026-12-23T11:30:00Z"))).toBe("Good evening, Rohan");
+    expect([0, 1, 5].map((n) => waited(daysAgo(n), en))).toEqual(["Since today", "Waiting for 1 day", "Waiting for 5 days"]);
+  });
+});

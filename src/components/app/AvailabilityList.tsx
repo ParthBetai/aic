@@ -5,14 +5,14 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { formatIstDate, formatIstTime } from "@/lib/format";
 
-const clock = (time: string) => formatIstTime(`2000-01-01T${time}:00+05:30`);
+const clock = (time: string, dict: Dictionary) => formatIstTime(`2000-01-01T${time}:00+05:30`, dict.brand.dateLocale);
 
 function slotDay(slot: SlotRow, dict: Dictionary): string {
   if (slot.kind === "recurring") {
     const day = dict.values.weekday[String(slot.weekday) as keyof Dictionary["values"]["weekday"]];
     return fill(dict.mentors.everyWeek, { day });
   }
-  const date = formatIstDate(slot.date ?? "");
+  const date = formatIstDate(slot.date ?? "", dict.brand.dateLocale);
   return fill(slot.kind === "available_override" ? dict.mentors.onDate : dict.mentors.notOnDate, { date });
 }
 
@@ -33,7 +33,7 @@ export function AvailabilityList({
       {slots.map((slot) => (
         <li key={slot.id} className={styles.actionRow}>
           <span>
-            {slotDay(slot, dict)}, {clock(slot.start)} - {clock(slot.end)}
+            {slotDay(slot, dict)}, {clock(slot.start, dict)} - {clock(slot.end, dict)}
           </span>
           {editable ? (
             <ApiForm

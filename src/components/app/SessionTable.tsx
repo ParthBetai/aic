@@ -33,7 +33,7 @@ export function SessionTable({ id, caption, rows, dict }: SessionTableProps) {
       isRowHeader: true,
       render: (row) => <AppLink href={`/sessions/${row.id}`}>{row.title}</AppLink>,
     },
-    { key: "when", header: text.when, render: (row) => formatIstDateTime(row.startsAt) },
+    { key: "when", header: text.when, render: (row) => formatIstDateTime(row.startsAt, dict.brand.dateLocale) },
     { key: "startup", header: dict.startups.startup, render: (row) => row.startupName },
     { key: "mentor", header: text.mentor, render: (row) => row.mentorName ?? dict.page.formerMentor },
     {

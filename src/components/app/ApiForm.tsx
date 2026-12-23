@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { Message, type MessageTone } from "@/components/ui/Message";
+import { postJson } from "@/lib/post-json";
 
 export interface ApiFormProps {
   action: string;
@@ -18,15 +19,6 @@ export interface ApiFormProps {
   /** Fixed values to send with what the person typed. */
   values?: Record<string, string | boolean>;
   children?: ReactNode;
-}
-
-interface ApiAnswer {
-  error?: string;
-  field?: string;
-  warnings?: string[];
-  next?: string;
-  message?: string;
-  notice?: string;
 }
 
 /** Names ending in [] are sent as a list. */
@@ -62,18 +54,7 @@ export function ApiForm({
     invalid.current?.removeAttribute("aria-invalid");
     setBusy(true);
     setMessage(null);
-    let answer: ApiAnswer = { error: failedText };
-    try {
-      const response = await fetch(action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...toJson(form), ...values, confirmed: warnings.length > 0 }),
-      });
-      answer = (await response.json()) as ApiAnswer;
-      if (!response.ok && !answer.warnings) answer = { error: failedText, ...answer };
-    } catch {
-      // No answer: keep failedText.
-    }
+    const answer = await postJson(action, { ...toJson(form), ...values, confirmed: warnings.length > 0 }, failedText);
     setBusy(false);
     setWarnings(answer.warnings ?? []);
     if (answer.warnings) return;

@@ -48,7 +48,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return jsonNoStore({ error: dict.auth.invalidCodeError }, 401);
   }
 
-  const nextPath = result.user.mfaRequired ? "/mfa" : "/workspace";
+  const nextPath = result.user.mfaRequired ? "/mfa" : "/";
   const response = jsonNoStore({ nextPath, role: result.user.role }, 200);
   setSessionCookie(response, result.rawToken);
   setLocaleCookie(response, resolveLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value ?? result.user.language));
