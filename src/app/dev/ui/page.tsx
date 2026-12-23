@@ -12,6 +12,7 @@ import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import { Tag } from "@/components/ui/Tag";
+import styles from "@/components/ui/ui.module.css";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import { isDevPagesEnabled } from "@/lib/env";
 import { formatInr } from "@/lib/format";
@@ -100,7 +101,7 @@ export default async function UiShowcasePage() {
           { href: "/dev/inbox", label: dict.auth.devInboxLink },
         ]}
       />
-      <div className="offlineBanner" role="status">
+      <div className={styles.offlineBanner} role="status">
         {dict.common.offline}
       </div>
       <main id="main-content" className="shell-main stack-32">
@@ -213,7 +214,8 @@ export default async function UiShowcasePage() {
           <Message tone="error" title={t.noPermissionTitle}>
             {t.noPermissionBody}
           </Message>
-          <div className="stack-8" aria-label={dict.common.loading}>
+          <div className="stack-8" role="status" aria-busy="true">
+            <span className="visually-hidden">{dict.common.loading}</span>
             <div className="skeletonLine" style={{ width: "45%" }} />
             <div className="skeletonLine" style={{ width: "80%" }} />
             <div className="skeletonLine" style={{ width: "65%" }} />

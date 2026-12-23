@@ -15,7 +15,6 @@ export interface JoinFormProps {
   initialLocale: AppLocale;
   labels: Dictionary["auth"];
   requiredText: string;
-  optionalText: string;
 }
 
 export function JoinForm({
@@ -23,21 +22,19 @@ export function JoinForm({
   initialLocale,
   labels,
   requiredText,
-  optionalText,
 }: JoinFormProps) {
   const router = useRouter();
-  const [fullName, setFullName] = useState("");
-  const [language, setLanguage] = useState<AppLocale>(initialLocale);
-  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [consentPhoneReminders, setConsentPhoneReminders] = useState(false);
-  const [consentSpeechToText, setConsentSpeechToText] = useState(false);
-  const [phone, setPhone] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [adultError, setAdultError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Uncontrolled inputs keep whatever was typed before this script loaded.
+    const form = new FormData(event.currentTarget);
+    const adultConfirmed = form.has("adultConfirmed");
+    const phone = String(form.get("phone") ?? "").trim();
     setErrorMessage(null);
     setAdultError(null);
 
@@ -54,12 +51,12 @@ export function JoinForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           token,
-          fullName,
-          language,
+          fullName: form.get("fullName"),
+          language: form.get("language"),
           adultConfirmed,
-          consentPhoneReminders,
-          consentSpeechToText,
-          phone: phone.trim() ? phone.trim() : undefined,
+          consentPhoneReminders: form.has("consentPhoneReminders"),
+          consentSpeechToText: form.has("consentSpeechToText"),
+          phone: phone || undefined,
         }),
       });
       const data = (await response.json()) as { nextPath?: string; error?: string };
@@ -77,7 +74,7 @@ export function JoinForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="stack-24" noValidate>
+    <form method="post" onSubmit={handleSubmit} className="stack-24" noValidate>
       {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
       <TextField
@@ -88,16 +85,13 @@ export function JoinForm({
         label={labels.fullNameLabel}
         required
         requiredText={requiredText}
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
       />
 
       <SelectField
         id="join-language"
         name="language"
         label={labels.languageLabel}
-        value={language}
-        onChange={(e) => setLanguage(e.target.value === "hi" ? "hi" : "en")}
+        defaultValue={initialLocale}
         options={[
           { value: "en", label: "English" },
           { value: "hi", label: "हिन्दी" },
@@ -108,25 +102,20 @@ export function JoinForm({
         id="join-adult"
         name="adultConfirmed"
         label={labels.adultCheckLabel}
-        checked={adultConfirmed}
         {...(adultError ? { error: adultError } : {})}
         required
         onChange={(e) => {
-          setAdultConfirmed(e.target.checked);
           if (e.target.checked) setAdultError(null);
         }}
       />
 
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>
-          {labels.optionalConsentsLegend} ({optionalText})
-        </legend>
+        <legend className={styles.legend}>{labels.optionalConsentsLegend}</legend>
         <p className="muted-text">{labels.optionalConsentsHint}</p>
         <CheckboxField
           id="join-consent-phone"
           name="consentPhoneReminders"
           label={labels.consentPhoneRemindersLabel}
-          checked={consentPhoneReminders}
           onChange={(e) => setConsentPhoneReminders(e.target.checked)}
         />
         {consentPhoneReminders ? (
@@ -137,16 +126,12 @@ export function JoinForm({
             autoComplete="tel"
             label={labels.phoneOptionalLabel}
             hint={labels.phoneOptionalHint}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
           />
         ) : null}
         <CheckboxField
           id="join-consent-speech"
           name="consentSpeechToText"
           label={labels.consentSpeechToTextLabel}
-          checked={consentSpeechToText}
-          onChange={(e) => setConsentSpeechToText(e.target.checked)}
         />
       </fieldset>
 

@@ -2,54 +2,52 @@
 
 Mentoring portal for AIC incubator programmes. Built with Next.js 16 (App Router, SSR by default), TypeScript in strict mode, and PostgreSQL 17 with Row Level Security.
 
-## Local setup (under 15 minutes)
+## One-command setup and start
 
 Prerequisites:
 - Node.js 22.12+ (tested on Node 24.19.0)
-- PostgreSQL 17 (either via Docker Compose or local PostgreSQL 17 binaries)
+- PostgreSQL 17 running locally: `docker compose up -d postgres mailpit`, or your own server with the owner account and database created once:
 
-1. Install dependencies:
+```sql
+CREATE ROLE aic_owner LOGIN SUPERUSER PASSWORD 'local_dev_owner_change_me';
+CREATE DATABASE aic_workspace OWNER aic_owner;
+```
 
-   ```sh
-   npm install
-   ```
+Run:
 
-2. Copy environment defaults:
+```sh
+npm run setup
+```
 
-   ```sh
-   cp .env.example .env.local
-   ```
+`npm run setup` copies `.env.example` to `.env.local` if missing, installs packages if `node_modules` is absent, applies migrations, checks RLS policies, loads invented test data (when not in production), and starts the development server.
 
-   On Windows PowerShell: `Copy-Item .env.example .env.local` (and use `npm.cmd` if PowerShell script execution is disabled).
+On Windows PowerShell where script execution is disabled, use `npm.cmd run setup`.
 
-3. Start PostgreSQL (Docker Compose):
+## Database roles
 
-   ```sh
-   docker compose up -d postgres mailpit
-   ```
+The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 
-   Without Docker/WSL on Windows, point `DATABASE_ADMIN_URL` and `DATABASE_URL` in `.env.local` to a local PostgreSQL 17 instance with database `aic_workspace` and owner role `aic_owner`.
+- `DATABASE_URL` (`aic_app`): unprivileged (`NOBYPASSRLS`) role for all signed-in domain requests, strictly gated by PostgreSQL Row Level Security.
+- `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
+- `DATABASE_ADMIN_URL` (`aic_owner`): used only by CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
-4. Apply migrations, verify RLS policy coverage, and load invented test data:
+## Checks and tests
 
-   ```sh
-   npm run db:migrate
-   npm run db:check-rls
-   npm run db:seed
-   ```
+```sh
+npm run check       # secret scan, rule scan, typecheck, lint, unit tests, DB tests (incl. 620-check matrix), build
+npm run test:e2e    # Playwright browser tests (360px & 1440px, EN & HI, keyboard, axe-core, screenshots)
+npm run db:rollback # reverses applied migrations
+```
 
-5. Run all checks and database tests:
+Tests never touch the development database. The database tests clone `aic_test_template`, which is built on every run by migrating, seeding, rolling back and rebuilding. The browser tests use `aic_test_e2e` and a production build on port 3010 (plus a dev server on 3011 for `/dev/ui`).
 
-   ```sh
-   npm run check
-   npm run test:db
-   ```
+`db:seed` refuses any database host that is not local (`127.0.0.1`, `localhost`, `::1`, `postgres`) or when `NODE_ENV=production`.
 
-6. Start the development server:
+## Git commit hook (Windows and POSIX)
 
-   ```sh
-   npm run dev
-   ```
+`npm run setup` turns the repository hook on. Never skip it with `--no-verify`.
+
+`.githooks/pre-commit` automatically picks `npm.cmd` on Windows Git Bash (`MINGW`/`MSYS`/`CYGWIN`) and `npm` on Linux/macOS.
 
 ## Local dev routes (blocked in production)
 
@@ -58,7 +56,7 @@ Prerequisites:
 
 ## Seeded test accounts (local/test only)
 
-Never load `db/seed.sql` outside local or test environments. All addresses use `.invalid` so mail cannot leave the machine:
+All addresses use `.invalid` so mail cannot leave the machine:
 
 - Admin: `admin@aic.test.invalid` (requires authenticator TOTP step)
 - Portfolio manager 1: `pm1@aic.test.invalid` (requires authenticator TOTP step)

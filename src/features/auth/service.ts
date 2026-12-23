@@ -12,9 +12,9 @@ import {
   normalizeEmail,
   sha256Hex,
   timingSafeEqualHex,
-  verifyTotpCode,
+  verifyTotpCodeWithStep,
 } from "@/lib/crypto";
-import { queryOne, withServiceJob } from "@/lib/db";
+import { queryOne, withAuthDb, withUserDb } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { getServerEnv } from "@/lib/env";
 import { readSessionCookie } from "@/features/auth/cookies";
@@ -24,6 +24,7 @@ import {
   writeAuditEvent,
 } from "@/features/auth/repo";
 import {
+  buildHashedIpBucket,
   computeNextIdleExpiry,
   computeOtpExpiry,
   isOtpUsable,
@@ -33,12 +34,19 @@ import {
 } from "@/features/auth/rules";
 import type { SessionUser, UserRole } from "@/features/auth/types";
 
-export async function requestSignInOtp(emailInput: string): Promise<{ ok: true } | { ok: false; rateLimited: true }> {
+export async function requestSignInOtp(
+  emailInput: string,
+  clientIp = "direct-unproxied"
+): Promise<{ ok: true } | { ok: false; rateLimited: true }> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(emailInput);
-  const emailHash = sha256Hex(emailNormalized);
+  const emailHash = hmacSha256Hex(`email:${emailNormalized}`, env.AUTH_SECRET);
+  const ipBucket = buildHashedIpBucket("otp_req_ip", clientIp, env.AUTH_SECRET);
 
-  const allowed = await withServiceJob("auth_otp_request", async (client) => {
+  const allowed = await withAuthDb(async (client) => {
+    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    if (!ipOk) return { rateLimited: true as const };
+
     const withinLimit = await consumeRateLimit(client, `otp_req:${emailHash}`, 5, 15 * 60);
     if (!withinLimit) return { rateLimited: true as const };
 
@@ -103,15 +111,26 @@ export async function verifySignInOtp(params: {
   email: string;
   code: string;
   userAgent: string | null;
+  clientIp?: string;
 }): Promise<
   | { ok: true; rawToken: string; user: SessionUser }
   | { ok: false; reason: "invalid" | "rate_limited" }
 > {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(params.email);
-  const emailHash = sha256Hex(emailNormalized);
+  const emailHash = hmacSha256Hex(`email:${emailNormalized}`, env.AUTH_SECRET);
+  const ipBucket = buildHashedIpBucket(
+    "otp_ver_ip",
+    params.clientIp ?? "direct-unproxied",
+    env.AUTH_SECRET
+  );
 
-  return withServiceJob("auth_otp_verify", async (client) => {
+  return withAuthDb(async (client) => {
+    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    if (!ipOk) {
+      return { ok: false as const, reason: "rate_limited" as const };
+    }
+
     const withinLimit = await consumeRateLimit(client, `otp_ver:${emailHash}`, 10, 15 * 60);
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
@@ -237,8 +256,7 @@ export async function getCurrentSessionUser(rawTokenOverride?: string | null): P
     return null;
   }
 
-  // Slide idle window forward on valid requests.
-  await withServiceJob("auth_session_lookup", async (client) => {
+  await withAuthDb(async (client) => {
     await client.query(
       `UPDATE auth_sessions SET last_seen_at = now(), expires_at = $1 WHERE id = $2`,
       [computeNextIdleExpiry(), record.session_id]
@@ -264,7 +282,7 @@ export async function beginMfaEnrollment(user: SessionUser): Promise<{
   qrDataUrl?: string;
 }> {
   const env = getServerEnv();
-  const result = await withServiceJob("auth_mfa", async (client) => {
+  return withAuthDb(async (client) => {
     const existing = await queryOne<{
       secret_encrypted: string;
       enrolled_at: Date | null;
@@ -281,17 +299,18 @@ export async function beginMfaEnrollment(user: SessionUser): Promise<{
     );
     const label = emailRow?.email ?? user.id;
 
-    let secretBase32: string;
-    if (existing) {
-      secretBase32 = decryptSecret(existing.secret_encrypted, env.MFA_ENCRYPTION_KEY);
-    } else {
-      secretBase32 = generateTotpSecret();
-      const encrypted = encryptSecret(secretBase32, env.MFA_ENCRYPTION_KEY);
-      await client.query(
-        `INSERT INTO auth_mfa (person_id, secret_encrypted) VALUES ($1, $2)`,
-        [user.id, encrypted]
-      );
-    }
+    // Two requests can open this page at once; both must end up showing the one stored key.
+    const stored =
+      existing ??
+      (await queryOne<{ secret_encrypted: string }>(
+        client,
+        `INSERT INTO auth_mfa (person_id, secret_encrypted) VALUES ($1, $2)
+         ON CONFLICT (person_id) DO UPDATE SET person_id = EXCLUDED.person_id
+         RETURNING secret_encrypted`,
+        [user.id, encryptSecret(generateTotpSecret(), env.MFA_ENCRYPTION_KEY)]
+      ));
+    if (!stored) throw new Error("Failed to store the second step key.");
+    const secretBase32 = decryptSecret(stored.secret_encrypted, env.MFA_ENCRYPTION_KEY);
 
     const uri = buildTotpUri({
       issuer: APP_CONFIG.productName,
@@ -301,19 +320,30 @@ export async function beginMfaEnrollment(user: SessionUser): Promise<{
     const qrDataUrl = await QRCode.toDataURL(uri, { margin: 1, width: 200 });
     return { alreadyEnrolled: false as const, secretBase32, qrDataUrl };
   });
-
-  return result;
 }
 
 export async function verifyMfaForSession(params: {
   user: SessionUser;
   code: string;
+  clientIp?: string;
+  nowMs?: number;
 }): Promise<
   | { ok: true; recoveryCodesShownOnce?: string[] }
-  | { ok: false; reason: "invalid" | "rate_limited" | "not_started" }
+  | { ok: false; reason: "invalid" | "rate_limited" | "not_started" | "replayed" }
 > {
   const env = getServerEnv();
-  return withServiceJob("auth_mfa", async (client) => {
+  const ipBucket = buildHashedIpBucket(
+    "mfa_ver_ip",
+    params.clientIp ?? "direct-unproxied",
+    env.AUTH_SECRET
+  );
+
+  return withAuthDb(async (client) => {
+    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    if (!ipOk) {
+      return { ok: false as const, reason: "rate_limited" as const };
+    }
+
     const withinLimit = await consumeRateLimit(client, `mfa:${params.user.id}`, 8, 15 * 60);
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
@@ -323,9 +353,15 @@ export async function verifyMfaForSession(params: {
       secret_encrypted: string;
       recovery_code_hashes: string[];
       enrolled_at: Date | null;
+      last_used_totp_step: string | null;
     }>(
       client,
-      `SELECT secret_encrypted, recovery_code_hashes, enrolled_at FROM auth_mfa WHERE person_id = $1 FOR UPDATE`,
+      `
+      SELECT secret_encrypted, recovery_code_hashes, enrolled_at, last_used_totp_step
+      FROM auth_mfa
+      WHERE person_id = $1
+      FOR UPDATE
+      `,
       [params.user.id]
     );
     if (!mfaRow) {
@@ -335,17 +371,25 @@ export async function verifyMfaForSession(params: {
     const normalized = params.code.trim().toUpperCase();
     const secretBase32 = decryptSecret(mfaRow.secret_encrypted, env.MFA_ENCRYPTION_KEY);
 
-    let matched = verifyTotpCode(secretBase32, normalized);
-    let updatedRecoveryHashes = mfaRow.recovery_code_hashes;
+    const totpCheck = verifyTotpCodeWithStep(secretBase32, normalized, params.nowMs);
+    let matched = false;
+    let matchedStep: bigint | null = null;
 
-    if (!matched && mfaRow.enrolled_at !== null) {
+    if (totpCheck.valid) {
+      const lastStep = mfaRow.last_used_totp_step !== null ? BigInt(mfaRow.last_used_totp_step) : null;
+      if (lastStep !== null && totpCheck.matchedStep <= lastStep) {
+        return { ok: false as const, reason: "replayed" as const };
+      }
+      matched = true;
+      matchedStep = totpCheck.matchedStep;
+    } else if (mfaRow.enrolled_at !== null) {
       const candidateHash = hmacSha256Hex(normalized, env.AUTH_SECRET);
       const matchIndex = mfaRow.recovery_code_hashes.findIndex((h) =>
         timingSafeEqualHex(h, candidateHash)
       );
       if (matchIndex !== -1) {
         matched = true;
-        updatedRecoveryHashes = mfaRow.recovery_code_hashes.filter((_, idx) => idx !== matchIndex);
+        const updatedRecoveryHashes = mfaRow.recovery_code_hashes.filter((_, idx) => idx !== matchIndex);
         await client.query(`UPDATE auth_mfa SET recovery_code_hashes = $1 WHERE person_id = $2`, [
           updatedRecoveryHashes,
           params.user.id,
@@ -362,10 +406,15 @@ export async function verifyMfaForSession(params: {
       const freshCodes = generateRecoveryCodes(8);
       const hashed = freshCodes.map((c) => hmacSha256Hex(c.toUpperCase(), env.AUTH_SECRET));
       await client.query(
-        `UPDATE auth_mfa SET enrolled_at = now(), recovery_code_hashes = $1 WHERE person_id = $2`,
-        [hashed, params.user.id]
+        `UPDATE auth_mfa SET enrolled_at = now(), recovery_code_hashes = $1, last_used_totp_step = $2 WHERE person_id = $3`,
+        [hashed, matchedStep !== null ? matchedStep.toString() : null, params.user.id]
       );
       recoveryCodesShownOnce = freshCodes;
+    } else if (matchedStep !== null) {
+      await client.query(`UPDATE auth_mfa SET last_used_totp_step = $1 WHERE person_id = $2`, [
+        matchedStep.toString(),
+        params.user.id,
+      ]);
     }
 
     await client.query(`UPDATE auth_sessions SET mfa_verified_at = now() WHERE id = $1`, [
@@ -384,9 +433,51 @@ export async function verifyMfaForSession(params: {
   });
 }
 
+export async function resetUserMfa(params: {
+  adminUser: SessionUser;
+  targetPersonId: string;
+}): Promise<{ ok: true; sessionsRevoked: number } | { ok: false; reason: "forbidden" | "not_found" }> {
+  if (params.adminUser.role !== "admin" || !params.adminUser.mfaVerified) {
+    return { ok: false, reason: "forbidden" };
+  }
+
+  // Verify admin role and revoke target sessions strictly via aic_app RLS first.
+  const revokedResult = await withUserDb(params.adminUser.id, async (client) => {
+    const target = await queryOne<{ id: string }>(
+      client,
+      `SELECT id FROM profiles WHERE id = $1`,
+      [params.targetPersonId]
+    );
+    if (!target) {
+      return { found: false as const, count: 0 };
+    }
+    const res = await client.query(
+      `UPDATE auth_sessions SET revoked_at = now() WHERE person_id = $1 AND revoked_at IS NULL`,
+      [params.targetPersonId]
+    );
+    return { found: true as const, count: res.rowCount ?? 0 };
+  });
+
+  if (!revokedResult.found) {
+    return { ok: false, reason: "not_found" };
+  }
+
+  await withAuthDb(async (client) => {
+    await client.query(`DELETE FROM auth_mfa WHERE person_id = $1`, [params.targetPersonId]);
+    await writeAuditEvent(client, {
+      actorId: params.adminUser.id,
+      action: "mfa_reset",
+      recordType: "auth_mfa",
+      recordId: params.targetPersonId,
+    });
+  });
+
+  return { ok: true, sessionsRevoked: revokedResult.count };
+}
+
 export async function revokeCurrentSession(rawToken: string): Promise<void> {
   const tokenHash = sha256Hex(rawToken);
-  await withServiceJob("auth_session_revoke", async (client) => {
+  await withAuthDb(async (client) => {
     const row = await queryOne<{ id: string; person_id: string }>(
       client,
       `UPDATE auth_sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING id, person_id`,
@@ -415,7 +506,7 @@ export async function createInvitation(params: {
   const tokenHash = sha256Hex(rawToken);
   const expiresAt = new Date(Date.now() + APP_CONFIG.invitationExpiryDays * 24 * 60 * 60 * 1000);
 
-  const created = await withServiceJob("admin_invite_create", async (client) => {
+  const created = await withAuthDb(async (client) => {
     const row = await queryOne<{ id: string }>(
       client,
       `
@@ -445,15 +536,27 @@ export async function createInvitation(params: {
   return { id: created.id, joinUrl };
 }
 
-export async function lookupInvitationByToken(rawToken: string): Promise<{
+export async function lookupInvitationByToken(
+  rawToken: string,
+  clientIp = "direct-unproxied"
+): Promise<{
   valid: boolean;
+  rateLimited?: boolean;
   role?: UserRole;
   noticeVersion?: string;
   noticeBodyEn?: string;
   noticeBodyHi?: string;
 }> {
+  const env = getServerEnv();
   const tokenHash = sha256Hex(rawToken.trim());
-  return withServiceJob("invite_lookup", async (client) => {
+  const ipBucket = buildHashedIpBucket("invite_open_ip", clientIp, env.AUTH_SECRET);
+
+  return withAuthDb(async (client) => {
+    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    if (!ipOk) {
+      return { valid: false, rateLimited: true };
+    }
+
     const inv = await queryOne<{
       id: string;
       role: UserRole;
@@ -500,17 +603,29 @@ export async function acceptInvitation(params: {
   consentSpeechToText: boolean;
   phone?: string | undefined;
   userAgent: string | null;
+  clientIp?: string;
 }): Promise<
   | { ok: true; rawToken: string; user: SessionUser }
-  | { ok: false; reason: "invalid_invite" | "adult_required" | "email_exists" }
+  | { ok: false; reason: "invalid_invite" | "adult_required" | "email_exists" | "rate_limited" }
 > {
   if (!params.adultConfirmed) {
-    // Store nothing if age confirmation is missing.
     return { ok: false, reason: "adult_required" };
   }
 
+  const env = getServerEnv();
+  const ipBucket = buildHashedIpBucket(
+    "invite_accept_ip",
+    params.clientIp ?? "direct-unproxied",
+    env.AUTH_SECRET
+  );
   const tokenHash = sha256Hex(params.token.trim());
-  return withServiceJob("invite_accept", async (client) => {
+
+  return withAuthDb(async (client) => {
+    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    if (!ipOk) {
+      return { ok: false as const, reason: "rate_limited" as const };
+    }
+
     const inv = await queryOne<{
       id: string;
       email_normalized: string;
@@ -573,7 +688,6 @@ export async function acceptInvitation(params: {
       ]);
     }
 
-    // Record explicit consent choices (optional boxes default to withdrawn/not granted).
     await client.query(
       `INSERT INTO consents (person_id, purpose, notice_version, choice) VALUES ($1, 'phone_reminders', $2, $3), ($1, 'speech_to_text', $2, $4)`,
       [

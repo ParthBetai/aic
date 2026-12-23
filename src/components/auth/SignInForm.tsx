@@ -16,13 +16,15 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const handleRequestOtp = async (event: FormEvent) => {
+  const handleRequestOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // Uncontrolled inputs keep whatever was typed before this script loaded.
+    const email = String(new FormData(event.currentTarget).get("email"));
+    setEmail(email);
     setBusy(true);
     setErrorMessage(null);
     setInfoMessage(null);
@@ -47,8 +49,9 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
     }
   };
 
-  const handleVerifyOtp = async (event: FormEvent) => {
+  const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const code = new FormData(event.currentTarget).get("code");
     setBusy(true);
     setErrorMessage(null);
 
@@ -78,7 +81,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       {errorMessage ? <Message tone="error">{errorMessage}</Message> : null}
 
       {step === "email" ? (
-        <form onSubmit={handleRequestOtp} className="stack-16">
+        <form method="post" onSubmit={handleRequestOtp} className="stack-16">
           <TextField
             id="signin-email"
             name="email"
@@ -92,11 +95,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             hint={labels.emailHint}
             required
             requiredText={requiredText}
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (errorMessage) setErrorMessage(null);
-            }}
+            defaultValue={email}
           />
           <div>
             <Button type="submit" disabled={busy}>
@@ -105,7 +104,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
           </div>
         </form>
       ) : (
-        <form onSubmit={handleVerifyOtp} className="stack-16">
+        <form method="post" onSubmit={handleVerifyOtp} className="stack-16">
           <p className="muted-text">{email}</p>
           <TextField
             id="signin-code"
@@ -120,11 +119,6 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             hint={labels.codeHint}
             required
             requiredText={requiredText}
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, "").slice(0, 6));
-              if (errorMessage) setErrorMessage(null);
-            }}
           />
           <div className="row-wrap">
             <Button type="submit" disabled={busy}>
@@ -135,7 +129,6 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
               disabled={busy}
               onClick={() => {
                 setStep("email");
-                setCode("");
                 setErrorMessage(null);
               }}
             >

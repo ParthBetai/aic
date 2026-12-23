@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
+import { setLocaleCookie } from "@/features/auth/cookies";
+import { resolveLocale } from "@/i18n";
 
 function sanitizeReturnPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
@@ -15,15 +16,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const locale = resolveLocale(typeof langValue === "string" ? langValue : null);
   const returnTo = sanitizeReturnPath(typeof returnToValue === "string" ? returnToValue : "/");
 
-  const response = NextResponse.redirect(new URL(returnTo, request.url), { status: 303 });
-  response.cookies.set({
-    name: LOCALE_COOKIE_NAME,
-    value: locale,
-    httpOnly: false,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
+  // Relative on purpose: request.url can carry an internal host, which form-action 'self' then blocks.
+  const response = new NextResponse(null, {
+    status: 303,
+    headers: { Location: returnTo, "Cache-Control": "no-store" },
   });
+  setLocaleCookie(response, locale);
   return response;
 }
