@@ -32,7 +32,8 @@ export default defineConfig({
   // Six on an 8 GB computer ran it out of memory: each test took twice as long and the longest timed out.
   workers: 3,
   retries: 0,
-  reporter: "list",
+  // On GitHub, each failure is also written on the run page, where it can be read without the log.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: "http://127.0.0.1:3010",
     // Recording traces makes each test three times slower. To debug one, run it with --trace on.
