@@ -9,19 +9,8 @@ import { Message } from "@/components/ui/Message";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import type { ActiveSessionSummary, AdminStaffSummary } from "@/features/auth/repo";
 import type { Dictionary } from "@/i18n/en";
+import { clearDevice } from "@/lib/device-store";
 import { formatIstDateTime } from "@/lib/format";
-
-function clearLocalDraftStorage(): void {
-  try {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    if ("indexedDB" in window) {
-      window.indexedDB.deleteDatabase("aic-workspace-offline");
-    }
-  } catch {
-    // Ignore storage cleanup restrictions in private browsing modes.
-  }
-}
 
 export interface SessionControlsProps {
   sessions: ReadonlyArray<ActiveSessionSummary>;
@@ -47,7 +36,7 @@ export function SessionControls({
       const response = await fetch(endpoint, { method: "POST" });
       if (!response.ok) throw new Error("sign out refused");
       // Only after the server has signed out: a failed attempt must not lose unsent notes.
-      clearLocalDraftStorage();
+      clearDevice();
       router.push("/sign-in?signedOut=1");
       router.refresh();
     } catch {
@@ -66,7 +55,7 @@ export function SessionControls({
     });
     if (response.ok) {
       if (sessionId === currentSessionId) {
-        clearLocalDraftStorage();
+        clearDevice();
         router.push("/sign-in?signedOut=1");
       }
       router.refresh();

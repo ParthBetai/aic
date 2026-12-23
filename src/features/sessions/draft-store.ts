@@ -1,0 +1,35 @@
+import { readDevice, useDeviceKey, useDeviceValue, writeDevice } from "@/lib/device-store";
+import type { ActionLine, NotePayload } from "@/features/sessions/schemas";
+
+/** What one person has written in one session and the server has not yet confirmed. */
+export interface NoteDraft {
+  body: string;
+  baseVersion: number;
+  lines: ActionLine[];
+  nothing: boolean;
+  suggested: NotePayload["suggested"];
+  finish: NotePayload["finish"];
+  /** Sent but not answered. It is sent again word for word, so the server can tell it is the same one. */
+  inflight: NotePayload | null;
+  conflict: { body: string; version: number } | null;
+}
+
+const prefix = (userId: string) => `aic-note:${userId}:`;
+export const draftKey = (userId: string, sessionId: string) => prefix(userId) + sessionId;
+
+function parse(raw: string | null): NoteDraft | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as NoteDraft;
+  } catch {
+    return null;
+  }
+}
+
+export const readDraft = (key: string) => parse(readDevice(key));
+export const writeDraft = (key: string, draft: NoteDraft | null) =>
+  writeDevice(key, draft ? JSON.stringify(draft) : null);
+export const useDraft = (key: string) => parse(useDeviceValue(key));
+
+export const useUnsentSession = (userId: string) =>
+  useDeviceKey(prefix(userId))?.slice(prefix(userId).length) ?? null;

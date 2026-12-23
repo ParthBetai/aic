@@ -1,0 +1,42 @@
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/app/AppShell";
+import { WrapUp } from "@/components/app/WrapUp";
+import styles from "@/components/ui/ui.module.css";
+import { requirePage } from "@/features/auth/guard";
+import { getSession, listParticipants } from "@/features/sessions/repo";
+import { withUserDb } from "@/lib/db";
+import { formatIstDateTime } from "@/lib/format";
+
+export default async function WrapUpPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const page = await requirePage({ roles: ["mentor"], sessionId: id });
+  const { dict, user } = page;
+  const data = await withUserDb(user.id, async (client) => {
+    const session = await getSession(client, id);
+    return session ? { session, people: await listParticipants(client, session.assignmentId) } : null;
+  });
+  if (!data || data.session.outcome === "cancelled") notFound();
+  const { session, people } = data;
+
+  return (
+    <AppShell page={page} active="sessions" returnTo={`/sessions/${id}/wrap-up`}>
+      <div className={`stack-24 ${styles.stepMain}`}>
+        <p className={styles.userText}>
+          {session.title}, {session.startupName}. {formatIstDateTime(session.startsAt)}
+        </p>
+        {session.startsAt > new Date() ? (
+          <p>{dict.errors.session_not_started}</p>
+        ) : (
+          <WrapUp
+            userId={user.id}
+            userName={user.fullName.split(" ")[0] ?? user.fullName}
+            sessionId={id}
+            saved={{ body: session.note.body, version: session.note.version }}
+            people={people}
+            dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page }}
+          />
+        )}
+      </div>
+    </AppShell>
+  );
+}

@@ -239,7 +239,11 @@ export async function verifySignInOtp(params: {
   });
 }
 
-export async function getCurrentSessionUser(rawTokenOverride?: string | null): Promise<SessionUser | null> {
+/** keepAlive is false for checks the page makes by itself, which must not count as use. */
+export async function getCurrentSessionUser(
+  rawTokenOverride?: string | null,
+  keepAlive = true
+): Promise<SessionUser | null> {
   const rawToken = rawTokenOverride !== undefined ? rawTokenOverride : await readSessionCookie();
   if (!rawToken) return null;
   const tokenHash = sha256Hex(rawToken);
@@ -256,12 +260,14 @@ export async function getCurrentSessionUser(rawTokenOverride?: string | null): P
     return null;
   }
 
-  await withAuthDb(async (client) => {
-    await client.query(
-      `UPDATE auth_sessions SET last_seen_at = now(), expires_at = $1 WHERE id = $2`,
-      [computeNextIdleExpiry(), record.session_id]
-    );
-  });
+  if (keepAlive) {
+    await withAuthDb(async (client) => {
+      await client.query(
+        `UPDATE auth_sessions SET last_seen_at = now(), expires_at = $1 WHERE id = $2`,
+        [computeNextIdleExpiry(), record.session_id]
+      );
+    });
+  }
 
   const mfaRequired = roleRequiresMfa(record.role);
   return {

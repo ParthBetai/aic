@@ -79,6 +79,7 @@ body {
   font-size: var(--text-16);
   line-height: var(--leading-body);
   overflow-x: hidden;
+  overflow-wrap: break-word;
 }
 
 h1,
