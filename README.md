@@ -29,7 +29,7 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 
 - `DATABASE_URL` (`aic_app`): unprivileged (`NOBYPASSRLS`) role for all signed-in domain requests, strictly gated by PostgreSQL Row Level Security.
 - `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
-- `DATABASE_ADMIN_URL` (`aic_owner`): used only by CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
+- `DATABASE_ADMIN_URL` (`aic_owner`): used only by background jobs (`job`) and CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
 ## Finding your way
 
@@ -41,8 +41,9 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 
 ```sh
 npm run check       # secret scan, rule scan, typecheck, lint, unit tests, DB tests (incl. 620-check matrix), build
-npm run test:e2e    # Playwright browser tests (360px & 1440px, EN & HI, keyboard, axe-core, screenshots)
+npm run test:e2e    # Playwright browser tests (360px & 1440px, EN & HI, keyboard, axe-core). SAVE_SHOTS=1 also saves the pictures
 npm run db:rollback # reverses applied migrations
+npm run job reminders # sends the reminders that are due. Start it every hour; running it twice sends nothing twice
 ```
 
 Tests never touch the development database. The database tests clone `aic_test_template`, which is built on every run by migrating, seeding, rolling back and rebuilding. The browser tests use `aic_test_e2e` and a production build on port 3010 (plus a dev server on 3011 for `/dev/ui`).

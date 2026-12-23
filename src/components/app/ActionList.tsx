@@ -24,7 +24,7 @@ export function ActionList({
             <p className="muted-text">
               {fill(dict.room.dueBy, {
                 name: action.ownerName ?? dict.page.formerMentor,
-                date: formatIstDate(action.dueOn),
+                date: formatIstDate(action.dueOn, dict.brand.dateLocale),
               })}
               {action.done ? `. ${dict.room.done}` : null}
             </p>

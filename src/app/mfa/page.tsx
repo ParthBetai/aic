@@ -14,7 +14,7 @@ export default async function MfaPage() {
     redirect("/sign-in");
   }
   if (!user.mfaRequired || user.mfaVerified) {
-    redirect("/workspace");
+    redirect("/");
   }
 
   const enrollment = await beginMfaEnrollment(user);

@@ -49,7 +49,7 @@ export default async function DevInboxPage() {
               <Panel key={email.id} className="stack-8" padding={16}>
                 <div className="row-wrap" style={{ justifyContent: "space-between" }}>
                   <strong>{email.subject}</strong>
-                  <span className="muted-text">{formatIstDateTime(email.sentAt)}</span>
+                  <span className="muted-text">{formatIstDateTime(email.sentAt, "en-IN")}</span>
                 </div>
                 <p className="muted-text">
                   To: {email.to} | From: {email.from}

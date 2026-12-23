@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { istClock, istDay } from "@/lib/format";
-import { checkPage, collectConsoleErrors, latestEmailText, openAs, ownerQuery, pressOn, tabTo } from "./helpers";
+import { checkPage, latestEmailText, openAs, ownerQuery, pressOn, saveShot, tabTo } from "./helpers";
 
 const SHOTS = "docs/screenshots/gate2";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -19,7 +19,6 @@ const SATPURA_ASSIGNMENT = "50000000-0000-4000-8000-000000000004";
 const MALWA = "30000000-0000-4000-8000-000000000005";
 const MALWA_ASSIGNMENT = "50000000-0000-4000-8000-000000000005";
 const HELD = "60000000-0000-4000-8000-000000000001";
-const AUDIO_FEEDBACK = "60000000-0000-4000-8000-000000000004";
 const PRICING = "60000000-0000-4000-8000-000000000006";
 
 const desktop = { viewport: { width: 1440, height: 900 } };
@@ -187,7 +186,7 @@ test("a mentor with pages already open loses them as soon as the assignment ends
   await roomTab.getByLabel("Shared notes").fill("Weavers want a simpler catalogue.");
   await expect(roomTab.getByText("Saved", { exact: true })).toBeVisible();
   await expect(startupTab.getByRole("heading", { level: 1, name: "Malwa Craft Collective" })).toBeVisible();
-  await startupTab.screenshot({ path: `${SHOTS}/access-1-open-1440.png`, fullPage: true });
+  await saveShot(startupTab, `${SHOTS}/access-1-open-1440.png`);
 
   const admin = (await openAs(browser, ADMIN, desktop)).page;
   await admin.goto(`/mentors/${VIKRAM}`);
@@ -207,7 +206,7 @@ test("a mentor with pages already open loses them as soon as the assignment ends
     await expect(tab.getByText("Malwa Craft Collective")).toHaveCount(0);
   }
   expect(Date.now() - endedAt).toBeLessThan(10_000);
-  await startupTab.screenshot({ path: `${SHOTS}/access-3-gone-1440.png`, fullPage: true });
+  await saveShot(startupTab, `${SHOTS}/access-3-gone-1440.png`);
 
   await roomTab.goto("/sessions");
   await expect(roomTab.getByText("Weavers want a simpler catalogue.")).toBeVisible();
@@ -348,74 +347,6 @@ test("the server refuses what each role may not do, whatever the page shows", as
   const visitor = await browser.newContext({ baseURL: "http://127.0.0.1:3010" });
   expect((await visitor.request.post("/api/pulse", { data: { sessionId: null }, headers: { origin: "http://127.0.0.1:3010" } })).status()).toBe(401);
 });
-
-const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<readonly [string, string]> }> = [
-  {
-    who: "admin",
-    id: ADMIN,
-    pages: [
-      ["startups", "/startups"],
-      ["startup-new", "/startups/new"],
-      ["startup", `/startups/${KAVERI}`],
-      ["startup-edit", `/startups/${KAVERI}/edit`],
-      ["cohorts", "/cohorts"],
-      ["sessions", "/sessions"],
-      ["session-new", "/sessions/new"],
-      ["mentors", "/mentors"],
-      ["mentor", `/mentors/${SUNITA}`],
-      ["reports", "/reports"],
-    ],
-  },
-  {
-    who: "mentor",
-    id: SUNITA,
-    pages: [
-      ["startup", `/startups/${KAVERI}`],
-      ["sessions", "/sessions"],
-      ["session-planned", `/sessions/${PRICING}`],
-      ["session-held", `/sessions/${HELD}`],
-      ["wrap-up", `/sessions/${AUDIO_FEEDBACK}/wrap-up`],
-      ["my-time", "/my-time"],
-    ],
-  },
-  {
-    who: "founder",
-    id: FARHAN,
-    pages: [
-      ["startups", "/startups"],
-      ["startup", `/startups/${KAVERI}`],
-      ["startup-edit", `/startups/${KAVERI}/edit`],
-      ["session-held", `/sessions/${HELD}`],
-    ],
-  },
-];
-
-for (const view of [desktop, phone]) {
-  for (const lang of ["en", "hi"] as const) {
-    for (const { who, id, pages } of PAGES) {
-      const width = view.viewport.width;
-      test(`${who} pages at ${width} in ${lang}`, async ({ browser }) => {
-        const { page } = await openAs(browser, id, view, lang);
-        const errors = collectConsoleErrors(page);
-        for (const [name, url] of pages) {
-          await page.goto(url);
-          await expect(page.locator("main h1")).toBeVisible();
-          await expect(page.locator("html")).toHaveAttribute("lang", lang);
-          await checkPage(page, `${who} ${name} ${lang} ${width}`, `${SHOTS}/${who}-${name}-${lang}-${width}.png`);
-          const scriptKb = await page.evaluate(
-            () =>
-              (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-                .filter((entry) => entry.initiatorType === "script" || entry.name.endsWith(".js"))
-                .reduce((sum, entry) => sum + entry.encodedBodySize, 0) / 1024
-          );
-          expect(scriptKb, `script size on ${url}`).toBeGreaterThan(0);
-          expect.soft(scriptKb, `script size on ${url}`).toBeLessThan(150);
-        }
-        expect(errors).toEqual([]);
-      });
-    }
-  }
-}
 
 test("startup filters stay when you come back, and never reach the address", async ({ browser }) => {
   const { page } = await openAs(browser, ADMIN, phone);

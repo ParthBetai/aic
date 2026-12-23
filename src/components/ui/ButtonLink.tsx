@@ -5,6 +5,7 @@ import styles from "@/components/ui/ui.module.css";
 export interface ButtonLinkProps extends LinkProps {
   children: ReactNode;
   variant?: "primary" | "secondary";
+  "aria-label"?: string;
 }
 
 export function ButtonLink({ children, variant = "primary", ...rest }: ButtonLinkProps) {

@@ -61,7 +61,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return jsonNoStore({ error: dict.auth.invalidInviteBody }, 400);
   }
 
-  const nextPath = result.user.mfaRequired ? "/mfa" : "/workspace";
+  const nextPath = result.user.mfaRequired ? "/mfa" : "/";
   const response = jsonNoStore({ nextPath, role: result.user.role }, 201);
   setSessionCookie(response, result.rawToken);
   setLocaleCookie(response, result.user.language);

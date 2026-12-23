@@ -13,7 +13,7 @@ export interface AppHeaderProps {
   locale: AppLocale;
   navItems?: ReadonlyArray<HeaderNavItem>;
   returnTo: string;
-  accountLink?: { href: string; label: string };
+  accountLink?: { href: string; label: string } | undefined;
 }
 
 export function AppHeader({ locale, navItems = [], returnTo, accountLink }: AppHeaderProps) {

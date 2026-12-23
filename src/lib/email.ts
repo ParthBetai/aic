@@ -83,3 +83,9 @@ export function readLocalInbox(): StoredLocalEmail[] {
   }
   return items;
 }
+
+/** True when the message certainly never reached a mail server, so sending it again cannot make a second copy. */
+export function neverLeft(err: unknown): boolean {
+  const { code, syscall } = err as { code?: string; syscall?: string };
+  return code === "EDNS" || code === "EAUTH" || code === "EENVELOPE" || syscall === "connect";
+}

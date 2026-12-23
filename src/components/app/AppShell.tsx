@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import { LiveWatch } from "@/components/app/LiveWatch";
 import { AppHeader } from "@/components/ui/AppHeader";
-import type { PageContext } from "@/features/auth/guard";
+import { STAFF, type PageContext } from "@/features/auth/guard";
 import type { UserRole } from "@/features/auth/types";
 
-type NavKey = "startups" | "mentoring" | "sessions" | "myTime" | "reports";
+type NavKey = "today" | "home" | "me" | "startups" | "mentoring" | "sessions" | "myTime" | "reports";
 
 const HREF: Record<NavKey, string> = {
+  today: "/today",
+  home: "/home",
+  me: "/me",
   startups: "/startups",
   mentoring: "/sessions",
   sessions: "/sessions",
@@ -15,10 +18,10 @@ const HREF: Record<NavKey, string> = {
 };
 
 const MENU: Record<UserRole, ReadonlyArray<NavKey>> = {
-  admin: ["startups", "mentoring", "reports"],
-  portfolio_manager: ["startups", "mentoring", "reports"],
-  mentor: ["startups", "sessions", "myTime"],
-  founder: ["startups", "sessions"],
+  admin: ["today", "startups", "mentoring", "reports"],
+  portfolio_manager: ["today", "startups", "mentoring", "reports"],
+  mentor: ["home", "startups", "myTime", "me"],
+  founder: ["home", "sessions", "me"],
 };
 
 export interface AppShellProps {
@@ -41,7 +44,7 @@ export function AppShell({ page, active, returnTo, children }: AppShellProps) {
           label: dict.nav[key],
           active: active !== null && HREF[key] === HREF[active],
         }))}
-        accountLink={{ href: "/workspace", label: user.fullName }}
+        accountLink={STAFF.includes(user.role) ? { href: "/me", label: user.fullName } : undefined}
       />
       <LiveWatch
         userId={user.id}

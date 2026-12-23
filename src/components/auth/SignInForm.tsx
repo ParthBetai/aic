@@ -66,7 +66,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
         setErrorMessage(data.error ?? labels.invalidCodeError);
         return;
       }
-      router.push(data.nextPath ?? "/workspace");
+      router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
       setErrorMessage(labels.invalidCodeError);

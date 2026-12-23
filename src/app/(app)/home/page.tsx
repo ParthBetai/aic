@@ -1,0 +1,202 @@
+import { AppShell } from "@/components/app/AppShell";
+import { TodayActions } from "@/components/app/TodayActions";
+import { AppLink } from "@/components/ui/AppLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Initials } from "@/components/ui/Initials";
+import styles from "@/components/ui/ui.module.css";
+import { requirePage, type PageContext } from "@/features/auth/guard";
+import { listAssignments } from "@/features/mentoring/repo";
+import { listSessions, type SessionRow } from "@/features/sessions/repo";
+import { listStartups } from "@/features/startups/repo";
+import { listOwnActions } from "@/features/today/repo";
+import { greeting } from "@/features/today/rules";
+import type { Dictionary } from "@/i18n/en";
+import { fill } from "@/i18n/fill";
+import { withUserDb } from "@/lib/db";
+import { formatIstDate, formatIstDateTime } from "@/lib/format";
+
+const COMING_UP = 5;
+
+function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict: Dictionary }) {
+  if (sessions.length === 0) return <p className="muted-text">{dict.today.noNext}</p>;
+  return (
+    <ul className={styles.plainList}>
+      {sessions.map((session) => (
+        <li key={session.id} className={styles.userText}>
+          <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
+          <p className="muted-text">
+            {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {session.startupName}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function MentorHome({ page }: { page: PageContext }) {
+  const { dict, user } = page;
+  const text = dict.home;
+  const { toWrapUp, coming, assignments } = await withUserDb(user.id, async (client) => ({
+    toWrapUp: await listSessions(client, "f.needs_wrap_up", [], "ASC"),
+    coming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", COMING_UP),
+    assignments: (await listAssignments(client, { mentorId: user.id })).filter((assignment) => assignment.live),
+  }));
+  return (
+    <div className={styles.split}>
+      <section className={`stack-8 ${styles.splitMain}`} aria-labelledby="wrap-up-heading">
+        <h2 id="wrap-up-heading">{text.wrapUp}</h2>
+        {toWrapUp.length > 0 ? (
+          <ul className={styles.plainList}>
+            {toWrapUp.map((session, index) => (
+              <li key={session.id} className="stack-8">
+                <div className={styles.userText}>
+                  <h3 className={styles.entryTitle}>{session.title}</h3>
+                  <p className="muted-text">
+                    {session.startupName}, {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
+                  </p>
+                </div>
+                <div>
+                  <ButtonLink
+                    href={`/sessions/${session.id}/wrap-up`}
+                    variant={index === 0 ? "primary" : "secondary"}
+                    aria-label={`${text.wrapUpNow}: ${session.title}`}
+                  >
+                    {text.wrapUpNow}
+                  </ButtonLink>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{text.wrapUpNone}</p>
+        )}
+      </section>
+      <div className={`stack-32 ${styles.splitSide}`}>
+        <section className="stack-8" aria-labelledby="coming-heading">
+          <h2 id="coming-heading" className={styles.sideHeading}>
+            {dict.sessions.upcoming}
+          </h2>
+          <Coming sessions={coming} dict={dict} />
+          <p>
+            <AppLink href="/sessions">{text.allSessions}</AppLink>
+          </p>
+        </section>
+        <section className="stack-8" aria-labelledby="startups-heading">
+          <h2 id="startups-heading" className={styles.sideHeading}>
+            {text.startups}
+          </h2>
+          {assignments.length > 0 ? (
+            <ul className={styles.plainList}>
+              {assignments.map((assignment) => (
+                <li key={assignment.id} className={styles.userText}>
+                  <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
+                  <p className="muted-text">{dict.values.kind[assignment.kind]}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted-text">{text.startupsNone}</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+async function FounderHome({ page }: { page: PageContext }) {
+  const { dict, user } = page;
+  const text = dict.home;
+  const { actions, coming, startups, mentors } = await withUserDb(user.id, async (client) => ({
+    actions: await listOwnActions(client),
+    coming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", 1),
+    startups: await listStartups(client),
+    mentors: (await listAssignments(client, {})).filter((assignment) => assignment.live),
+  }));
+  return (
+    <div className={styles.split}>
+      <section className={`stack-8 ${styles.splitMain}`} aria-labelledby="actions-heading">
+        <h2 id="actions-heading">{text.actions}</h2>
+        {actions.length > 0 ? (
+          <ul className={styles.plainList}>
+            {actions.map((action) => (
+              <li key={action.id} className="stack-8">
+                <div className={styles.userText}>
+                  <h3 className={styles.entryTitle}>{action.action}</h3>
+                  <p className="muted-text">
+                    {fill(text.due, { date: formatIstDate(action.dueOn, dict.brand.dateLocale) })}{" "}
+                    <AppLink href={`/sessions/${action.sessionId}`}>{action.sessionTitle}</AppLink>
+                  </p>
+                </div>
+                <TodayActions
+                  actions={[
+                    {
+                      label: dict.room.markDone,
+                      url: `/api/actions/${action.id}`,
+                      body: { done: true },
+                      done: dict.room.done,
+                      undo: { url: `/api/actions/${action.id}`, body: { done: false } },
+                    },
+                  ]}
+                  about={action.action}
+                  undoLabel={dict.common.undo}
+                  failedText={dict.errors.notSaved}
+                  mainFirst={false}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{text.actionsNone}</p>
+        )}
+      </section>
+      <div className={`stack-32 ${styles.splitSide}`}>
+        <section className="stack-8" aria-labelledby="coming-heading">
+          <h2 id="coming-heading" className={styles.sideHeading}>
+            {text.nextSession}
+          </h2>
+          <Coming sessions={coming} dict={dict} />
+        </section>
+        <section className="stack-8" aria-labelledby="mentors-heading">
+          <h2 id="mentors-heading" className={styles.sideHeading}>
+            {text.mentors}
+          </h2>
+          {mentors.length > 0 ? (
+            <ul className={styles.plainList}>
+              {mentors.map((mentor) => (
+                <li key={mentor.id} className={styles.person}>
+                  <Initials name={mentor.mentorName ?? dict.page.formerMentor} />
+                  <div>
+                    <p>{mentor.mentorName ?? dict.page.formerMentor}</p>
+                    <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted-text">{text.mentorsNone}</p>
+          )}
+        </section>
+        <section className="stack-8" aria-labelledby="startup-heading">
+          <h2 id="startup-heading" className={styles.sideHeading}>
+            {dict.startups.startup}
+          </h2>
+          {startups.map((startup) => (
+            <p key={startup.id} className={styles.userText}>
+              <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>
+            </p>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default async function HomePage() {
+  const page = await requirePage({ roles: ["mentor", "founder"] });
+  return (
+    <AppShell page={page} active="home" returnTo="/home">
+      <h1>{greeting(page.user.fullName, page.dict)}</h1>
+      {page.user.role === "mentor" ? <MentorHome page={page} /> : <FounderHome page={page} />}
+    </AppShell>
+  );
+}

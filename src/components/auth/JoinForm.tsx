@@ -64,7 +64,7 @@ export function JoinForm({
         setErrorMessage(data.error ?? labels.invalidInviteBody);
         return;
       }
-      router.push(data.nextPath ?? "/workspace");
+      router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
       setErrorMessage(labels.invalidInviteBody);

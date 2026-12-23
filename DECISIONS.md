@@ -36,8 +36,16 @@
 - **Wrap-up step 3 suggests the last sentence of the notes as the next action.** The mentor sees it and can change it.
 - **Only a held session needs notes and a next action.** "They didn't come" and "We moved it" finish straight away.
 - **A startup may have more than one anchor mentor.** The brief limits startups per mentor, not mentors per startup.
-- **Startups is in every menu for now.** Founders and mentors reach their startup from it until Home is built in step 11, and everyone lands on the account page after signing in until then.
-- **Dates use English month names in Hindi too**, until the wording review in step 16.
+
+## Today, Home and reminders (step 11)
+
+- **A session needs a wrap-up from its end until the mentor has answered and, if they met, the notes and next actions are in.** The view `session_facts` says so (`needs_wrap_up`, `wrap_up_late`), and the pages and the reminder job both read it. A session the mentor never answered about is chased like one with missing notes.
+- **A suggested new time stops the reminders.** It waits for AIC, and shows on Today.
+- **A reminder is written down before it is sent.** The unique key on `reminders` makes a second copy impossible. If the mail server was certainly never reached, the row is removed and the next run tries again. If it is unclear, no second copy is sent: a missed reminder is better than two, and the item stays on Today.
+- **The job runs every hour with the owner connection** (`npm run job reminders`), never inside the app. An admin's email goes out once a day, from nine in the morning in India, with a count and one link. AIC's host needs to start the job; nothing on the local machine does.
+- **"Send a reminder" is one email per session per day**, however many people press it. The item then rests for two days in its own list, and comes back if nothing happened.
+- **A quiet startup appears on Today after 30 days without a held session**, only while it has a mentor and nothing planned. The table still shows how long it has been.
+- **Dates follow the language of the page.** Hindi names the part of the day instead of am and pm.
 
 ## Package justifications
 
