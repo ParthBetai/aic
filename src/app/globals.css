@@ -18,8 +18,8 @@
   --surface-subtle: #eef2eb;
 
   /* Typography */
-  --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
-  --font-body: "Figtree", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree-ext), var(--font-devanagari), var(--font-bengali), system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-figtree), var(--font-figtree-ext), var(--font-devanagari), var(--font-bengali), system-ui, -apple-system, sans-serif;
 
   /* Exact allowed type scale (px, min 14px) */
   --text-38: 2.375rem;

@@ -1,17 +1,6 @@
 import { cookies } from "next/headers";
-import "@fontsource/bricolage-grotesque/600.css";
-import "@fontsource/bricolage-grotesque/700.css";
-import "@fontsource/figtree/400.css";
-import "@fontsource/figtree/500.css";
-import "@fontsource/figtree/600.css";
-import "@fontsource/noto-sans-devanagari/400.css";
-import "@fontsource/noto-sans-devanagari/500.css";
-import "@fontsource/noto-sans-devanagari/600.css";
-import "@fontsource/noto-sans-devanagari/700.css";
-import "@fontsource/noto-sans-bengali/400.css";
-import "@fontsource/noto-sans-bengali/500.css";
-import "@fontsource/noto-sans-bengali/600.css";
 import "./globals.css";
+import { fontClasses } from "./fonts";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 
 export default async function RootLayout({
@@ -24,7 +13,7 @@ export default async function RootLayout({
   const dict = getDictionary(locale);
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={fontClasses}>
       <body>
         <a href="#main-content" className="skip-link visually-hidden">
           {dict.brand.skipToContent}

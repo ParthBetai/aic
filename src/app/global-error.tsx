@@ -1,12 +1,13 @@
 "use client";
 
 import "./globals.css";
+import { fontClasses } from "./fonts";
 import { boundaryText } from "@/i18n/boundary";
 
 /** Shown when even the page frame fails, before the language is known. So it says it in both. */
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontClasses}>
       <body>
         <title>{boundaryText.en.title}</title>
         <main className="shell-main stack-32">
