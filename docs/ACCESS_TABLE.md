@@ -24,7 +24,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 | Phone numbers (`contact_phones`) | View | View managed only with granted `phone_reminders` consent | View and edit own | View and edit own |
 | Email addresses (`contact_emails`) | View and edit all | Own only | Own only | Own only |
 | Accounts and roles | Invite, change, close, reset second step | None | None | None |
-| Own data and consents | View and change own | View and change own | View and change own | View and change own |
+| Own data and consents | View and change own; read others' to answer a data request | View and change own | View and change own | View and change own |
 | Data request queue | View and act | Own requests | Own requests | Own requests |
 | Audit log | View only (immutable, content-free) | None | None | None |
 | Internal auth tables (`auth_otp_codes`, `auth_mfa`, `auth_rate_limits`) | `aic_auth` only | None | None | None |
@@ -40,7 +40,9 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 - Reminders: a portfolio manager may add a `nudge:` row for a session they manage and read what was sent about it. Timed reminders (`notes:`) are written only by the background job.
 - A closed account (`profiles.status = 'closed'`) is visible to admins only, on every page and in every query.
 - `retention_periods()` tells any signed-in person how long each kind of record is kept. The table and the clean-up history are for admins.
+- Nobody changes another person's consents, an admin included. A published notice cannot be changed or deleted. Only the clean-up job removes them.
+- `last_cohort_day()` tells a person, or an admin, when the last cohort they were part of ends. It names nothing. `hold_request()` makes a mentor's answer and a change of mentor wait for each other.
 - `take_attempt()` counts tries per person for speech, downloads, saved reports and invitations.
 - The background jobs in `src/jobs/` use `aic_owner`. The running app never does.
-- `npm run test:db` runs a 620-check matrix (`tests/db/access-matrix.test.ts`: 31 tables × 5 actors × 4 actions) plus targeted field-trigger, anchor-limit, MFA replay/reset, IP rate-limit, and content-free audit tests.
-- `npm run db:check-rls` verifies every table in `public` has `ENABLE + FORCE ROW LEVEL SECURITY` and explicit policies for `SELECT`, `INSERT`, `UPDATE`, and `DELETE`, and that both `aic_app` and `aic_auth` remain unprivileged.
+- `npm run test:db` runs a 620-check matrix (`tests/db/access-matrix.test.ts`: 31 tables × 5 actors × 4 actions) plus `tests/db/other-startups.test.ts`, in which nine people each try to read, add, change and delete every record of startups that are not theirs, and targeted field-trigger, anchor-limit, MFA replay/reset, IP rate-limit, and content-free audit tests.
+- `npm run db:check-rls` verifies every table in `public` has `ENABLE + FORCE ROW LEVEL SECURITY` and explicit policies for `SELECT`, `INSERT`, `UPDATE`, and `DELETE`, that both `aic_app` and `aic_auth` remain unprivileged, and that the owner of the access functions can look past row level security.

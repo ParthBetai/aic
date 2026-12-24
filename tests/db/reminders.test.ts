@@ -31,8 +31,11 @@ async function endedAgo(ago: string, status = "planned"): Promise<string> {
   );
   return id;
 }
-const olderReminders = (days: number) =>
-  owner.query(`UPDATE reminders SET sent_at = sent_at - make_interval(days => $1)`, [days]);
+/** Everything that has happened moves further back. */
+async function daysPass(days: number): Promise<void> {
+  await owner.query(`UPDATE reminders SET sent_at = sent_at - make_interval(days => $1)`, [days]);
+  await owner.query(`UPDATE sessions SET starts_at = starts_at - make_interval(days => $1)`, [days]);
+}
 const sentTo = async (sessionId: string): Promise<Record<string, number>> =>
   Object.fromEntries(
     (
@@ -78,13 +81,24 @@ describe("wrap-up reminders", () => {
   it("then go to the mentor only, every three days, three more times", async () => {
     const id = await endedAgo("3 days");
     await run();
-    await olderReminders(2);
+    await daysPass(2);
     expect((await run()).reminders).toBe(0);
     for (const expected of [1, 1, 1, 0, 0]) {
-      await olderReminders(3);
+      await daysPass(3);
       expect(await run()).toEqual({ reminders: expected, summaries: 0, failed: 0 });
     }
     expect(await sentTo(id)).toEqual({ [SUNITA]: 4, [PM1]: 1, [ADMIN]: 1 });
+  });
+
+  it("start again for everyone once the session is moved", async () => {
+    const id = await endedAgo("3 days");
+    await run();
+    await daysPass(5);
+    // AIC confirms the time the mentor suggested, and that passes without an answer too.
+    await owner.query(`UPDATE sessions SET starts_at = starts_at + INTERVAL '5 days' WHERE id = $1`, [id]);
+    expect(await run()).toEqual({ reminders: 2, summaries: 1, failed: 0 });
+    expect(await sentTo(id)).toEqual({ [SUNITA]: 2, [PM1]: 2, [ADMIN]: 2 });
+    expect(await run()).toEqual({ reminders: 0, summaries: 0, failed: 0 });
   });
 
   it("stop once the wrap-up is done, and never chase a mentor who suggested a new time", async () => {
@@ -107,7 +121,7 @@ describe("wrap-up reminders", () => {
     expect((await run()).summaries).toBe(1);
     await endedAgo("5 days");
     expect((await run()).summaries).toBe(0);
-    await olderReminders(1);
+    await daysPass(1);
     expect((await run()).summaries).toBe(1);
     const toAdmin = readLocalInbox().filter((email) => email.to === "admin@aic.test.invalid");
     expect(toAdmin.map((email) => /two days: (\d+)/.exec(email.text)?.[1]).sort()).toEqual(["1", "2"]);

@@ -71,12 +71,12 @@ export interface Participant {
   role: UserRole;
 }
 
-/** The founders and the mentor: the people who can own a next action. */
+/** The founders, and the mentor while they work together: the people who can own a next action. */
 export async function listParticipants(client: PoolClient, assignmentId: string): Promise<Participant[]> {
   const result = await client.query<Participant>(
     `SELECT p.id, p.full_name AS name, p.role
      FROM mentor_assignments ma
-     JOIN profiles p ON p.id = ma.mentor_id
+     JOIN profiles p ON (p.id = ma.mentor_id AND assignment_is_live(ma.status, ma.ends_on))
        OR p.id IN (SELECT sm.founder_id FROM startup_members sm WHERE sm.startup_id = ma.startup_id)
      WHERE ma.id = $1 AND p.status = 'active'
      ORDER BY p.role, p.full_name`,
@@ -111,7 +111,9 @@ export async function listUnfinished(client: PoolClient, sessionId: string): Pro
   const result = await client.query<ActionRow>(
     `SELECT ${ACTION_COLUMNS}
      FROM sessions here
-     JOIN sessions earlier ON earlier.assignment_id = here.assignment_id AND earlier.starts_at < here.starts_at
+     JOIN mentor_assignments ma ON ma.id = here.assignment_id
+     JOIN mentor_assignments same ON same.startup_id = ma.startup_id AND same.mentor_id = ma.mentor_id
+     JOIN sessions earlier ON earlier.assignment_id = same.id AND earlier.starts_at < here.starts_at
      JOIN next_actions a ON a.session_id = earlier.id AND a.done_at IS NULL
      LEFT JOIN profiles p ON p.id = a.owner_id
      WHERE here.id = $1 ORDER BY a.due_on, a.id`,

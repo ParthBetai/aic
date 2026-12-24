@@ -89,6 +89,14 @@ async function main(): Promise<void> {
       }
     }
 
+    // The rules ask functions who is asking, and those functions run as the owner of the tables. Forced row level
+    // security would hide every row from an ordinary owner, so nobody would see anything and no job would find anyone.
+    const owners = await client.query<{ name: string }>(
+      `SELECT DISTINCT r.rolname AS name FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
+       WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef AND NOT (r.rolsuper OR r.rolbypassrls)`
+    );
+    for (const { name } of owners.rows) errors.push(`Role "${name}" owns the access functions and needs BYPASSRLS.`);
+
     if (errors.length > 0) {
       console.error("RLS guard failed:");
       for (const error of errors) {

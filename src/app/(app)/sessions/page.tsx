@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { listRequests } from "@/features/requests/repo";
+import { isOpen, listRequests } from "@/features/requests/repo";
 import { listEndedNotes, listSessions } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 import { fill } from "@/i18n/fill";
@@ -22,7 +22,7 @@ export default async function SessionsPage() {
     past: await listSessions(client, "f.outcome IN ('held', 'missed', 'cancelled')", [], "DESC", PAST_LIMIT),
     endedNotes: user.role === "mentor" ? await listEndedNotes(client) : [],
     requests: STAFF.includes(user.role)
-      ? (await listRequests(client)).filter((r) => !["accepted", "declined", "withdrawn"].includes(r.state))
+      ? (await listRequests(client)).filter(isOpen)
       : [],
   }));
   const text = dict.sessions;

@@ -19,6 +19,7 @@ interface DueRow {
 }
 
 // The mentor hears at 48 hours, then every three days. The portfolio manager and the admins hear once.
+// Only reminders since the session ended count (since_end), so a session that was moved starts again.
 const DUE = `
   WITH late AS (
     SELECT f.id, f.ends_at, st.portfolio_manager_id,
@@ -28,16 +29,17 @@ const DUE = `
     JOIN mentor_assignments ma ON ma.id = f.assignment_id
     WHERE f.wrap_up_late
   ), sent AS (
-    SELECT session_id, recipient_id, count(*)::int AS n, max(sent_at) AS last_at
-    FROM reminders WHERE kind LIKE 'notes:%' GROUP BY 1, 2
+    SELECT r.session_id, r.recipient_id, count(*)::int AS n, max(r.sent_at) AS last_at,
+           (count(*) FILTER (WHERE r.sent_at > late.ends_at))::int AS since_end
+    FROM reminders r JOIN late ON late.id = r.session_id WHERE r.kind LIKE 'notes:%' GROUP BY 1, 2
   ), due AS (
     SELECT late.id AS session_id, p.id AS person_id, p.language, p.role, late.ends_at, COALESCE(sent.n, 0) + 1 AS n
     FROM late
     JOIN profiles p ON p.status = 'active'
       AND (p.id IN (late.mentor_id, late.portfolio_manager_id) OR p.role = 'admin')
     LEFT JOIN sent ON sent.session_id = late.id AND sent.recipient_id = p.id
-    WHERE sent.n IS NULL
-       OR (p.id = late.mentor_id AND sent.n < ${MENTOR_REMINDERS} AND sent.last_at + INTERVAL '3 days' <= now())
+    WHERE COALESCE(sent.since_end, 0) = 0
+       OR (p.id = late.mentor_id AND sent.since_end < ${MENTOR_REMINDERS} AND sent.last_at + INTERVAL '3 days' <= now())
   )
   SELECT due.session_id AS "sessionId", due.person_id AS "personId", ce.email, due.language,
          'notes:' || due.n AS kind, due.role = 'mentor' AS "isMentor"

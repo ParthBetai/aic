@@ -21,7 +21,7 @@ The founders and AIC can then read the notes. If you wrote down the wrong person
 
 **My time.** Add the hours you can usually meet. AIC uses them to choose times. Founders do not see them.
 
-**If AIC asks for your help** with another startup, you see what they need, their stage and their field. You see the startup's record once you accept. Please answer within two days, even if the answer is no.
+**If AIC asks for your help** with another startup, you see what they need, their stage and their vertical. You see the startup's record once you accept. Please answer within two days, even if the answer is no.
 
 **When your work with a startup ends,** its record closes to you that day. You can read your own notes for 30 more days.
 

@@ -15,7 +15,7 @@ You see everything, invite people, and decide who mentors whom.
 | Take back an invitation | People and access, Invitations waiting, Withdraw |
 | Assign an anchor mentor | Mentoring, Mentors. An anchor supports 2 or 3 startups. A fourth is refused |
 | Change how long a mentor helps | The mentor's page, Change dates |
-| End a mentor's work | The mentor's page, End now. They lose the startup's record at once |
+| End a mentor's work | Cancel the sessions still planned with them, so that they are told. Then the mentor's page, End now. They lose the startup's record at once |
 | Fill in a mentor's profile or free times for them | The mentor's page, Edit profile, or Add time |
 | Correct a next action | The session, Change, under the action |
 | Decide on a request for help | Today, Approve and ask, or See other mentors |

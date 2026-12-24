@@ -28,6 +28,17 @@ describe("availability", () => {
     expect(isWithinAvailability([tuesday, extra], istMoment("2026-12-23", "10:00"), 60)).toBe(true);
   });
 
+  it("takes a day off, or a date that has passed, as silence about the other days", () => {
+    const off: AvailabilitySlot = { ...tuesday, kind: "unavailable_override", weekday: null, date: "2027-01-26" };
+    const once: AvailabilitySlot = { ...off, kind: "available_override", date: "2027-01-20" };
+    const at = (slots: AvailabilitySlot[], date: string, now: string) =>
+      isWithinAvailability(slots, istMoment(date, "11:00"), 60, istMoment(now, "09:00"));
+    expect(at([off], "2027-01-12", "2027-01-05")).toBe(true);
+    expect(at([off], "2027-01-26", "2027-01-05")).toBe(false);
+    expect(at([once], "2027-02-10", "2027-01-05")).toBe(false);
+    expect(at([once], "2027-02-10", "2027-01-21")).toBe(true);
+  });
+
   it("never warns about a mentor who shared no times", () => {
     expect(isWithinAvailability([], istMoment("2026-12-22", "03:00"), 60)).toBe(true);
   });

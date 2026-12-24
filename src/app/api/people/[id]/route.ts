@@ -1,5 +1,5 @@
 import { AppError, userRoute } from "@/features/auth/guard";
-import { savePhone } from "@/features/people/details";
+import { saveEmail, savePhone } from "@/features/people/details";
 import { personDetailsSchema } from "@/features/privacy/schemas";
 
 export const POST = userRoute(personDetailsSchema, async ({ user, input, id, client, dict }) => {
@@ -9,10 +9,7 @@ export const POST = userRoute(personDetailsSchema, async ({ user, input, id, cli
     input.fullName,
   ]);
   if (!saved.rowCount) throw new AppError("noAccess", undefined, 404);
-  await client.query(
-    `UPDATE contact_emails SET email = $2, email_normalized = $2 WHERE person_id = $1 AND email_normalized <> $2`,
-    [id, input.email]
-  );
+  await saveEmail(client, id, input.email);
   await savePhone(client, id, input.phone);
   return { message: dict.page.changesSaved };
 });

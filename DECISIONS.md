@@ -119,11 +119,27 @@ A check of every line of the brief's access table against the pages found rights
 - A server at a public address stops at start-up when a setting is missing or unsafe, and names the setting. The security review said this before it was true.
 - Today's date always means India's date and never comes from the time zone of the database. The database tests also pass with every connection twelve hours behind UTC.
 
+## What five independent reviews found (25 December 2026)
+
+Each review compared one part of the brief with the code and proved on the test database what it found. They were cut short before the end, so this is not a complete audit. What they had found is fixed, and every changed rule has a test.
+
+- An assignment's last day counts, so six months from 1 January end on 30 June. Before this, those dates asked for a written reason.
+- "How it is going" on Today speaks of the anchor mentor only, because the target of two sessions a month is theirs. The number beside it counts every session.
+- Reminders start again when a session is moved to a new time.
+- A request for help says when the mentor accepted, and when that work is over. If the mentor leaves before answering, the request is open again.
+- Open actions follow a mentor and a startup into a new assignment. Someone who has left cannot be given one.
+- Each person changes only their own optional uses, in the database too. The access test had expected otherwise, against section 4 of the brief.
+- "Phone reminders" means that the portfolio manager sees the number and reminds the person. The app sends nothing to a phone, and the text now says so.
+- After signing in, a person lands on the page their email named, and only ever on a page of this app.
+- Recent changes shows the same change by one person to one record on one day as one line. The log itself keeps every entry.
+- A copy of a former mentor's own data holds the notes they may still read, and names no startup. The copy an admin sends holds everything.
+
 ## ElevenLabs look (24 December 2026)
 
 - The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.
 - Grey text, red and field borders are darker than in that design, to stay within WCAG AA. Amber stays for what needs attention, because the design has no warning colour.
 - EB Garamond stands in for Waldenburg, which needs a paid licence. Its lightest weight is 400, not 300.
+- The pictures in `docs/screenshots` show the look that was approved at each gate, before this change.
 - Its gradient orbs, hero sizes and 96px gaps are for marketing pages and are left out. Touch targets stay at 44px and text at 14px or more.
 
 ## Package justifications

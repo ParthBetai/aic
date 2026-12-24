@@ -15,6 +15,9 @@ import { saveNotes } from "@/features/sessions/notes";
 import { getSession, listEndedNotes, listParticipants, listSessions, listUnfinished } from "@/features/sessions/repo";
 import type { NotePayload } from "@/features/sessions/schemas";
 import { getStartup, listFigures, listStartups, listTimeline } from "@/features/startups/repo";
+import { listStartupSummaries } from "@/features/today/repo";
+import { howItIsGoing } from "@/features/today/rules";
+import { en } from "@/i18n/en";
 import { closeDbPools, withUserDb } from "@/lib/db";
 import { istDay } from "@/lib/format";
 
@@ -91,6 +94,25 @@ describe("notes", () => {
     expect(await ownerRows(`SELECT body, version, author_id FROM session_notes WHERE session_id = '${NEEDS_UPDATE}'`)).toEqual([
       { body: "Both.", version: 3, author_id: SUNITA },
     ]);
+  });
+
+  it("ask for no new time once AIC has confirmed it, however late the same answer comes again", async () => {
+    const id = crypto.randomUUID();
+    await ownerRows(
+      `INSERT INTO sessions (id, assignment_id, title, starts_at, duration_minutes, mode, place_or_link, status, scheduled_by)
+       VALUES ('${id}', '50000000-0000-4000-8000-000000000001', 'Moved', now() - INTERVAL '1 day', 60, 'online', 'x', 'planned', '${PM1}')`
+    );
+    const answer = { finish: "moved", suggested: { date: "2027-01-12", time: "10:00" } } as const;
+    const waiting = `SELECT suggested_starts_at IS NOT NULL AS waiting FROM sessions WHERE id = '${id}'`;
+    await save(mentor, id, answer);
+    expect(await ownerRows(waiting)).toEqual([{ waiting: true }]);
+    await withUserDb(PM1, async (client) => {
+      await client.query(`SELECT set_config('app.change_reason', 'The mentor suggested this time.', true)`);
+      await client.query(`UPDATE sessions SET starts_at = suggested_starts_at WHERE id = $1`, [id]);
+    });
+    await save(mentor, id, answer);
+    expect(await ownerRows(waiting)).toEqual([{ waiting: false }]);
+    await ownerRows(`DELETE FROM sessions WHERE id = '${id}'`);
   });
 
   it("refuse a finish that is incomplete, too early, or not theirs, and save nothing from it", async () => {
@@ -175,5 +197,47 @@ describe("what each role's pages read", () => {
         "Introduce two Maharashtra co-ops",
       ]);
     });
+  });
+
+  it("carries them into a new assignment of the same mentor, and offers nothing to someone who has left", async () => {
+    const [before, again, session] = ["50000000-0000-4000-8000-000000000001", crypto.randomUUID(), crypto.randomUUID()];
+    const open = await withUserDb(PM1, (client) => listUnfinished(client, UPCOMING));
+    await ownerRows(`UPDATE mentor_assignments SET status = 'ended' WHERE id = '${before}'`);
+    await ownerRows(`INSERT INTO mentor_assignments (id, startup_id, mentor_id, kind, starts_on, ends_on, status)
+                     VALUES ('${again}', '${KAVERI}', '${SUNITA}', 'anchor', CURRENT_DATE, CURRENT_DATE + 200, 'active')`);
+    await ownerRows(`INSERT INTO sessions (id, assignment_id, title, starts_at, duration_minutes, mode, place_or_link, status, scheduled_by)
+                     VALUES ('${session}', '${again}', 'Renewed', now() + INTERVAL '9 days', 60, 'online', 'x', 'planned', '${PM1}')`);
+    await withUserDb(PM1, async (client) => {
+      expect(open.length).toBeGreaterThan(0);
+      expect((await listUnfinished(client, session)).map((a) => a.id)).toEqual(expect.arrayContaining(open.map((a) => a.id)));
+      const owners = async (assignment: string) => (await listParticipants(client, assignment)).map((p) => p.id);
+      expect(await owners(again)).toContain(SUNITA);
+      expect(await owners(before)).not.toContain(SUNITA);
+      expect(await owners(before)).toContain(FARHAN);
+    });
+  });
+});
+
+describe("how each startup is going", () => {
+  it("agrees with the number beside it, and measures the anchor mentor only", async () => {
+    const DECCAN = "30000000-0000-4000-8000-000000000003";
+    const add = (assignment: string, status: string, ago: string) =>
+      ownerRows(`INSERT INTO sessions (assignment_id, title, starts_at, duration_minutes, mode, place_or_link, status, scheduled_by)
+                 VALUES ('${assignment}', 'Summary', now() - INTERVAL '${ago}', 60, 'online', 'x', '${status}', '${PM2}')`);
+    const deccan = async () => {
+      const row = (await withUserDb(PM2, (client) => listStartupSummaries(client, istDay().slice(0, 7)))).find((s) => s.id === DECCAN);
+      return row && { number: row.planned, says: howItIsGoing(row, en).text };
+    };
+    await ownerRows(`DELETE FROM sessions WHERE assignment_id IN (SELECT id FROM mentor_assignments WHERE startup_id = '${DECCAN}')`);
+    const specialist = crypto.randomUUID();
+    await ownerRows(`INSERT INTO mentor_assignments (id, startup_id, mentor_id, kind, starts_on, ends_on, status)
+                     VALUES ('${specialist}', '${DECCAN}', '${MEERA}', 'specialist', CURRENT_DATE - 5, CURRENT_DATE + 26, 'active')`);
+    await add(specialist, "held", "90 minutes");
+    expect((await deccan())?.says).toBe("No session with the anchor mentor this month");
+    // Over, and nobody has said yet whether it happened.
+    await add("50000000-0000-4000-8000-000000000003", "planned", "70 minutes");
+    expect((await deccan())?.says).toBe("One with the anchor mentor this month, two is the target");
+    await ownerRows(`UPDATE mentor_assignments SET status = 'ended' WHERE startup_id = '${DECCAN}' AND kind = 'anchor'`);
+    expect((await deccan())?.says).toBe("No anchor mentor yet");
   });
 });

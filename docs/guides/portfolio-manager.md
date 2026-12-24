@@ -9,7 +9,7 @@ You look after your startups: their sessions, their notes and what happens next.
 | It says | You can |
 | --- | --- |
 | Nobody has said whether a session happened | Send a reminder, or say They did not meet |
-| A session has no notes yet | Send a reminder, or Write the notes |
+| A session still needs notes or a next action | Send a reminder, or Write the notes |
 | A mentor suggests a new time | Confirm new time, or Choose another time |
 | A startup has not had a session for a while | Schedule a session |
 | A startup has asked for help | Choose a mentor. An admin then approves |

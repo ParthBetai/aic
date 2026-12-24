@@ -60,9 +60,12 @@ export async function listStartupSummaries(client: PoolClient, month: string): P
     `SELECT s.id, s.name, s.created_at AS "createdAt",
             EXISTS (SELECT 1 FROM mentor_assignments ma
                     WHERE ma.startup_id = s.id AND assignment_is_live(ma.status, ma.ends_on)) AS "hasMentor",
+            EXISTS (SELECT 1 FROM mentor_assignments ma
+                    WHERE ma.startup_id = s.id AND ma.kind = 'anchor' AND assignment_is_live(ma.status, ma.ends_on)) AS "hasAnchor",
             (count(f.id) FILTER (WHERE f.wrap_up_late))::int AS waiting,
             max(f.starts_at) FILTER (WHERE f.outcome = 'held') AS "lastHeldAt",
-            (count(f.id) FILTER (WHERE f.month = $1 AND f.outcome IN ('held', 'to_come')))::int AS "thisMonth",
+            (count(f.id) FILTER (WHERE f.month = $1 AND f.assignment_kind = 'anchor'
+                                 AND f.outcome IN ('held', 'to_come', 'needs_update')))::int AS "thisMonth",
             (count(f.id) FILTER (WHERE f.month = $1 AND ${MEASURES.planned}))::int AS planned,
             min(f.starts_at) FILTER (WHERE f.outcome = 'to_come') AS "nextAt"
      FROM startups s LEFT JOIN session_facts f ON f.startup_id = s.id

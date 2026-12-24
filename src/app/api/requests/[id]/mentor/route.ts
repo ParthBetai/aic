@@ -1,7 +1,7 @@
 import { APP_CONFIG } from "@/config/app";
 import { AppError, userRoute } from "@/features/auth/guard";
 import { notifyRequest } from "@/features/requests/notify";
-import { getRequest, listCandidates } from "@/features/requests/repo";
+import { getRequest, isOpen, listCandidates } from "@/features/requests/repo";
 import { requestMentorSchema } from "@/features/requests/schemas";
 import { assertStaff } from "@/features/sessions/schedule";
 import { fill } from "@/i18n/fill";
@@ -12,7 +12,7 @@ export const POST = userRoute(requestMentorSchema, async ({ user, input, id, cli
   assertStaff(user);
   await client.query(`SELECT 1 FROM specialist_requests WHERE id = $1 FOR UPDATE`, [id]);
   const request = await getRequest(client, id);
-  if (!request || ["accepted", "declined", "withdrawn"].includes(request.state)) {
+  if (!request || !isOpen(request)) {
     throw new AppError("noAccess", undefined, 403);
   }
   const mentor = (await listCandidates(client, request)).find((candidate) => candidate.id === input.mentorId);

@@ -22,7 +22,9 @@ export const sessionMoveSchema = z
   .transform((v) => ({ ...v, startsAt: istMoment(v.date, v.time) }));
 
 export const sessionCancelSchema = z.object({ reason: requiredText(500) });
-export const sessionOutcomeSchema = z.object({ status: z.enum(["held", "missed", "planned"], { error: "required" }) });
+const outcome = z.enum(["held", "missed", "planned"], { error: "required" });
+/** from: what the page showed. The answer counts only while that is still so. */
+export const sessionOutcomeSchema = z.object({ status: outcome, from: outcome.optional() });
 export const actionDoneSchema = z.object({ done: z.boolean() });
 
 const actionLineSchema = z.object({

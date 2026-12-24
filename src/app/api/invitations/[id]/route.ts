@@ -4,6 +4,8 @@ import { invitationAnswerSchema } from "@/features/requests/schemas";
 import { queryOne } from "@/lib/db";
 
 export const POST = userRoute(invitationAnswerSchema, async ({ user, input, id, client, afterSave }) => {
+  // AIC may be choosing someone else at this moment. Whoever comes second sees what the first one did.
+  await client.query(`SELECT hold_request($1)`, [id]);
   const answered = await queryOne<{ requestId: string }>(
     client,
     `UPDATE mentor_assignments SET status = $2 WHERE id = $1 AND mentor_id = $3 AND status = 'invited'

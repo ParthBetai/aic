@@ -3,6 +3,7 @@ import { Client } from "pg";
 import { testDbUrls } from "../support/test-db";
 
 const urls = testDbUrls(`aic_test_w${process.env.VITEST_POOL_ID ?? "1"}`);
+const ADMIN = "10000000-0000-4000-8000-000000000001";
 const PM1 = "10000000-0000-4000-8000-000000000002";
 const PM2 = "10000000-0000-4000-8000-000000000003";
 const SUNITA = "10000000-0000-4000-8000-000000000011";
@@ -64,6 +65,28 @@ describe("mentoring rules held by the database", () => {
     });
     await scenario(expireOn(32), SUNITA, async (query) => {
       expect(await query(`SELECT id FROM session_notes WHERE session_id = $1`, [HELD])).toEqual([]);
+    });
+  });
+
+  it("counts six to eight months with the last day in", async () => {
+    await scenario([], ADMIN, async (query) => {
+      const last = (day: string) =>
+        query(`UPDATE mentor_assignments SET starts_on = '2027-01-01', ends_on = $2, override_reason = NULL WHERE id = $1 RETURNING id`, [
+          SUNITA_KAVERI,
+          day,
+        ]);
+      expect(await last("2027-06-30")).toHaveLength(1);
+      expect(await last("2027-08-31")).toHaveLength(1);
+      await expect(last("2027-06-29")).rejects.toThrow(/anchor_duration_requires_override/);
+      await expect(last("2027-09-02")).rejects.toThrow(/anchor_duration_requires_override/);
+    });
+  });
+
+  it("lets nobody write or change another person's choices, an admin included", async () => {
+    await scenario([], ADMIN, async (query) => {
+      const agree = `INSERT INTO consents (person_id, purpose, notice_version, choice) VALUES ($1, 'speech_to_text', '1.0-draft', 'granted') RETURNING id`;
+      expect(await query(agree, [ADMIN])).toHaveLength(1);
+      await expect(query(agree, [FARHAN])).rejects.toMatchObject({ code: "42501" });
     });
   });
 

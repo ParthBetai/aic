@@ -296,7 +296,7 @@ export default async function StartupPage({
                     failedText={dict.errors.notSaved}
                     variant="secondary"
                   >
-                    <TextField id="year" name="year" label={text.year} placeholder="2026-27" required />
+                    <TextField id="year" name="year" label={text.year} placeholder="2026-27" required requiredText={dict.common.required} />
                     <TextField
                       id="revenue"
                       name="revenue"
@@ -304,6 +304,7 @@ export default async function StartupPage({
                       label={text.revenue}
                       hint={text.rupeesHint}
                       required
+                      requiredText={dict.common.required}
                     />
                     <TextField
                       id="funding"
@@ -312,6 +313,7 @@ export default async function StartupPage({
                       label={text.funding}
                       hint={text.rupeesHint}
                       required
+                      requiredText={dict.common.required}
                     />
                   </ApiForm>
                 </Disclosure>

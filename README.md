@@ -13,6 +13,8 @@ CREATE ROLE aic_owner LOGIN SUPERUSER PASSWORD 'local_dev_owner_change_me';
 CREATE DATABASE aic_workspace OWNER aic_owner;
 ```
 
+On a hosted service without superusers, give `aic_owner` the `BYPASSRLS` attribute instead. The access rules look people up through functions that run as this account, so without it nobody sees anything. `npm run db:check-rls` says so if it is missing.
+
 Run:
 
 ```sh

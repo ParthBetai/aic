@@ -31,9 +31,9 @@ function fromLate(session: LateSession, dict: Dictionary): TodayItem {
   const missed: TodayAction = {
     label: text.didNotMeet,
     url: outcome,
-    body: { status: "missed" },
+    body: { status: "missed", from: "planned" },
     done: text.markedMissed,
-    undo: { url: outcome, body: { status: "planned" } },
+    undo: { url: outcome, body: { status: "planned", from: "missed" } },
   };
   return {
     id: `late-${session.id}`,

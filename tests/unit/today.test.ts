@@ -7,19 +7,19 @@ import { en } from "@/i18n/en";
 
 const now = new Date();
 const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
-const well: StartupHealth = { hasMentor: true, waiting: 0, lastHeldAt: daysAgo(3), createdAt: daysAgo(90), thisMonth: 2 };
+const well: StartupHealth = { hasMentor: true, hasAnchor: true, waiting: 0, lastHeldAt: daysAgo(3), createdAt: daysAgo(90), thisMonth: 2 };
 
 describe("how a startup is going", () => {
   it.each<[Partial<StartupHealth>, string, boolean]>([
     [{}, "On track", false],
-    [{ thisMonth: 1 }, "One this month, two is the target", false],
-    [{ thisMonth: 0 }, "Nothing this month", true],
+    [{ thisMonth: 1 }, "One with the anchor mentor this month, two is the target", false],
+    [{ thisMonth: 0 }, "No session with the anchor mentor this month", true],
     [{ lastHeldAt: daysAgo(29) }, "On track", false],
     [{ lastHeldAt: daysAgo(30) }, "No session for 30 days", true],
     [{ lastHeldAt: null }, "No session yet", true],
     [{ lastHeldAt: null, createdAt: daysAgo(5) }, "On track", false],
     [{ waiting: 1, lastHeldAt: daysAgo(40) }, "1 session needs a wrap-up", true],
-    [{ hasMentor: false, waiting: 2 }, "No mentor yet", true],
+    [{ hasAnchor: false, waiting: 2 }, "No anchor mentor yet", true],
   ])("%o reads as %s", (patch, text, attention) => {
     expect(howItIsGoing({ ...well, ...patch }, en, now)).toEqual({ text, attention });
   });

@@ -16,6 +16,6 @@ See your sessions, what you agreed to do, and ask for help.
 
 **Your co-founders** have the same access as you. AIC sends their invitation.
 
-**Your data.** Me, My data: see it, correct it, download it, or ask us to delete it. We answer within 30 days. You can turn phone reminders and speech to text on or off there, and it takes effect at once.
+**Your data.** Me, My data: see it, correct it, download it, or ask us to delete it. We answer within 30 days. You can turn phone reminders and speech to text on or off there, and it takes effect at once. While phone reminders are on, your portfolio manager sees your number.
 
 **Language.** Switch between English and Hindi at the top of any page.

@@ -22,9 +22,10 @@ export const availabilitySchema = z
   })
   .refine((v) => v.to > v.from, { error: "endBeforeStart", path: ["to"] });
 
+// In the order of the form, because the first thing missing is the one a person is sent to.
 export const assignmentSchema = z.object({
-  startupId: z.uuid({ error: "required" }),
   mentorId: z.uuid({ error: "required" }),
+  startupId: z.uuid({ error: "required" }),
   startsOn: isoDate,
   months: z.coerce.number({ error: "checkField" }).int({ error: "checkField" }).min(1, { error: "checkField" }).max(36, { error: "checkField" }),
   overrideReason: optionalText(500),

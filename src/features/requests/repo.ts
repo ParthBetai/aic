@@ -7,10 +7,10 @@ import { istDay } from "@/lib/format";
 
 /**
  * choose: AIC picks a mentor. approve: an admin decides. asked: the mentor has two days to answer.
- * refused and unanswered: back with AIC to pick someone else.
+ * refused and unanswered: back with AIC to pick someone else. finished: the mentor said yes, and that time is over.
  */
 export type RequestState =
-  | "choose" | "approve" | "asked" | "unanswered" | "refused" | "accepted" | "declined" | "withdrawn";
+  | "choose" | "approve" | "asked" | "unanswered" | "refused" | "accepted" | "finished" | "declined" | "withdrawn";
 
 export interface RequestRow {
   id: string;
@@ -29,18 +29,25 @@ export interface RequestRow {
   since: Date;
 }
 
+/** Someone still has to choose, decide or answer. */
+export const isOpen = (request: RequestRow): boolean =>
+  !["accepted", "finished", "declined", "withdrawn"].includes(request.state);
+
+// Saying yes sets the first day of the assignment, so that is the day it was accepted.
 const REQUESTS = `
   SELECT r.id, r.need, s.id AS "startupId", s.name AS "startupName", s.stage, s.vertical,
          EXISTS (SELECT 1 FROM profiles m WHERE m.id = s.portfolio_manager_id AND m.status = 'active') AS "hasManager",
          r.proposed_mentor_id AS "mentorId", p.full_name AS "mentorName", r.decline_reason AS "declineReason",
          r.created_at AS "createdAt", x.state,
          CASE x.state WHEN 'choose' THEN r.created_at WHEN 'unanswered' THEN a.invited_at WHEN 'asked' THEN a.invited_at
-              WHEN 'refused' THEN a.updated_at ELSE r.updated_at END AS since
+              WHEN 'refused' THEN a.updated_at WHEN 'accepted' THEN a.starts_on::timestamp AT TIME ZONE 'Asia/Kolkata'
+              WHEN 'finished' THEN LEAST(a.ended_at, a.ends_on::timestamp AT TIME ZONE 'Asia/Kolkata')
+              ELSE r.updated_at END AS since
   FROM specialist_requests r
   JOIN startups s ON s.id = r.startup_id
   LEFT JOIN profiles p ON p.id = r.proposed_mentor_id
   LEFT JOIN LATERAL (
-    SELECT ma.status, ma.invited_at, ma.updated_at FROM mentor_assignments ma
+    SELECT ma.status, ma.invited_at, ma.updated_at, ma.starts_on, ma.ends_on, ma.ended_at FROM mentor_assignments ma
     WHERE ma.specialist_request_id = r.id AND ma.mentor_id = r.proposed_mentor_id
     ORDER BY ma.created_at DESC LIMIT 1
   ) a ON r.status = 'approved'
@@ -51,7 +58,8 @@ const REQUESTS = `
       WHEN a.status = 'invited' AND a.invited_at + INTERVAL '2 days' <= now() THEN 'unanswered'
       WHEN a.status = 'invited' THEN 'asked'
       WHEN a.status = 'declined by mentor' THEN 'refused'
-      WHEN a.status IN ('active', 'ended') THEN 'accepted'
+      WHEN assignment_is_live(a.status, a.ends_on) THEN 'accepted'
+      WHEN a.status IN ('active', 'ended') THEN 'finished'
       ELSE 'choose'
     END AS state
   ) x`;

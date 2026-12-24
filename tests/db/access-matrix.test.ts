@@ -498,10 +498,10 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
     }),
     deleteSql: () => ({ sql: `DELETE FROM report_notes WHERE id = $1`, params: [FIX.reportNote] }),
   },
-  // 22. notices (public read; admin edit)
+  // 22. notices (public read; an admin adds versions; section 10: keep every version)
   {
     table: "notices",
-    expect: { signed_out: READ_ONLY, founder: READ_ONLY, mentor: READ_ONLY, portfolio_manager: READ_ONLY, admin: FULL_ACCESS },
+    expect: { signed_out: READ_ONLY, founder: READ_ONLY, mentor: READ_ONLY, portfolio_manager: READ_ONLY, admin: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false } },
     selectSql: () => `SELECT id FROM notices WHERE id = '${IDS.noticeEn}'`,
     insertSql: () => ({
       sql: `INSERT INTO notices (version, language, body, published_at) VALUES ('9.9-matrix', 'en', 'Draft', now())`,
@@ -510,7 +510,7 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
     updateSql: () => ({ sql: `UPDATE notices SET body = 'Updated draft' WHERE id = $1`, params: [FIX.notice] }),
     deleteSql: () => ({ sql: `DELETE FROM notices WHERE id = $1`, params: [FIX.notice] }),
   },
-  // 23. consents (Section 4: own view/insert; admin all)
+  // 23. consents (Section 4: everyone, an admin too, changes only their own; an admin reads them to answer a data request)
   {
     table: "consents",
     expect: {
@@ -518,7 +518,7 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
       founder: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
       mentor: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
       portfolio_manager: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
-      admin: FULL_ACCESS,
+      admin: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
     },
     selectSql: (actor) =>
       actor === "admin"
