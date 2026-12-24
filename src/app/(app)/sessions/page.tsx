@@ -48,7 +48,8 @@ export default async function SessionsPage() {
               <li key={request.id} className={styles.userText}>
                 <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
                 <p className="muted-text">
-                  {request.startupName}.{" "}
+                  {request.startupName}
+                  {dict.brand.stop}{" "}
                   {fill(dict.requests.forStaff[request.state], {
                     name: request.mentorName ?? dict.page.formerMentor,
                     date: formatIstDate(request.since, dict.brand.dateLocale),
@@ -64,21 +65,21 @@ export default async function SessionsPage() {
         <EmptyState title={text.emptyTitle} body={isStaff ? text.emptyBodyStaff : text.emptyBody} />
       ) : null}
       {needsUpdate.length > 0 ? (
-        <section className="stack-12" aria-labelledby="needs-heading">
-          <h2 id="needs-heading">{text.needsUpdate}</h2>
+        <section className="stack-12">
+          <h2>{text.needsUpdate}</h2>
           <p className="muted-text">{text.needsUpdateIntro}</p>
           <SessionTable id="needs" caption={text.needsUpdate} captionHidden rows={needsUpdate} dict={dict} />
         </section>
       ) : null}
       {upcoming.length > 0 ? (
-        <section className="stack-12" aria-labelledby="upcoming-heading">
-          <h2 id="upcoming-heading">{text.upcoming}</h2>
+        <section className="stack-12">
+          <h2>{text.upcoming}</h2>
           <SessionTable id="upcoming" caption={text.upcoming} captionHidden rows={upcoming} dict={dict} />
         </section>
       ) : null}
       {past.length > 0 ? (
-        <section className="stack-12" aria-labelledby="past-heading">
-          <h2 id="past-heading">{text.past}</h2>
+        <section className="stack-12">
+          <h2>{text.past}</h2>
           {past.length === PAST_LIMIT ? <p className="muted-text">{text.pastLimit}</p> : null}
           <SessionTable id="past" caption={text.past} captionHidden rows={past} dict={dict} />
         </section>

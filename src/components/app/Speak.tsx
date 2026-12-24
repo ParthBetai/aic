@@ -169,7 +169,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </>
       ) : state === "asking" ? (
         <section className="stack-12" aria-label={text.askTitle}>
-          <h3>{text.askTitle}</h3>
+          <h2 className={styles.sideHeading}>{text.askTitle}</h2>
           <p>{fill(text.askBody, { service: APP_CONFIG.speechServicePlaceholder })}</p>
           <div className="row-wrap">
             <Button variant="secondary" size={size} onClick={() => void answer(true)}>

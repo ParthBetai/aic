@@ -13,7 +13,7 @@ describe("the Hindi texts", () => {
   const hindi = [...flatten(hi, "text"), ...flatten(boundaryText.hi, "boundary")];
 
   it("are written in Hindi, apart from names and codes", () => {
-    const allowed = ["text.brand.dateLocale", "text.brand.languages.en", "text.brand.languages.bn"];
+    const allowed = ["text.brand.dateLocale"];
     const wrong = hindi.filter(([path, text]) => !allowed.includes(path) && /\p{L}/u.test(text.replace(/\{\w+\}/g, "")) && !/\p{Script=Devanagari}/u.test(text));
     expect(wrong).toEqual([]);
   });

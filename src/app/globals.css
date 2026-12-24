@@ -250,10 +250,6 @@ pre {
   font-size: var(--text-14);
 }
 
-.small-text {
-  font-size: var(--text-14);
-}
-
 .numeric {
   font-variant-numeric: tabular-nums;
   text-align: right;

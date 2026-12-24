@@ -100,7 +100,7 @@
   font-size: var(--text-14);
   font-weight: 400;
   color: var(--muted);
-  margin-inline-start: var(--space-8);
+  margin-inline-start: var(--space-4);
 }
 
 .hint {

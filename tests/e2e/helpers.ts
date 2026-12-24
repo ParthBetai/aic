@@ -25,6 +25,8 @@ export function latestEmailText(recipient: string, mentioning = ""): string {
 }
 
 export async function checkPage(page: Page, label: string, shotPath?: string): Promise<void> {
+  // Not the loading screen that comes first.
+  await expect(page.locator("main h1").first()).toBeVisible();
   const width = await page.evaluate(() => ({
     content: document.documentElement.scrollWidth,
     window: window.innerWidth,
@@ -33,7 +35,7 @@ export async function checkPage(page: Page, label: string, shotPath?: string): P
   // A colour measured halfway through a hover is not a colour anyone reads.
   await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
   expect(
     violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.html} ${n.failureSummary ?? ""}`).join(", ")}`),
@@ -73,6 +75,8 @@ export async function pressOn(page: Page, target: Locator, key: "Enter" | "Space
 
 export async function requestCodeAndSignIn(page: Page, email: string): Promise<void> {
   await typeInto(page, page.locator("#signin-email"), email);
+  // Enter does nothing until the page can act on it, so that nothing typed is lost.
+  await expect(page.locator("main form button[type=submit]")).toBeEnabled();
   await page.keyboard.press("Enter");
   await expect(page.locator("#signin-code")).toBeVisible();
   const code = latestEmailText(email).match(/\b(\d{6})\b/)?.[1] ?? "";
@@ -128,6 +132,7 @@ export async function englishWords(page: Page): Promise<string[]> {
   const [typed] = await ownerQuery<{ words: string }>(
     `SELECT concat_ws(' ',
        (SELECT string_agg(full_name, ' ') FROM profiles), (SELECT string_agg(email, ' ') FROM contact_emails),
+       (SELECT string_agg(email_normalized, ' ') FROM invitations),
        (SELECT string_agg(concat_ws(' ', name, synopsis), ' ') FROM startups), (SELECT string_agg(name, ' ') FROM cohorts),
        (SELECT string_agg(concat_ws(' ', title, plan, place_or_link, cancel_reason), ' ') FROM sessions),
        (SELECT string_agg(reason, ' ') FROM session_changes), (SELECT string_agg(body, ' ') FROM session_notes),

@@ -84,7 +84,7 @@ async function MentorHome({ page }: { page: PageContext }) {
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{invitation.need}</h3>
                     <p className="muted-text">
-                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}.{" "}
+                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}{dict.brand.stop}{" "}
                       {fill(dict.requests.askedOn, { date: formatIstDate(invitation.invitedAt, dict.brand.dateLocale) })}
                     </p>
                   </div>

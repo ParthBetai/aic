@@ -58,7 +58,8 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
         <blockquote className={`${styles.quote} ${styles.userText}`}>{request.need}</blockquote>
         <p className={styles.userText}>
           <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>, {dict.values.stage[request.stage]},{" "}
-          {dict.values.vertical[request.vertical]}.{" "}
+          {dict.values.vertical[request.vertical]}
+          {dict.brand.stop}{" "}
           {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
         </p>
         <Message tone={request.state === "unanswered" || request.state === "refused" ? "warning" : "info"}>
