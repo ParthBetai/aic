@@ -213,7 +213,8 @@ describe("end-to-end auth flow for all four roles", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const refusal = Object.assign(new Error("550 <farhan@aic.test.invalid> rejected"), { code: "EENVELOPE", rejected: ["farhan@aic.test.invalid"] });
     const route = openRoute(z.object({}), () => Promise.reject(refusal));
-    const response = await route(new NextRequest("http://127.0.0.1:3000/api/auth/request-otp", { method: "POST", body: "{}" }));
+    const origin = "http://127.0.0.1:3000";
+    const response = await route(new NextRequest(`${origin}/api/auth/request-otp`, { method: "POST", headers: { origin }, body: "{}" }));
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: en.auth.noAnswer });
     expect(log.mock.calls).toEqual([["Request failed", { code: "EENVELOPE" }]]);
