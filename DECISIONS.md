@@ -104,6 +104,19 @@
 - The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
 - `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
 
+## What the pages were missing (24 December 2026)
+
+A check of every line of the brief's access table against the pages found rights the database gave and no page offered.
+
+- An admin fills in a mentor's profile and free times with the mentor's own forms. The request then names the mentor, and row level security refuses anyone else who does the same.
+- An admin changes the dates of a running assignment. The rules of length and of three startups apply again, and sessions left after the new last day are pointed out first.
+- Mentors and staff correct a next action's words, owner and date. There is no delete: an action nobody needs is marked done.
+- Phone numbers show on the startup's page, to staff only. Before this, agreeing to reminders by phone changed nothing.
+- Founders are invited from their startup, so nobody joins with nothing to see. Someone who already has an account is added from their own page instead.
+- Only the newest invitation to an address works, and an admin can withdraw it. Nobody can be invited before a privacy notice is published. The very first admin is the exception, because only an admin can publish one.
+- The language switch also changes the language of a signed-in person's emails.
+- Signing out asks once when notes on the device were never sent.
+
 ## ElevenLabs look (24 December 2026)
 
 - The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.

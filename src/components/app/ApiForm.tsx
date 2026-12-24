@@ -13,6 +13,8 @@ export interface ApiFormProps {
   submitLabel: string;
   /** Replaces the button text once the server has asked for a second look. */
   confirmLabel?: string;
+  /** Names the thing being changed, so ten equal buttons sound different to a screen reader. */
+  about?: string;
   /** Shown when the request never got an answer. */
   failedText: string;
   successText?: string;
@@ -37,6 +39,7 @@ export function ApiForm({
   action,
   submitLabel,
   confirmLabel,
+  about,
   failedText,
   successText,
   variant = "primary",
@@ -96,6 +99,8 @@ export function ApiForm({
     router.refresh();
   };
 
+  const label = warnings.length > 0 && confirmLabel ? confirmLabel : submitLabel;
+
   // It is saved. Only the notice is left to read, so the form cannot be sent a second time.
   if (message && onward) {
     return (
@@ -123,8 +128,8 @@ export function ApiForm({
         </Message>
       ) : null}
       <div>
-        <Button type="submit" variant={variant} disabled={busy || !ready}>
-          {warnings.length > 0 && confirmLabel ? confirmLabel : submitLabel}
+        <Button type="submit" variant={variant} disabled={busy || !ready} aria-label={about ? `${label}: ${about}` : undefined}>
+          {label}
         </Button>
       </div>
     </form>

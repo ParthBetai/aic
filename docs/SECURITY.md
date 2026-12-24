@@ -18,7 +18,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 | V13 Settings | Met | The app refuses to start at a public address without HTTPS, with the example secrets, or without a mail server. Test pages are blocked in production. The app does not need the owner account of the database |
 | V14 Personal data | Partly met | No personal data in addresses, logs or email subjects, and a test searches for it. Answers are not stored by browsers or proxies. Notes not yet sent stay on the mentor's own device, unencrypted, until they are sent or the mentor signs out |
 | V15 Code and packages | Met | `npm audit` finds nothing. Secrets and packages are checked on every change. The history of the repository holds no secrets |
-| V16 Records and errors | Partly met | Sign-ins, exports and changes are recorded without their content, and nobody can edit the record. Error pages give nothing away. **The record is not copied to a separate system**, and nobody is alerted |
+| V16 Records and errors | Partly met | Sign-ins, exports and changes are recorded without their content, and nobody can edit the record. Error pages give nothing away. When a mail server or the database refuses something, only the code of the fault is logged, because its message can hold an address. **The record is not copied to a separate system**, and nobody is alerted |
 | V17 Video and audio calls | Not used | |
 
 ## Before launch
@@ -28,7 +28,8 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 3. Create new values for `AUTH_SECRET` and `MFA_ENCRYPTION_KEY`, and new passwords for the three database roles.
 4. Turn on daily backups and run the restore proof below against the real service.
 5. Send the server log somewhere the app cannot change, and alert on repeated failures to sign in.
-6. Arrange an independent penetration test.
+6. Have at least two admins. Only another admin can reset a lost second step.
+7. Arrange an independent penetration test.
 
 ## Backup and restore
 

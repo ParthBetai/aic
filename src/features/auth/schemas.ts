@@ -22,11 +22,14 @@ export const mfaVerifySchema = z.object({
     .max(20),
 });
 
-export const inviteCreateSchema = z.object({
-  email: z.email({ error: "badEmail" }).max(254),
-  role: userRoleSchema,
-  startupId: z.uuid().optional(),
-});
+export const inviteCreateSchema = z
+  .object({
+    email: z.email({ error: "badEmail" }).max(254),
+    role: userRoleSchema,
+    startupId: z.uuid().optional(),
+  })
+  // A founder with no startup would join and find nothing there.
+  .refine((v) => v.role !== "founder" || v.startupId, { error: "founderNeedsStartup", path: ["role"] });
 
 export const inviteAcceptSchema = z.object({
   token: z.string().trim().min(20).max(200),

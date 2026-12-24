@@ -32,6 +32,7 @@ const actionLineSchema = z.object({
   dueOn: isoDate,
 });
 export type ActionLine = z.infer<typeof actionLineSchema>;
+export const actionDetailsSchema = actionLineSchema.omit({ id: true });
 
 export const notePayloadSchema = z.object({
   body: z.string().max(20_000, { error: "tooLong" }),

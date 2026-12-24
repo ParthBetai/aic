@@ -22,11 +22,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
   const [busy, setBusy] = useState(false);
   const ready = useReady();
 
-  const handleRequestOtp = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    // Uncontrolled inputs keep whatever was typed before this script loaded.
-    const email = String(new FormData(event.currentTarget).get("email"));
-    setEmail(email);
+  const requestCode = async (email: string) => {
     setBusy(true);
     setErrorMessage(null);
     setInfoMessage(null);
@@ -49,6 +45,14 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleRequestOtp = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // Uncontrolled inputs keep whatever was typed before this script loaded.
+    const typed = String(new FormData(event.currentTarget).get("email"));
+    setEmail(typed);
+    void requestCode(typed);
   };
 
   const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
@@ -127,15 +131,19 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             <Button type="submit" disabled={busy || !ready}>
               {labels.verifyCodeButton}
             </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void requestCode(email)}>
+              {labels.resendCodeButton}
+            </Button>
             <Button
-              variant="secondary"
+              variant="ghost"
               disabled={busy}
               onClick={() => {
                 setStep("email");
                 setErrorMessage(null);
+                setInfoMessage(null);
               }}
             >
-              {labels.resendCodeButton}
+              {labels.otherEmailButton}
             </Button>
           </div>
         </form>

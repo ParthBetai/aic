@@ -23,22 +23,26 @@ export interface WrapUpProps {
   userName: string;
   sessionId: string;
   saved: SavedNote;
+  alreadyShared: boolean;
   people: ReadonlyArray<Participant>;
   speech: SpeakProps["speech"];
   dict: Pick<Dictionary, "wrapUp" | "room" | "errors" | "page" | "speech" | "brand">;
 }
 
-export function WrapUp({ userId, userName, sessionId, saved, people, speech, dict }: WrapUpProps) {
+export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, people, speech, dict }: WrapUpProps) {
   const text = dict.wrapUp;
   const ready = useReady();
   const note = useNoteDraft({ userId, sessionId, saved, failedText: dict.errors.notSaved });
   const [step, setStep] = useState<Step>("met");
+  // As it was when the page opened: someone else sharing meanwhile must not hide what is being written here.
+  const [sharedBefore] = useState(alreadyShared);
   const [when, setWhen] = useState({ date: "", time: "" });
   const [speaking, setSpeaking] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const line = note.lines[0];
 
-  const done = note.finished ?? note.finishing;
+  const unsent = note.waiting || note.lines.length > 0;
+  const done = note.finished ?? note.finishing ?? (sharedBefore && !unsent ? "held" : null);
   // Each step replaces the last, so the new question takes the focus and is read out.
   useEffect(() => {
     if (step !== "met" || done) heading.current?.focus();
@@ -94,7 +98,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
   );
   const error = note.error ? <Message tone="error">{note.error}</Message> : null;
 
-  if (note.conflict) return <NoteConflict note={note} text={dict.room} />;
+  if (note.conflict) return <NoteConflict note={note} text={dict.room} alone />;
 
   if (step === "met") {
     return (

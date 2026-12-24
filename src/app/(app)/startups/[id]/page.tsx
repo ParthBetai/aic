@@ -10,6 +10,7 @@ import { Tag } from "@/components/ui/Tag";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
+import { listPhones } from "@/features/people/repo";
 import { listSessions } from "@/features/sessions/repo";
 import {
   getStartup,
@@ -60,17 +61,22 @@ export default async function StartupPage({
   const data = await withUserDb(user.id, async (client) => {
     const startup = await getStartup(client, id);
     if (!startup) return null;
+    const founders = await listFounders(client, id);
+    const mentors = (await listAssignments(client, { startupId: id })).filter((assignment) => assignment.live);
     return {
       startup,
+      founders,
+      mentors,
+      phones: STAFF.includes(user.role)
+        ? await listPhones(client, [...founders.map((founder) => founder.id), ...mentors.map((mentor) => mentor.mentorId)])
+        : null,
       timeline: await listTimeline(client, id, showing),
       upcoming: await listSessions(client, "f.startup_id = $1 AND f.outcome = 'to_come'", [id], "ASC", NEXT_LIMIT),
-      founders: await listFounders(client, id),
-      mentors: (await listAssignments(client, { startupId: id })).filter((assignment) => assignment.live),
       figures: await listFigures(client, id),
     };
   });
   if (!data) notFound();
-  const { startup, timeline, upcoming, founders, mentors, figures } = data;
+  const { startup, timeline, upcoming, founders, mentors, phones, figures } = data;
 
   const text = dict.startups;
   const isStaff = STAFF.includes(user.role);
@@ -78,6 +84,14 @@ export default async function StartupPage({
   const seesFigures =
     user.role !== "mentor" || mentors.some((mentor) => mentor.mentorId === user.id && mentor.kind === "anchor");
   const path = `/startups/${id}`;
+  const phoneOf = (personId: string) => {
+    const phone = phones?.get(personId);
+    return phone ? (
+      <p>
+        <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>{phone}</a>
+      </p>
+    ) : null;
+  };
   const filterLabel: Record<Show, string> = { all: text.showAll, sessions: text.showSessions, stages: text.showStages };
 
   return (
@@ -174,6 +188,7 @@ export default async function StartupPage({
                   <div>
                     <p>{founder.name}</p>
                     <p className="muted-text">{text.founder}</p>
+                    {phoneOf(founder.id)}
                   </div>
                 </li>
               ))}
@@ -191,6 +206,7 @@ export default async function StartupPage({
                     <p className="muted-text">
                       {[dict.values.kind[mentor.kind], mentor.expertise.join(", ")].filter(Boolean).join(": ")}
                     </p>
+                    {phoneOf(mentor.mentorId)}
                   </div>
                 </li>
               ))}

@@ -500,12 +500,13 @@ export async function revokeCurrentSession(rawToken: string): Promise<void> {
   });
 }
 
+/** Null when the email could not be sent. */
 export async function createInvitation(params: {
   adminUserId: string;
   email: string;
   role: UserRole;
   startupId?: string | undefined;
-}): Promise<{ id: string; joinUrl: string }> {
+}): Promise<{ id: string; joinUrl: string } | null> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(params.email);
   const rawToken = generateOpaqueToken(32);
@@ -535,14 +536,21 @@ export async function createInvitation(params: {
   const both = APP_CONFIG.supportedLocales.map((locale) => getDictionary(locale).emails);
   const values = { app: APP_CONFIG.productName, n: APP_CONFIG.invitationExpiryDays };
   const joinUrl = `${env.APP_ORIGIN}/join?token=${encodeURIComponent(rawToken)}`;
-  await sendEmail({
+  const sent = await sendEmail({
     to: emailNormalized,
     // Nobody knows yet which language this person reads.
     subject: both.map((text) => fill(text.joinSubject, values)).join(" / "),
     text: [...both.map((text) => fill(text.joinBody, values)), joinUrl].join("\n\n"),
-  });
-
-  return { id: created.id, joinUrl };
+  }).then(() => true, () => false);
+  // Only the newest link they have may work: an earlier one could carry the wrong role. One that never left goes instead.
+  await withAuthDb((client) =>
+    client.query(
+      `UPDATE invitations SET revoked_at = now()
+       WHERE email_normalized = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND id ${sent ? "<>" : "="} $2`,
+      [emailNormalized, created.id]
+    )
+  );
+  return sent ? { id: created.id, joinUrl } : null;
 }
 
 export async function lookupInvitationByToken(
@@ -732,8 +740,8 @@ export async function acceptInvitation(params: {
     await writeAuditEvent(client, {
       actorId: profile.id,
       action: "invitation_accepted",
-      recordType: "profiles",
-      recordId: profile.id,
+      recordType: "invitations",
+      recordId: inv.id,
     });
 
     const mfaRequired = roleRequiresMfa(inv.role);

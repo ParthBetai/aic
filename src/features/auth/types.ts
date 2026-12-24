@@ -29,5 +29,3 @@ export const ROLE_RULE_KEYS = [
   "dataRequestQueue",
   "auditLog",
 ] as const;
-
-export type RoleRuleKey = (typeof ROLE_RULE_KEYS)[number];

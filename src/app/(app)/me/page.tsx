@@ -37,10 +37,11 @@ export default async function MePage() {
         ) : null}
       </div>
 
-      <section id="sessions" className="stack-12" aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading">{dict.auth.sessionsHeading}</h2>
+      <section className="stack-12">
+        <h2>{dict.auth.sessionsHeading}</h2>
         <p className="muted-text">{dict.auth.sessionsIntro}</p>
         <SessionControls
+          userId={user.id}
           sessions={sessions}
           currentSessionId={user.sessionId}
           labels={dict.auth}

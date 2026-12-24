@@ -20,31 +20,36 @@ export function AvailabilityList({
   slots,
   dict,
   editable,
+  empty = dict.mentors.timesEmptyStaff,
 }: {
   slots: ReadonlyArray<SlotRow>;
   dict: Dictionary;
   editable: boolean;
+  /** What to say when there are none. */
+  empty?: string;
 }) {
   if (slots.length === 0) {
-    return <p>{editable ? dict.mentors.timesEmpty : dict.mentors.timesEmptyStaff}</p>;
+    return <p>{empty}</p>;
   }
   return (
     <ul className={styles.plainList} aria-label={dict.mentors.timesCaption}>
-      {slots.map((slot) => (
-        <li key={slot.id} className={styles.actionRow}>
-          <span>
-            {slotDay(slot, dict)}, {clock(slot.start, dict)} - {clock(slot.end, dict)}
-          </span>
-          {editable ? (
-            <ApiForm
-              action={`/api/availability/${slot.id}/remove`}
-              submitLabel={dict.mentors.remove}
-              failedText={dict.errors.notSaved}
-              variant="secondary"
-            />
-          ) : null}
-        </li>
-      ))}
+      {slots.map((slot) => {
+        const when = `${slotDay(slot, dict)}, ${clock(slot.start, dict)} - ${clock(slot.end, dict)}`;
+        return (
+          <li key={slot.id} className={styles.actionRow}>
+            <span>{when}</span>
+            {editable ? (
+              <ApiForm
+                action={`/api/availability/${slot.id}/remove`}
+                submitLabel={dict.mentors.remove}
+                about={when}
+                failedText={dict.errors.notSaved}
+                variant="secondary"
+              />
+            ) : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }

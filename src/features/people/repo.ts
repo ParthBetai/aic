@@ -34,6 +34,50 @@ export function getPerson(client: PoolClient, id: string): Promise<PersonRow | n
   return queryOne<PersonRow>(client, `${PEOPLE} WHERE p.id = $1`, [id]);
 }
 
+/** Only the numbers this reader may see. For a portfolio manager: people of their startups who agreed to reminders by phone. */
+export async function listPhones(client: PoolClient, people: ReadonlyArray<string>): Promise<Map<string, string>> {
+  const { rows } = await client.query<{ id: string; phone: string }>(
+    `SELECT person_id AS id, phone FROM contact_phones WHERE person_id = ANY($1::uuid[])`,
+    [people]
+  );
+  return new Map(rows.map((row) => [row.id, row.phone]));
+}
+
+export interface StartupChoice {
+  id: string;
+  name: string;
+  isFounder: boolean;
+}
+
+/** Every startup, and whether this person is one of its founders. */
+export async function listStartupChoices(client: PoolClient, personId: string): Promise<StartupChoice[]> {
+  const { rows } = await client.query<StartupChoice>(
+    `SELECT s.id, s.name,
+            EXISTS (SELECT 1 FROM startup_members m WHERE m.startup_id = s.id AND m.founder_id = $1) AS "isFounder"
+     FROM startups s ORDER BY lower(s.name), s.id`,
+    [personId]
+  );
+  return rows;
+}
+
+export interface OpenInvitation {
+  id: string;
+  email: string;
+  role: UserRole;
+  startupName: string | null;
+  expiresAt: Date;
+}
+
+export async function listOpenInvitations(client: PoolClient): Promise<OpenInvitation[]> {
+  const { rows } = await client.query<OpenInvitation>(
+    `SELECT i.id, i.email_normalized AS email, i.role, s.name AS "startupName", i.expires_at AS "expiresAt"
+     FROM invitations i LEFT JOIN startups s ON s.id = i.startup_id
+     WHERE i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()
+     ORDER BY i.created_at DESC, i.id`
+  );
+  return rows;
+}
+
 export interface CurrentWork {
   mentoring: number;
   startups: number;

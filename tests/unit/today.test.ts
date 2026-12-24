@@ -49,6 +49,13 @@ describe("today", () => {
     for (const item of decisions) expect(item.actions.length + (item.links?.length ?? 0)).toBeLessThanOrEqual(2);
   });
 
+  it("lets staff write up a late session when its mentor has gone, not only call it missed", () => {
+    const data = { late: [late("gone", 4, { mentorId: null, mentorName: null })], suggested: [], startups: [], requests: [], dataRequests: [] };
+    const [item] = buildToday(data, false, en).decisions;
+    expect(item?.actions.map((action) => action.label)).toEqual(["They did not meet"]);
+    expect(item?.links?.map((link) => link.label)).toEqual(["Write the notes"]);
+  });
+
   it("rests an item for two days after a reminder, then asks again", () => {
     const data = { late: [late("a", 4, { nudgedAt: daysAgo(1) }), late("b", 6, { nudgedAt: daysAgo(2) })], suggested: [], startups: [], requests: [], dataRequests: [] };
     const { decisions, resting } = buildToday(data, false, en);

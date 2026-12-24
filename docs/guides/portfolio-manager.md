@@ -20,8 +20,10 @@ After a reminder the item rests for two days. It comes back if nobody answers.
 
 **Moving or cancelling.** Open the session. Write why. Everyone in it can read the reason, and earlier times stay on record.
 
+**Correcting notes.** Open the session. You can change the notes, and use Change under a next action to put right its owner or date.
+
 **Startups.** Open one to see its timeline, what happens next, its people and its figures. Specialist mentors never see the figures.
 
 **Reports.** Choose a month. Every number opens the list behind it. "Needs an update" means nobody has said whether the session happened. It is never counted as missed. Write a note for the month, then Print or save as PDF.
 
-**Phone numbers** appear only for people who agreed to reminders by phone.
+**Phone numbers** are on the startup's page, under People. You see one only while its owner agrees to reminders by phone.

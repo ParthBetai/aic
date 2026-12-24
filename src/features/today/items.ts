@@ -42,7 +42,8 @@ function fromLate(session: LateSession, dict: Dictionary): TodayItem {
     since: session.endsAt,
     serious: true,
     actions: session.answered ? nudge : [...nudge, missed],
-    links: session.answered ? [{ href: `/sessions/${session.id}`, label: text.writeNotes }] : [],
+    // With nobody left to remind, staff must also be able to say that it was held.
+    links: session.answered || !session.mentorId ? [{ href: `/sessions/${session.id}`, label: text.writeNotes }] : [],
   };
 }
 

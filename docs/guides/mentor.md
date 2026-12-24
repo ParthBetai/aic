@@ -11,7 +11,7 @@ After each session we ask you three short questions. It takes about a minute.
 3. Say how it went. Type a few sentences, or tap Speak and talk in English, Hindi or Bengali. Check the words before you go on.
 4. Say who does what next, and by when. Then tap Finish and share.
 
-The founders and AIC can then read the notes.
+The founders and AIC can then read the notes. If you wrote down the wrong person or date, open the session and use Change under the action.
 
 **No internet?** Keep writing. Your notes stay on this device and are sent when you are back online. Open the page before you lose the connection, and do not sign out until it says Saved.
 

@@ -6,11 +6,13 @@ import { Button } from "@/components/ui/Button";
 import { Message } from "@/components/ui/Message";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import type { ActiveSessionSummary } from "@/features/auth/repo";
+import { useUnsentSession } from "@/features/sessions/draft-store";
 import type { Dictionary } from "@/i18n/en";
 import { clearDevice } from "@/lib/device-store";
 import { formatIstDateTime } from "@/lib/format";
 
 export interface SessionControlsProps {
+  userId: string;
   sessions: ReadonlyArray<ActiveSessionSummary>;
   currentSessionId: string;
   labels: Dictionary["auth"];
@@ -23,6 +25,7 @@ export interface SessionControlsProps {
 const leave = () => window.location.assign("/sign-in?signedOut=1");
 
 export function SessionControls({
+  userId,
   sessions,
   currentSessionId,
   labels,
@@ -32,8 +35,18 @@ export function SessionControls({
   const router = useRouter();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const unsent = useUnsentSession(userId) !== null;
+  const [warned, setWarned] = useState(false);
+
+  /** Signing out clears this device, and notes that never reached the server would go with it. So it asks once. */
+  const mayLeave = () => {
+    if (!unsent || warned) return true;
+    setWarned(true);
+    return false;
+  };
 
   const signOut = async (endpoint: string) => {
+    if (!mayLeave()) return;
     setBusy(true);
     setStatusMessage(null);
     try {
@@ -49,6 +62,7 @@ export function SessionControls({
   };
 
   const handleRevokeOne = async (sessionId: string) => {
+    if (sessionId === currentSessionId && !mayLeave()) return;
     setBusy(true);
     setStatusMessage(null);
     const response = await fetch("/api/auth/sessions/revoke", {
@@ -67,26 +81,32 @@ export function SessionControls({
     setBusy(false);
   };
 
+  const deviceName = (row: ActiveSessionSummary) =>
+    `${row.userAgentSummary || labels.otherDevice}${row.id === currentSessionId ? ` (${labels.currentDevice})` : ""}`;
+  const lastSeen = (row: ActiveSessionSummary) => formatIstDateTime(row.lastSeenAt, dateLocale);
+
   const columns: ReadonlyArray<TableColumn<ActiveSessionSummary>> = [
     {
       key: "device",
       header: labels.deviceHeader,
       isRowHeader: true,
-      render: (row) =>
-        row.id === currentSessionId
-          ? `${row.userAgentSummary || labels.otherDevice} (${labels.currentDevice})`
-          : row.userAgentSummary || labels.otherDevice,
+      render: deviceName,
     },
     {
       key: "lastSeen",
       header: labels.lastActiveHeader,
-      render: (row) => formatIstDateTime(row.lastSeenAt, dateLocale),
+      render: lastSeen,
     },
     {
       key: "action",
       header: commonLabels.actions,
       render: (row) => (
-        <Button variant="secondary" disabled={busy} onClick={() => handleRevokeOne(row.id)}>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          aria-label={`${labels.endSessionButton}: ${deviceName(row)}, ${lastSeen(row)}`}
+          onClick={() => handleRevokeOne(row.id)}
+        >
           {labels.endSessionButton}
         </Button>
       ),
@@ -104,9 +124,10 @@ export function SessionControls({
         rows={sessions}
         getRowKey={(row) => row.id}
       />
+      {warned ? <Message tone="warning">{labels.signOutUnsent}</Message> : null}
       <div className="row-wrap">
         <Button variant="secondary" disabled={busy} onClick={() => signOut("/api/auth/sign-out")}>
-          {commonLabels.signOut}
+          {warned ? labels.signOutAnyway : commonLabels.signOut}
         </Button>
         <Button variant="danger" disabled={busy} onClick={() => signOut("/api/auth/sessions/revoke-all")}>
           {commonLabels.signOutEverywhere}

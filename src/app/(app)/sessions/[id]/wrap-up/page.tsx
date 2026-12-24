@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { WrapUp } from "@/components/app/WrapUp";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
-import { getSession, listParticipants } from "@/features/sessions/repo";
+import { getSession, listActions, listParticipants } from "@/features/sessions/repo";
 import { speechFor } from "@/features/speech/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime } from "@/lib/format";
@@ -15,17 +15,23 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
   const data = await withUserDb(user.id, async (client) => {
     const session = await getSession(client, id);
     return session
-      ? { session, people: await listParticipants(client, session.assignmentId), speech: await speechFor(client, user.id) }
+      ? {
+          session,
+          people: await listParticipants(client, session.assignmentId),
+          actions: await listActions(client, id),
+          speech: await speechFor(client, user.id),
+        }
       : null;
   });
   if (!data || data.session.outcome === "cancelled") notFound();
-  const { session, people, speech } = data;
+  const { session, people, actions, speech } = data;
 
   return (
     <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}/wrap-up`}>
       <div className={`stack-24 ${styles.stepMain}`}>
         <p className={styles.userText}>
-          {session.title}, {session.startupName}. {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
+          {session.title}, {session.startupName}
+          {dict.brand.stop} {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
         </p>
         {session.startsAt > new Date() ? (
           <p>{dict.errors.session_not_started}</p>
@@ -35,6 +41,7 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
             userName={user.fullName.split(" ")[0] ?? user.fullName}
             sessionId={id}
             saved={{ body: session.note.body, version: session.note.version }}
+            alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
             people={people}
             speech={speech}
             dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page, speech: dict.speech, brand: dict.brand }}

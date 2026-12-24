@@ -108,7 +108,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               {dict.room.lastTime}
             </h2>
             {unfinished.length > 0 ? (
-              <ActionList actions={unfinished} user={user} dict={dict} />
+              <ActionList actions={unfinished} people={people} user={user} dict={dict} />
             ) : (
               <p className="muted-text">{dict.room.lastTimeEmpty}</p>
             )}
@@ -144,7 +144,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             <section className="stack-8" aria-labelledby="actions-heading">
               <h2 id="actions-heading">{dict.room.actions}</h2>
               {actions.length > 0 ? (
-                <ActionList actions={actions} user={user} dict={dict} />
+                <ActionList actions={actions} people={people} user={user} dict={dict} />
               ) : (
                 <p>{dict.room.actionsNone}</p>
               )}

@@ -68,10 +68,40 @@ BEGIN
   -- Privacy notices (placeholder text explicitly marked for AIC legal adviser)
   INSERT INTO notices (id, version, language, body, published_at) VALUES
     ('90000000-0000-4000-8000-000000000001', '1.0-draft', 'en',
-     'Draft notice for testing only. Legal wording must be reviewed by AIC adviser before launch. Organisation: [AIC organisation name]. Contact: [AIC contact email]. We collect your name, email address, optional phone number (only for reminders you turn on), startup and mentoring records, and your consent choices. We use this to run AIC mentoring programmes. We never sell your data or add third-party trackers. Retention proposals are shown in My data and the admin retention table.',
+     'Draft for testing only. AIC''s legal adviser writes and approves the real notice.
+
+What we collect
+Your name and email address. Your phone number, only if you give it. Your mentoring records: sessions, notes and next actions. Your startup''s figures, if you are a founder. When you signed in, and what you agreed to.
+
+Why
+To run AIC''s mentoring programmes, and for nothing else.
+
+Who sees it
+AIC''s admins see everything. Portfolio managers, mentors and founders see the records of the startups they work with. Only admins and you see your email address. Your portfolio manager sees your phone number only if you turn on phone reminders. We never sell your data, and no outside service follows what you do here.
+
+How long we keep it
+My data shows the dates for your own records.
+
+Whom to contact
+[AIC organisation name], [AIC contact email], [AIC Grievance Officer name and email]',
      now() - INTERVAL '30 days'),
     ('90000000-0000-4000-8000-000000000002', '1.0-draft', 'hi',
-     'यह केवल परीक्षण के लिए मसौदा सूचना है। लॉन्च से पहले कानूनी भाषा की जांच AIC के सलाहकार से करवाई जानी है। संस्था: [AIC organisation name]। संपर्क: [AIC contact email]। हम केवल आपका नाम, ईमेल पता, वैकल्पिक फ़ोन नंबर (केवल आपकी अनुमति से), स्टार्टअप व मेंटरिंग रिकॉर्ड और सहमति विकल्प रखते हैं। हम आपका डेटा कभी नहीं बेचते और कोई बाहरी ट्रैकर नहीं लगाते।',
+     'यह केवल परीक्षण के लिए मसौदा है। असली सूचना AIC के कानूनी सलाहकार लिखेंगे और मंज़ूर करेंगे।
+
+हम क्या रखते हैं
+आपका नाम और ईमेल पता। आपका फ़ोन नंबर, केवल तब जब आप दें। आपके मेंटरिंग के रिकॉर्ड: सत्र, नोट्स और अगले काम। संस्थापक हों तो आपके स्टार्टअप के आँकड़े। आपने कब साइन इन किया और किन बातों पर सहमति दी।
+
+क्यों
+केवल AIC के मेंटरिंग कार्यक्रम चलाने के लिए।
+
+किसे दिखता है
+AIC के एडमिन को सब कुछ। पोर्टफोलियो मैनेजर, मेंटर और संस्थापक को उन स्टार्टअप के रिकॉर्ड जिनके साथ वे काम करते हैं। आपका ईमेल पता केवल एडमिन को और आपको। आपका फ़ोन नंबर पोर्टफोलियो मैनेजर को तभी, जब आप फ़ोन पर याद दिलाना चालू करें। हम आपका डेटा कभी नहीं बेचते, और कोई बाहरी सेवा यहाँ आपके काम पर नज़र नहीं रखती।
+
+कब तक रखते हैं
+आपके अपने रिकॉर्ड की तारीखें “मेरा डेटा” में दिखती हैं।
+
+किससे संपर्क करें
+[AIC organisation name], [AIC contact email], [AIC Grievance Officer name and email]',
      now() - INTERVAL '30 days')
   ON CONFLICT (version, language) DO NOTHING;
 
