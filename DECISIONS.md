@@ -97,6 +97,7 @@
 - Every page has its own title. It may name a startup or a session, but never a person, because titles stay in the browser's history.
 - A refused form links its message to the field that caused it, so a screen reader reads both.
 - A form can be sent only once its page is ready. Before that the browser would send it itself and empty it.
+- A sign-in ends after 12 hours without use, as the brief asks, and after seven days in any case. The server counts both. The cookie itself lasts seven days: a 12-hour one signed people out in the middle of a working day.
 - Signing out is a full page load, so nothing the person had open stays in that tab.
 - Speed is measured in the browser tests on an emulated phone, after the other tests have finished. The limits fail the test.
 - Fonts are loaded early and never swapped in late. If one misses the first paint, that visit uses the device's own font, because a page that moves is worse than a plainer one. GitHub's Linux machine found this: Windows has a font of nearly the same width, which hid it.

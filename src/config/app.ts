@@ -11,6 +11,8 @@ export const APP_CONFIG = {
   supportedLocales: ["en", "hi"] as const,
   speechLocales: ["en", "hi", "bn"] as const,
   sessionIdleHours: 12,
+  /** Nobody stays signed in longer than this, however much they use it. */
+  sessionMaxDays: 7,
   otpExpiryMinutes: 10,
   otpMaxAttempts: 5,
   invitationExpiryDays: 7,

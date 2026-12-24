@@ -155,6 +155,7 @@ describe("Part A hardening: aic_auth isolation, IP rate limits, TOTP replay, MFA
       nowMs: fixedNow + 30_000,
     });
     expect(second.ok).toBe(true);
+    if (!second.ok) return;
 
     // Sign in Admin, verify MFA, and reset PM1's second step.
     await requestSignInOtp("admin@aic.test.invalid", "198.51.100.20");
@@ -177,10 +178,12 @@ describe("Part A hardening: aic_auth isolation, IP rate limits, TOTP replay, MFA
       nowMs: fixedNow,
     });
     expect(adminMfa.ok).toBe(true);
+    if (!adminMfa.ok) return;
 
-    const verifiedAdmin = await getCurrentSessionUser(adminSession.rawToken);
+    const verifiedAdmin = await getCurrentSessionUser(adminMfa.rawToken);
     expect(verifiedAdmin?.mfaVerified).toBe(true);
 
+    expect(await getCurrentSessionUser(second.rawToken)).not.toBeNull();
     const reset = await resetUserMfa({ adminUser: verifiedAdmin!, targetPersonId: IDS.pm1 });
     expect(reset.ok).toBe(true);
     if (reset.ok) {
@@ -188,7 +191,7 @@ describe("Part A hardening: aic_auth isolation, IP rate limits, TOTP replay, MFA
     }
 
     // PM1's active session is now invalid immediately.
-    expect(await getCurrentSessionUser(pmSession.rawToken)).toBeNull();
+    expect(await getCurrentSessionUser(second.rawToken)).toBeNull();
   });
 
   it("rate-limits by hashed IP before sign-in without storing raw IP addresses", async () => {
