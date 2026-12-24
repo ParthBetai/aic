@@ -14,6 +14,8 @@ async function describe(url: string): Promise<Record<string, string>> {
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
+    // A time zone set on one database is not in its backup, and the same moment would read differently in the copy.
+    await client.query("SET timezone TO 'UTC'");
     const found: Record<string, string> = {};
     const { rows } = await client.query<{ name: string }>(
       "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"

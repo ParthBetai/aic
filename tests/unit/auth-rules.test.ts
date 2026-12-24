@@ -40,6 +40,7 @@ describe("auth business rules", () => {
     expect(isSameOriginRequest("http://127.0.0.1:3000", "http://127.0.0.1:3000")).toBe(true);
     expect(isSameOriginRequest("https://evil.example", "http://127.0.0.1:3000")).toBe(false);
     expect(isSameOriginRequest("not-a-url", "http://127.0.0.1:3000")).toBe(false);
+    expect(isSameOriginRequest(null, "http://127.0.0.1:3000")).toBe(false);
   });
 
   it("rejects signup without 18+ confirmation and allows empty optional consents", () => {

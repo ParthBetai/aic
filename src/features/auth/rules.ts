@@ -38,17 +38,9 @@ export function isOtpUsable(params: {
   return params.expiresAt.getTime() > now.getTime();
 }
 
+/** Browsers name the origin on every POST, so a request without one did not come from our pages. */
 export function isSameOriginRequest(originHeader: string | null, expectedOrigin: string): boolean {
-  if (!originHeader) {
-    return true;
-  }
-  try {
-    const incoming = new URL(originHeader);
-    const expected = new URL(expectedOrigin);
-    return incoming.origin === expected.origin;
-  } catch {
-    return false;
-  }
+  return originHeader === new URL(expectedOrigin).origin;
 }
 
 /** Only names that read the same in every language. Empty when the browser is not one of these. */
