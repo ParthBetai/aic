@@ -10,7 +10,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 | V4 Web service | Met, one part at the proxy | Changes are POST with JSON only. The size of a request must also be limited at the proxy |
 | V5 Files | Mostly not used | Nothing can be uploaded except a short recording. It is limited in size and type and never stored |
 | V6 Signing in | Partly met | One-time codes last 10 minutes, work once and allow five tries. Tries are also limited by email and address. Admins and portfolio managers need a second step. **Mentors and founders have only the email code**, as AIC decided. Level 2 expects a second step for everyone |
-| V7 Sessions | Partly met | Sessions end after 12 hours without use, on a role change, and when an account closes. People can see and end theirs. **There is no longest total length**, and the session token is not replaced after the second step |
+| V7 Sessions | Met | Sessions end after 12 hours without use, after seven days in any case, on a role change, and when an account closes. People can see and end theirs. Passing the second step replaces the session key |
 | V8 Access | Met | Row level security on all 31 tables, forced even for the owner of the tables. 620 checks of every table, role and action. Direct requests from each role are tested in the browser |
 | V9 and V10 Tokens and single sign-on | Not used | |
 | V11 Cryptography | Met | Codes, session tokens and invitations are stored only as hashes. Authenticator keys are encrypted with AES-256-GCM. No key is in the code |

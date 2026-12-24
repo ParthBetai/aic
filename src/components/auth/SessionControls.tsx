@@ -99,6 +99,7 @@ export function SessionControls({
       <DataTable
         id="active-sessions"
         caption={labels.sessionsHeading}
+        captionHidden
         columns={columns}
         rows={sessions}
         getRowKey={(row) => row.id}

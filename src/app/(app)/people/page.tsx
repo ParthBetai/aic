@@ -40,7 +40,7 @@ export default async function PeoplePage() {
           },
           { key: "role", header: dict.auth.inviteRoleLabel, render: (row) => dict.roles[row.role] },
           { key: "email", header: dict.privacy.email, render: (row) => row.email ?? dict.common.none },
-          { key: "joined", header: text.joined, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
+          { key: "joined", header: text.joined, nowrap: true, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
           {
             key: "account",
             header: text.account,

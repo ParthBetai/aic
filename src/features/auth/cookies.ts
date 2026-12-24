@@ -21,7 +21,8 @@ export function setSessionCookie(response: NextResponse, rawToken: string): void
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: APP_CONFIG.sessionIdleHours * 60 * 60,
+    // The server ends an unused session. A 12-hour cookie would sign people out in the middle of their work.
+    maxAge: APP_CONFIG.sessionMaxDays * 24 * 60 * 60,
   });
 }
 

@@ -67,20 +67,20 @@ export default async function SessionsPage() {
         <section className="stack-12" aria-labelledby="needs-heading">
           <h2 id="needs-heading">{text.needsUpdate}</h2>
           <p className="muted-text">{text.needsUpdateIntro}</p>
-          <SessionTable id="needs" caption={text.needsUpdate} rows={needsUpdate} dict={dict} />
+          <SessionTable id="needs" caption={text.needsUpdate} captionHidden rows={needsUpdate} dict={dict} />
         </section>
       ) : null}
       {upcoming.length > 0 ? (
         <section className="stack-12" aria-labelledby="upcoming-heading">
           <h2 id="upcoming-heading">{text.upcoming}</h2>
-          <SessionTable id="upcoming" caption={text.upcoming} rows={upcoming} dict={dict} />
+          <SessionTable id="upcoming" caption={text.upcoming} captionHidden rows={upcoming} dict={dict} />
         </section>
       ) : null}
       {past.length > 0 ? (
         <section className="stack-12" aria-labelledby="past-heading">
           <h2 id="past-heading">{text.past}</h2>
           {past.length === PAST_LIMIT ? <p className="muted-text">{text.pastLimit}</p> : null}
-          <SessionTable id="past" caption={text.past} rows={past} dict={dict} />
+          <SessionTable id="past" caption={text.past} captionHidden rows={past} dict={dict} />
         </section>
       ) : null}
       {endedNotes.length > 0 ? (

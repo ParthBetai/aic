@@ -102,7 +102,7 @@ export const en = {
     invalidInviteBody:
       "The link may have expired or already been used. Ask your AIC contact for a new invitation.",
     sessionsHeading: "Where you are signed in",
-    sessionsIntro: "You are signed out after 12 hours without use.",
+    sessionsIntro: "You are signed out after 12 hours without use, and after 7 days in any case.",
     currentDevice: "This device",
     endSessionButton: "Sign out this device",
     signOutFailed: "You are still signed in. Check your connection and try again.",

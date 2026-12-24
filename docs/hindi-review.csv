@@ -86,7 +86,7 @@
 "auth.invalidInviteTitle","This invitation is not valid","यह निमंत्रण मान्य नहीं है",""
 "auth.invalidInviteBody","The link may have expired or already been used. Ask your AIC contact for a new invitation.","यह लिंक समाप्त हो चुका है या पहले ही उपयोग किया जा चुका है। AIC से नया निमंत्रण मांगें।",""
 "auth.sessionsHeading","Where you are signed in","आप कहाँ साइन इन हैं",""
-"auth.sessionsIntro","You are signed out after 12 hours without use.","12 घंटे तक उपयोग न होने पर आप अपने आप साइन आउट हो जाते हैं।",""
+"auth.sessionsIntro","You are signed out after 12 hours without use, and after 7 days in any case.","12 घंटे तक उपयोग न होने पर, और हर हाल में 7 दिन बाद, आप अपने आप साइन आउट हो जाते हैं।",""
 "auth.currentDevice","This device","यह डिवाइस",""
 "auth.endSessionButton","Sign out this device","इस डिवाइस से साइन आउट करें",""
 "auth.signOutFailed","You are still signed in. Check your connection and try again.","आप अब भी साइन इन हैं। अपना कनेक्शन जाँचें और फिर कोशिश करें।",""

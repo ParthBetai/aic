@@ -44,9 +44,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         : split === "cohort"
           ? row.label
           : text.total;
-  const table = (split: Split | null, header: string, rows: ReadonlyArray<CountRow>) => {
+  const table = (split: Split | null, caption: string, header: string, rows: ReadonlyArray<CountRow>) => {
     const columns: ReadonlyArray<TableColumn<CountRow>> = [
-      { key: "group", header, isRowHeader: true, render: (row) => groupLabel(split, row) },
+      { key: "group", header, isRowHeader: true, render: (row) => (split ? groupLabel(split, row) : dict.startups.showAll) },
       ...MEASURE_KEYS.map((key) => ({
         key,
         header: text[key],
@@ -65,7 +65,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <DataTable
         key={split ?? "total"}
         id={`counts-${split ?? "total"}`}
-        caption={header}
+        caption={caption}
         columns={columns}
         rows={rows}
         getRowKey={(row) => row.id}
@@ -124,8 +124,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
       ) : (
         <>
-          {table(null, text.total, counts.total)}
-          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], counts[split]))}
+          {table(null, text.total, dict.sessions.title, counts.total)}
+          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], dict.startups[split], counts[split]))}
         </>
       )}
     </AppShell>

@@ -20,11 +20,12 @@ export function OutcomeTag({ outcome, dict }: { outcome: Outcome; dict: Dictiona
 export interface SessionTableProps {
   id: string;
   caption: string;
+  captionHidden?: boolean;
   rows: ReadonlyArray<SessionRow>;
   dict: Dictionary;
 }
 
-export function SessionTable({ id, caption, rows, dict }: SessionTableProps) {
+export function SessionTable({ id, caption, captionHidden = false, rows, dict }: SessionTableProps) {
   const text = dict.sessions;
   const columns: ReadonlyArray<TableColumn<SessionRow>> = [
     {
@@ -47,5 +48,14 @@ export function SessionTable({ id, caption, rows, dict }: SessionTableProps) {
         ),
     },
   ];
-  return <DataTable id={id} caption={caption} columns={columns} rows={rows} getRowKey={(row) => row.id} />;
+  return (
+    <DataTable
+      id={id}
+      caption={caption}
+      captionHidden={captionHidden}
+      columns={columns}
+      rows={rows}
+      getRowKey={(row) => row.id}
+    />
+  );
 }

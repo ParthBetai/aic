@@ -76,6 +76,9 @@ for (const view of VIEWS) {
           await pressOn(page, page.getByRole("button", { name: words.confirm }), "Enter");
         }
         await page.waitForURL(start);
+        // A cookie that lasted only 12 hours signed people out in the middle of their work.
+        const cookie = (await page.context().cookies()).find(({ name }) => name === "__Host-aic_session");
+        expect((cookie?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(6 * 24 * 3600);
         await page.goto("/me");
         await expect(page.locator("html")).toHaveAttribute("lang", view.lang);
         await checkPage(page, `/me ${role} ${tag}`, `docs/screenshots/gate3/me-${role}-${tag}.png`);

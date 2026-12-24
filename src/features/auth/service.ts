@@ -260,8 +260,8 @@ export async function getCurrentSessionUser(
   if (keepAlive) {
     await withAuthDb(async (client) => {
       await client.query(
-        `UPDATE auth_sessions SET last_seen_at = now(), expires_at = $1 WHERE id = $2`,
-        [computeNextIdleExpiry(), record.session_id]
+        `UPDATE auth_sessions SET last_seen_at = now(), expires_at = LEAST($1, created_at + $3 * INTERVAL '1 day') WHERE id = $2`,
+        [computeNextIdleExpiry(), record.session_id, APP_CONFIG.sessionMaxDays]
       );
     });
   }
@@ -331,7 +331,7 @@ export async function verifyMfaForSession(params: {
   clientIp?: string;
   nowMs?: number;
 }): Promise<
-  | { ok: true; recoveryCodesShownOnce?: string[] }
+  | { ok: true; rawToken: string; recoveryCodesShownOnce?: string[] }
   | { ok: false; reason: "invalid" | "rate_limited" | "not_started" | "replayed" }
 > {
   const env = getServerEnv();
@@ -420,8 +420,11 @@ export async function verifyMfaForSession(params: {
       ]);
     }
 
-    await client.query(`UPDATE auth_sessions SET mfa_verified_at = now() WHERE id = $1`, [
+    // A new key, so one copied before the second step is worth nothing after it.
+    const rawToken = generateOpaqueToken(32);
+    await client.query(`UPDATE auth_sessions SET mfa_verified_at = now(), token_hash = $2 WHERE id = $1`, [
       params.user.sessionId,
+      sha256Hex(rawToken),
     ]);
     await writeAuditEvent(client, {
       actorId: params.user.id,
@@ -431,8 +434,8 @@ export async function verifyMfaForSession(params: {
     });
 
     return recoveryCodesShownOnce
-      ? { ok: true as const, recoveryCodesShownOnce }
-      : { ok: true as const };
+      ? { ok: true as const, rawToken, recoveryCodesShownOnce }
+      : { ok: true as const, rawToken };
   });
 }
 

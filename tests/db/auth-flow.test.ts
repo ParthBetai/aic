@@ -171,7 +171,8 @@ describe("end-to-end auth flow for all four roles", () => {
       if (!mfaOk.ok) return;
       expect(mfaOk.recoveryCodesShownOnce).toHaveLength(8);
 
-      const verifiedUser = await getCurrentSessionUser(ver.rawToken);
+      expect(await getCurrentSessionUser(ver.rawToken)).toBeNull();
+      const verifiedUser = await getCurrentSessionUser(mfaOk.rawToken);
       expect(verifiedUser?.mfaVerified).toBe(true);
 
       const replay = await verifySignInOtp({ email, code: otp, userAgent: "Vitest", clientIp: "198.51.100.2" });
@@ -180,7 +181,33 @@ describe("end-to-end auth flow for all four roles", () => {
       const before = await listOwnSessions(ver.user.id);
       expect(before.length).toBeGreaterThanOrEqual(1);
       await revokeAllOwnSessions(ver.user.id);
-      expect(await getCurrentSessionUser(ver.rawToken)).toBeNull();
+      expect(await getCurrentSessionUser(mfaOk.rawToken)).toBeNull();
+    }
+  });
+
+  it("keeps a used sign-in going for 12 more hours, but never past seven days", async () => {
+    await requestSignInOtp("kavita@aic.test.invalid", "198.51.100.9");
+    const code = extractLatestOtp("kavita@aic.test.invalid");
+    const signedIn = await verifySignInOtp({ email: "kavita@aic.test.invalid", code, userAgent: "Vitest", clientIp: "198.51.100.9" });
+    if (!signedIn.ok) throw new Error("sign in failed");
+    const owner = new Client({ connectionString: ADMIN_URL });
+    await owner.connect();
+    try {
+      const hoursLeft = async (age: string) => {
+        await owner.query("UPDATE auth_sessions SET created_at = now() - $2::interval WHERE id = $1", [signedIn.user.sessionId, age]);
+        await getCurrentSessionUser(signedIn.rawToken);
+        const { rows } = await owner.query<{ hours: number }>(
+          "SELECT round(extract(epoch FROM expires_at - now()) / 3600)::int AS hours FROM auth_sessions WHERE id = $1",
+          [signedIn.user.sessionId]
+        );
+        return rows[0]?.hours;
+      };
+      expect(await hoursLeft("1 day")).toBe(12);
+      expect(await hoursLeft("6 days 21 hours")).toBe(3);
+      await hoursLeft("7 days 1 minute");
+      expect(await getCurrentSessionUser(signedIn.rawToken)).toBeNull();
+    } finally {
+      await owner.end();
     }
   });
 
