@@ -59,7 +59,7 @@ export default async function MentorsPage() {
         </p>
       </div>
       {mentors.length > 0 ? (
-        <DataTable id="mentors" caption={text.caption} columns={columns} rows={mentors} getRowKey={(row) => row.id} />
+        <DataTable id="mentors" caption={text.caption} captionHidden columns={columns} rows={mentors} getRowKey={(row) => row.id} />
       ) : (
         <EmptyState title={text.emptyTitle} body={text.emptyBody} />
       )}

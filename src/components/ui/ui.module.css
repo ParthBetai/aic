@@ -353,6 +353,10 @@
   white-space: nowrap;
 }
 
+.tableTdNowrap {
+  white-space: nowrap;
+}
+
 .tableRowAttention .tableRowHeader,
 .tableRowAttention .tableTd {
   background: var(--marigold-light);

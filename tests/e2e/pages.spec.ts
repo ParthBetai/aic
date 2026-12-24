@@ -82,6 +82,10 @@ for (const view of [desktop, phone]) {
           await expect(page.locator("main h1")).toBeVisible();
           await expect(page.locator("html")).toHaveAttribute("lang", lang);
           await checkPage(page, `${who} ${name} ${lang} ${width}`, `${SHOTS}/${who}-${name}-${lang}-${width}.png`);
+          for (const between of view === desktop ? [1024, 768] : []) {
+            await page.setViewportSize({ width: between, height: 900 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), `sideways scroll at ${between}`).toBeLessThanOrEqual(between);
+          }
           if (lang === "hi") expect(await englishWords(page), `English left on ${url}`).toEqual([]);
           const scriptKb = await page.evaluate(
             () =>

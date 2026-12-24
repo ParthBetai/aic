@@ -49,8 +49,8 @@ export default async function DataRequestsPage() {
               render: (row) => <AppLink href={`/data-requests/${row.id}`}>{text.types[row.type]}</AppLink>,
             },
             { key: "person", header: dict.auth.mfaPersonHeader, render: (row) => `${row.personName} (${dict.roles[row.personRole]})` },
-            { key: "asked", header: text.asked, render: (row) => formatIstDate(row.createdAt, locale) },
-            { key: "due", header: text.due, render: (row) => formatIstDate(row.dueOn, locale) },
+            { key: "asked", header: text.asked, nowrap: true, render: (row) => formatIstDate(row.createdAt, locale) },
+            { key: "due", header: text.due, nowrap: true, render: (row) => formatIstDate(row.dueOn, locale) },
             {
               key: "state",
               header: dict.common.status,

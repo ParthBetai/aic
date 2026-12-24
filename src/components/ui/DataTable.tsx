@@ -6,12 +6,16 @@ export interface TableColumn<T> {
   header: string;
   numeric?: boolean;
   isRowHeader?: boolean;
+  /** For dates: never broken over two lines. */
+  nowrap?: boolean;
   render: (row: T) => ReactNode;
 }
 
 export interface DataTableProps<T> {
   id: string;
   caption: string;
+  /** When the heading above already says it. A screen reader still reads it. */
+  captionHidden?: boolean;
   columns: ReadonlyArray<TableColumn<T>>;
   rows: ReadonlyArray<T>;
   getRowKey: (row: T) => string;
@@ -21,6 +25,7 @@ export interface DataTableProps<T> {
 export function DataTable<T>({
   id,
   caption,
+  captionHidden = false,
   columns,
   rows,
   getRowKey,
@@ -30,7 +35,7 @@ export function DataTable<T>({
   return (
     <div tabIndex={0} role="region" aria-labelledby={captionId} className={styles.tableWrapper}>
       <table className={styles.table}>
-        <caption id={captionId} className={styles.tableCaption}>
+        <caption id={captionId} className={captionHidden ? "visually-hidden" : styles.tableCaption}>
           {caption}
         </caption>
         <thead className={styles.tableHead}>
@@ -62,7 +67,7 @@ export function DataTable<T>({
                     <td
                       key={col.key}
                       data-label={col.header}
-                      className={[styles.tableTd, col.numeric ? styles.tableTdNumeric : ""]
+                      className={[styles.tableTd, col.numeric ? styles.tableTdNumeric : "", col.nowrap ? styles.tableTdNowrap : ""]
                         .filter(Boolean)
                         .join(" ")}
                     >
