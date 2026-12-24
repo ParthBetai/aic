@@ -6,10 +6,9 @@ import localFont from "next/font/local";
  */
 const display = localFont({
   src: [
-    { path: "../../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff2", weight: "600" },
-    { path: "../../node_modules/@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-700-normal.woff2", weight: "700" },
+    { path: "../../node_modules/@fontsource/eb-garamond/files/eb-garamond-latin-400-normal.woff2", weight: "400" },
   ],
-  variable: "--font-bricolage",
+  variable: "--font-garamond",
   display: "optional",
   preload: true,
   adjustFontFallback: false,
@@ -24,11 +23,10 @@ const display = localFont({
 
 const body = localFont({
   src: [
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-400-normal.woff2", weight: "400" },
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-500-normal.woff2", weight: "500" },
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-600-normal.woff2", weight: "600" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2", weight: "500" },
   ],
-  variable: "--font-figtree",
+  variable: "--font-inter",
   display: "optional",
   preload: true,
   adjustFontFallback: false,
@@ -43,11 +41,10 @@ const body = localFont({
 
 const rupee = localFont({
   src: [
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-ext-400-normal.woff2", weight: "400" },
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-ext-500-normal.woff2", weight: "500" },
-    { path: "../../node_modules/@fontsource/figtree/files/figtree-latin-ext-600-normal.woff2", weight: "600" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-ext-400-normal.woff2", weight: "400" },
+    { path: "../../node_modules/@fontsource/inter/files/inter-latin-ext-500-normal.woff2", weight: "500" },
   ],
-  variable: "--font-figtree-ext",
+  variable: "--font-inter-ext",
   display: "optional",
   preload: false,
   adjustFontFallback: false,
@@ -64,8 +61,6 @@ const devanagari = localFont({
   src: [
     { path: "../../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-400-normal.woff2", weight: "400" },
     { path: "../../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-500-normal.woff2", weight: "500" },
-    { path: "../../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-600-normal.woff2", weight: "600" },
-    { path: "../../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2", weight: "700" },
   ],
   variable: "--font-devanagari",
   display: "optional",
@@ -84,7 +79,6 @@ const bengali = localFont({
   src: [
     { path: "../../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff2", weight: "400" },
     { path: "../../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-500-normal.woff2", weight: "500" },
-    { path: "../../node_modules/@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-600-normal.woff2", weight: "600" },
   ],
   variable: "--font-bengali",
   display: "optional",

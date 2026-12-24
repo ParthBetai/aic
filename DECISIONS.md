@@ -103,6 +103,13 @@
 - The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
 - `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
 
+## ElevenLabs look (24 December 2026)
+
+- The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.
+- Grey text, red and field borders are darker than in that design, to stay within WCAG AA. Amber stays for what needs attention, because the design has no warning colour.
+- EB Garamond stands in for Waldenburg, which needs a paid licence. Its lightest weight is 400, not 300.
+- Its gradient orbs, hero sizes and 96px gaps are for marketing pages and are left out. Touch targets stay at 44px and text at 14px or more.
+
 ## Package justifications
 
 - `next@16.5.3`: App Router SSR framework per section 12.
@@ -111,7 +118,7 @@
 - `zod@4.6.7`: Shared edge schema validation for forms and API routes.
 - `nodemailer@11.1.0`: SMTP transport for Mailpit or AIC's production relay.
 - `qrcode@1.5.4`: Offline server-side QR code PNG generation for TOTP enrollment.
-- `@fontsource/bricolage-grotesque@5.3.2`, `@fontsource/figtree@5.3.1`, `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Self-hosted typography with zero external CDN requests.
+- `@fontsource/eb-garamond@5.3.1`, `@fontsource/inter@5.3.2`, `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Self-hosted typography with zero external CDN requests.
 - `typescript@5.9.3`: Strict type checking compatible with `eslint-config-next@16.5.3`.
 - `eslint@9.39.5`, `eslint-config-next@16.5.3`: Flat-config static analysis including React, hooks, and Next rules.
 - `vitest@5.1.2`: Unit and database integration test runner.
