@@ -9,11 +9,14 @@ import type { Dictionary } from "@/i18n/en";
 import { useReady } from "@/lib/use-ready";
 
 export interface SignInFormProps {
+  /** The page they were on the way to, and the second step on the way there. */
+  next: string;
+  secondStep: string;
   labels: Dictionary["auth"];
   requiredText: string;
 }
 
-export function SignInForm({ labels, requiredText }: SignInFormProps) {
+export function SignInForm({ next, secondStep, labels, requiredText }: SignInFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -70,13 +73,13 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       const data = (await response.json()) as { nextPath?: string; error?: string };
       if (!response.ok) {
         setErrorMessage(data.error ?? labels.invalidCodeError);
+        setBusy(false);
         return;
       }
-      router.push(data.nextPath ?? "/");
+      router.push(data.nextPath === "/mfa" ? secondStep : next);
       router.refresh();
     } catch {
       setErrorMessage(labels.noAnswer);
-    } finally {
       setBusy(false);
     }
   };

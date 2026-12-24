@@ -176,14 +176,12 @@ export async function verifySignInOtp(params: {
       full_name: string;
       role: UserRole;
       language: "en" | "hi";
-      mfa_enrolled_at: Date | null;
     }>(
       client,
       `
-      SELECT p.id, p.full_name, p.role, p.language, m.enrolled_at AS mfa_enrolled_at
+      SELECT p.id, p.full_name, p.role, p.language
       FROM contact_emails ce
       JOIN profiles p ON p.id = ce.person_id
-      LEFT JOIN auth_mfa m ON m.person_id = p.id
       WHERE ce.email_normalized = $1
         AND p.status = 'active'
       `,
@@ -230,7 +228,6 @@ export async function verifySignInOtp(params: {
         language: account.language,
         mfaVerified: false,
         mfaRequired,
-        mfaEnrolled: account.mfa_enrolled_at !== null,
       },
     };
   });
@@ -275,7 +272,6 @@ export async function getCurrentSessionUser(
     language: record.language === "hi" ? "hi" : "en",
     mfaVerified: record.mfa_verified_at !== null,
     mfaRequired,
-    mfaEnrolled: record.mfa_enrolled_at !== null,
   };
 }
 
@@ -756,7 +752,6 @@ export async function acceptInvitation(params: {
         language: params.language,
         mfaVerified: false,
         mfaRequired,
-        mfaEnrolled: false,
       },
     };
   });

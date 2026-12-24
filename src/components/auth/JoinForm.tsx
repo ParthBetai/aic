@@ -64,13 +64,13 @@ export function JoinForm({
       const data = (await response.json()) as { nextPath?: string; error?: string; field?: string };
       if (!response.ok) {
         setError({ text: data.error ?? labels.noAnswer, field: data.field });
+        setBusy(false);
         return;
       }
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
       setError({ text: labels.noAnswer });
-    } finally {
       setBusy(false);
     }
   };

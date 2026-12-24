@@ -1,11 +1,11 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { NextRequest, NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { AppLocale } from "@/config/app";
 import { assertSameOrigin, jsonNoStore } from "@/features/auth/cookies";
-import { resolveTrustedClientIp } from "@/features/auth/rules";
+import { resolveTrustedClientIp, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
 import { readPulse } from "@/features/auth/pulse";
 import type { SessionUser, UserRole } from "@/features/auth/types";
@@ -27,8 +27,9 @@ export async function requirePage(
   options: { roles?: ReadonlyArray<UserRole>; sessionId?: string } = {}
 ): Promise<PageContext> {
   const user = await getCurrentSessionUser();
-  if (!user) redirect("/sign-in");
-  if (user.mfaRequired && !user.mfaVerified) redirect("/mfa");
+  if (!user || (user.mfaRequired && !user.mfaVerified)) {
+    redirect(viaSignIn(user ? "/mfa" : "/sign-in", (await headers()).get("x-page")));
+  }
   if (options.roles && !options.roles.includes(user.role)) notFound();
   const sessionId = options.sessionId ?? null;
   if (sessionId && !isUuid(sessionId)) notFound();

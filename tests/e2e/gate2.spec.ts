@@ -360,6 +360,8 @@ test("the server refuses what each role may not do, whatever the page shows", as
 
   // A request from another site carries no trusted origin.
   expect((await founder.request.post(`/api/startups/${KAVERI}`, { data: { synopsis: "x" }, headers: { origin: "https://evil.example.invalid" } })).status()).toBe(403);
+  const elsewhere = { form: { lang: "hi", returnTo: "/" }, headers: { origin: "https://evil.example.invalid" }, maxRedirects: 0 };
+  expect((await founder.request.post("/api/preferences/language", elsewhere)).status()).toBe(403);
   const visitor = await browser.newContext({ baseURL: "http://127.0.0.1:3010" });
   expect((await visitor.request.post("/api/pulse", { data: { sessionId: null }, headers: { origin: "http://127.0.0.1:3010" } })).status()).toBe(401);
 });

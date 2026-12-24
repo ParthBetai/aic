@@ -23,7 +23,7 @@ for (const [role, id] of ROLES) {
           const response = await context.request.get(address);
           const html = await response.text();
           // A page that streams has already answered 200 when it finds out it must refuse, so the words count too.
-          if (response.status() !== 200 || html.includes("You cannot see this page</h1>") || response.url().endsWith("/sign-in")) {
+          if (response.status() !== 200 || html.includes("You cannot see this page</h1>") || response.url().includes("/sign-in")) {
             broken.push(`${address}: ${response.status()}`);
           }
           return [...html.matchAll(/<a\s[^>]*?href="(\/[^"#]*)/g)].map(([, link]) => (link ?? "").replaceAll("&amp;", "&"));

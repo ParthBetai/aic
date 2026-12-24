@@ -130,6 +130,7 @@ describe("settings at a public address", () => {
     for (const name of Object.keys(example)) expect(reason).toContain(`${name}:`);
     // The reason names the setting and never repeats its value.
     expect(reason).not.toContain("change_me");
+    expect(() => read({ APP_ORIGIN: "" })).toThrow(/APP_ORIGIN/);
   });
 
   it("accepts a public address once every setting is its own", () => {
@@ -137,11 +138,12 @@ describe("settings at a public address", () => {
       APP_ORIGIN: "https://aic.example",
       DATABASE_URL: "postgres://aic_app:pw@db.example:5432/aic", DATABASE_AUTH_URL: "postgres://aic_auth:pw@db.example:5432/aic",
       AUTH_SECRET: "a".repeat(44), MFA_ENCRYPTION_KEY: "b".repeat(44),
-      EMAIL_TRANSPORT: "smtp", EMAIL_FROM: "hello@aic.example", SPEECH_SERVICE: "off",
+      EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example", EMAIL_FROM: "hello@aic.example", SPEECH_SERVICE: "off",
       TRUST_PROXY: "true", TRUSTED_PROXY_SECRET: "c".repeat(16),
     };
     expect(read(own).EMAIL_TRANSPORT).toBe("smtp");
     expect(() => read({ ...own, SPEECH_SERVICE: "test" })).toThrow(/SPEECH_SERVICE/);
+    expect(() => read({ ...own, SMTP_HOST: "127.0.0.1", SMTP_PORT: "1025" })).toThrow(/SMTP_HOST/);
   });
 
   it("sends nothing to a mail server on another computer that offers no encryption", async () => {

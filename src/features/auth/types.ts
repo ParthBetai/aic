@@ -10,7 +10,6 @@ export interface SessionUser {
   language: AppLocale;
   mfaVerified: boolean;
   mfaRequired: boolean;
-  mfaEnrolled: boolean;
 }
 
 export const ROLE_RULE_KEYS = [

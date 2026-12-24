@@ -3,6 +3,8 @@ import {
   isOtpUsable,
   isSameOriginRequest,
   isSessionActive,
+  safeReturnPath,
+  viaSignIn,
   roleRequiresMfa,
   summarizeUserAgent,
 } from "@/features/auth/rules";
@@ -41,6 +43,15 @@ describe("auth business rules", () => {
     expect(isSameOriginRequest("https://evil.example", "http://127.0.0.1:3000")).toBe(false);
     expect(isSameOriginRequest("not-a-url", "http://127.0.0.1:3000")).toBe(false);
     expect(isSameOriginRequest(null, "http://127.0.0.1:3000")).toBe(false);
+  });
+
+  it("comes back only to a page of this app", () => {
+    expect(viaSignIn("/sign-in", "/reports/list?month=2026-12&count=held")).toBe("/sign-in?next=%2Freports%2Flist%3Fmonth%3D2026-12%26count%3Dheld");
+    expect(viaSignIn("/mfa", "/")).toBe("/mfa");
+    expect(viaSignIn("/sign-in", null)).toBe("/sign-in");
+    for (const elsewhere of ["//evil.example", "https://evil.example", "/\\evil.example", "evil", "", undefined]) {
+      expect(safeReturnPath(elsewhere), String(elsewhere)).toBe("/");
+    }
   });
 
   it("rejects signup without 18+ confirmation and allows empty optional consents", () => {

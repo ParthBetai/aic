@@ -43,6 +43,7 @@ describe("the speech service", () => {
     else process.env.SPEECH_SERVICE = value;
     process.env.DATABASE_URL ??= "postgres://unused";
     process.env.DATABASE_AUTH_URL ??= "postgres://unused";
+    process.env.APP_ORIGIN ??= "http://127.0.0.1:3000";
     process.env.AUTH_SECRET ??= "unit-test-secret-value";
     process.env.MFA_ENCRYPTION_KEY ??= "unit-test-secret-value";
     resetServerEnvCache();

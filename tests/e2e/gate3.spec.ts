@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
+import { computeTotpCode } from "@/lib/crypto";
 import { formatIstDate, istDay } from "@/lib/format";
-import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery } from "./helpers";
+import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn } from "./helpers";
 
 test.afterEach(closePages);
 
@@ -104,6 +105,15 @@ for (const [view, tag, n] of [[desktop, "1440", 200], [phone, "360", 210]] as co
     );
     expect(status).toBe(200);
     expect(await ownerQuery("SELECT 1 FROM reminders WHERE session_id = $1", [unanswered])).toHaveLength(before.length);
+
+    // A page left open from before the mentor answered must not undo that answer.
+    await ownerQuery("UPDATE sessions SET status = 'held' WHERE id = $1", [unanswered]);
+    const late = await page.evaluate(
+      async (url) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"status":"missed","from":"planned"}' })).status,
+      `/api/sessions/${unanswered}/outcome`
+    );
+    expect(late).toBe(403);
+    expect(await ownerQuery("SELECT status FROM sessions WHERE id = $1", [unanswered])).toEqual([{ status: "held" }]);
   });
 }
 
@@ -813,4 +823,57 @@ test("signing out asks first when notes on the device were never sent", async ({
   await mentor.getByRole("button", { name: "Sign out and delete them" }).click();
   await expect(mentor).toHaveURL(/\/sign-in/);
   expect(await mentor.evaluate(() => localStorage.length)).toBe(0);
+});
+
+test("a link from an email opens its page after signing in, and never another site", async ({ browser }) => {
+  const own = await ownStartup(410, "Teak Test");
+  const session = await own.addSession("Drying tests", "3 days");
+  // Every sign-in in these tests comes from one address, which may ask for 20 codes in a quarter of an hour.
+  await ownerQuery("DELETE FROM auth_rate_limits");
+  const fresh = async () => (await browser.newContext({ baseURL: "http://127.0.0.1:3010", ...phone })).newPage();
+
+  const mentor = await fresh();
+  await mentor.goto(`/sessions/${session}`);
+  const waiting = `/sign-in?next=%2Fsessions%2F${session}`;
+  await expect(mentor).toHaveURL(waiting);
+  await mentor.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(mentor.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(mentor).toHaveURL(waiting);
+  await requestCodeAndSignIn(mentor, own.mentorEmail);
+  await expect(mentor).toHaveURL(`/sessions/${session}`);
+  await expect(mentor.getByRole("heading", { name: "Drying tests" })).toBeVisible();
+
+  // The second step keeps the way back too.
+  const manager = await fresh();
+  await manager.goto("/reports");
+  await requestCodeAndSignIn(manager, "person410portfolio_manager@aic.test.invalid");
+  await expect(manager).toHaveURL("/mfa?next=%2Freports");
+  await manager.locator("#mfa-code").fill(computeTotpCode((await manager.locator("main code").textContent()) ?? ""));
+  await manager.locator("#mfa-code").press("Enter");
+  await manager.locator("#mfa-recovery-ack").check();
+  await manager.getByRole("button", { name: "Confirm and continue" }).click();
+  await expect(manager).toHaveURL("/reports");
+
+  const lured = await fresh();
+  await lured.goto("/sign-in?next=%2F%2Fevil.example.invalid%2Fsteal");
+  await requestCodeAndSignIn(lured, own.mentorEmail);
+  await expect(lured).toHaveURL(/^http:\/\/127\.0\.0\.1:3010\/home$/);
+});
+
+test("a second press while the next page loads adds nothing", async ({ browser }) => {
+  const admin = await signedIn(browser, person(1), phone);
+  await admin.goto("/startups/new");
+  await admin.getByLabel("Startup name").fill("Pressed Twice");
+  await admin.route(/\/startups\/[0-9a-f-]{36}/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const button = admin.getByRole("button", { name: "Add a startup" });
+  const saved = admin.waitForResponse((response) => response.url().endsWith("/api/startups"));
+  await button.click();
+  expect((await saved).ok()).toBe(true);
+  await admin.waitForTimeout(300);
+  await expect(button).toBeDisabled();
+  await expect(admin.getByRole("heading", { name: "Pressed Twice" })).toBeVisible();
+  expect(await ownerQuery("SELECT 1 FROM startups WHERE name = 'Pressed Twice'")).toHaveLength(1);
 });

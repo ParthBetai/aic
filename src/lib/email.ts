@@ -100,7 +100,7 @@ export async function sendLinks(
   if (results.some((result) => result.status === "rejected")) throw new Error("An email did not go out");
 }
 
-export function readLocalInbox(): StoredLocalEmail[] {
+export function readLocalInbox(most = 100): StoredLocalEmail[] {
   if (!fs.existsSync(/* turbopackIgnore: true */ INBOX_DIR)) return [];
   const files = fs
     .readdirSync(/* turbopackIgnore: true */ INBOX_DIR)
@@ -109,7 +109,7 @@ export function readLocalInbox(): StoredLocalEmail[] {
     .reverse();
 
   const items: StoredLocalEmail[] = [];
-  for (const file of files.slice(0, 100)) {
+  for (const file of files.slice(0, most)) {
     const raw = fs.readFileSync(path.join(/* turbopackIgnore: true */ INBOX_DIR, file), "utf8");
     const parsed = JSON.parse(raw) as StoredLocalEmail;
     items.push(parsed);

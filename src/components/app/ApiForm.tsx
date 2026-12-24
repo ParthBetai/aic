@@ -70,7 +70,8 @@ export function ApiForm({
     setBusy(true);
     setMessage(null);
     const answer = await postJson(action, { ...toJson(form), ...values, confirmed: warnings.length > 0 }, failedText);
-    setBusy(false);
+    // While the next page is on its way the button stays off, so a second press cannot add a second record.
+    if (!answer.next || answer.notice) setBusy(false);
     setWarnings(answer.warnings ?? []);
     if (answer.warnings) return;
     if (answer.error) {
