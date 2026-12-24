@@ -99,6 +99,7 @@
 - A form can be sent only once its page is ready. Before that the browser would send it itself and empty it.
 - Signing out is a full page load, so nothing the person had open stays in that tab.
 - Speed is measured in the browser tests on an emulated phone, after the other tests have finished. The limits fail the test.
+- Fonts are loaded early and never swapped in late. If one misses the first paint, that visit uses the device's own font, because a page that moves is worse than a plainer one. GitHub's Linux machine found this: Windows has a font of nearly the same width, which hid it.
 - The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
 - `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
 
