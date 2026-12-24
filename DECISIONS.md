@@ -116,6 +116,8 @@ A check of every line of the brief's access table against the pages found rights
 - Only the newest invitation to an address works, and an admin can withdraw it. Nobody can be invited before a privacy notice is published. The very first admin is the exception, because only an admin can publish one.
 - The language switch also changes the language of a signed-in person's emails.
 - Signing out asks once when notes on the device were never sent.
+- A server at a public address stops at start-up when a setting is missing or unsafe, and names the setting. The security review said this before it was true.
+- Today's date always means India's date and never comes from the time zone of the database. The database tests also pass with every connection twelve hours behind UTC.
 
 ## ElevenLabs look (24 December 2026)
 

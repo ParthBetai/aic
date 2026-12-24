@@ -6,7 +6,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 | --- | --- | --- |
 | V1 Encoding and sanitising | Met | Every query uses parameters. The parts of a query chosen by a filter come from a fixed list. Notes are plain text and React escapes them. No raw HTML is ever inserted |
 | V2 Validation and business rules | Met | One schema for each form, checked on the server. Limits on mentors, sessions and notes are enforced again by the database |
-| V3 Browser protection | Met, one exception | Content security policy with a new nonce for each request, no framing, `nosniff`, HSTS. Cookies are `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax`. Changes from another site are refused by their origin. Exception: inline styles are allowed |
+| V3 Browser protection | Met, one exception | Content security policy with a new nonce for each request, no framing, `nosniff`, HSTS. Cookies are `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax`. Changes from another site, or without an origin, are refused. Exception: inline styles are allowed |
 | V4 Web service | Met, one part at the proxy | Changes are POST with JSON only. The size of a request must also be limited at the proxy |
 | V5 Files | Mostly not used | Nothing can be uploaded except a short recording. It is limited in size and type and never stored |
 | V6 Signing in | Partly met | One-time codes last 10 minutes, work once and allow five tries. Tries are also limited by email and address. Admins and portfolio managers need a second step. **Mentors and founders have only the email code**, as AIC decided. Level 2 expects a second step for everyone |
@@ -15,7 +15,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 | V9 and V10 Tokens and single sign-on | Not used | |
 | V11 Cryptography | Met | Codes, session tokens and invitations are stored only as hashes. Authenticator keys are encrypted with AES-256-GCM. No key is in the code |
 | V12 Secure connections | At installation | HTTPS and an encrypted database connection depend on the hosting |
-| V13 Settings | Met | The app refuses to start at a public address without HTTPS, with the example secrets, or without a mail server. Test pages are blocked in production. The app does not need the owner account of the database |
+| V13 Settings | Met | At a public address the app refuses to start without HTTPS, with the example secrets or database passwords, without a mail server, or with the speech stand-in on. Test pages are blocked in production. The app does not need the owner account of the database |
 | V14 Personal data | Partly met | No personal data in addresses, logs or email subjects, and a test searches for it. Answers are not stored by browsers or proxies. Notes not yet sent stay on the mentor's own device, unencrypted, until they are sent or the mentor signs out |
 | V15 Code and packages | Met | `npm audit` finds nothing. Secrets and packages are checked on every change. The history of the repository holds no secrets |
 | V16 Records and errors | Partly met | Sign-ins, exports and changes are recorded without their content, and nobody can edit the record. Error pages give nothing away. When a mail server or the database refuses something, only the code of the fault is logged, because its message can hold an address. **The record is not copied to a separate system**, and nobody is alerted |
@@ -35,7 +35,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 
 `npm run db:prove-restore` takes a backup, restores it into a new database, and compares every table, access policy, trigger, function and permission. It then removes the copy and the file. It needs `pg_dump` and `pg_restore` on the PATH.
 
-Result on the test data, 2026-12-24: 31 tables, 148 policies, 63 triggers and 46 functions identical. Backup in 0.3 seconds, restore in 1 second. This was on one local server. The three database roles belong to the server, not to the backup, so a restore onto a new server must create them first with `npm run db:migrate` on an empty database there. The hosted service has not been tested.
+Result on the test data, 2026-12-24: 31 tables, 148 policies, 63 triggers and 46 functions identical. Backup in 0.3 seconds, restore in 1 second. This was on one local server. The three database roles belong to the server, not to the backup, so a restore onto a new server must create them first with `npm run db:migrate` on an empty database there. Settings made with `ALTER DATABASE` are not in a backup either, and the app needs none. The hosted service has not been tested.
 
 ## Speed
 

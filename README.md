@@ -31,7 +31,7 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 - `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
 - `DATABASE_ADMIN_URL` (`aic_owner`): used only by background jobs (`job`) and CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
-Every setting is explained in `.env.example`. One to know: `SPEECH_SERVICE=test` always returns the same sample words. Use `off` where real people write notes, until AIC chooses a service.
+Every setting is explained in `.env.example`. At a public address the server stops at start-up when one is missing or unsafe, and names it. One to know: `SPEECH_SERVICE=test` always returns the same sample words. Use `off` where real people write notes, until AIC chooses a service.
 
 ## Finding your way
 

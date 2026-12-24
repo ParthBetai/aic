@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeHotpFromKey } from "@/lib/crypto";
 import { buildHashedIpBucket, resolveTrustedClientIp } from "@/features/auth/rules";
+import { getServerEnv, resetServerEnvCache } from "@/lib/env";
 import { assertSafeSeedTarget } from "../../db/scripts/seed-guard";
 
 // Official RFC 6238 Appendix B test vectors (SHA-1, ASCII key "12345678901234567890").
@@ -93,5 +94,49 @@ describe("seed target safety guard", () => {
     expect(() =>
       assertSafeSeedTarget("postgres://aic_owner:pw@127.0.0.1:5432/aic_prod_live", "development")
     ).toThrow(/unrecognized/);
+  });
+});
+
+describe("settings at a public address", () => {
+  const example = {
+    APP_ORIGIN: "http://127.0.0.1:3000",
+    DATABASE_URL: "postgres://aic_app:local_dev_app_change_me@127.0.0.1:5432/aic_workspace",
+    DATABASE_AUTH_URL: "postgres://aic_auth:local_dev_auth_change_me@127.0.0.1:5432/aic_workspace",
+    AUTH_SECRET: "replace-with-32-byte-random-base64-secret",
+    MFA_ENCRYPTION_KEY: "replace-with-32-byte-random-base64-key",
+    EMAIL_TRANSPORT: "file", EMAIL_FROM: "[AIC sender email]", SPEECH_SERVICE: "test", TRUST_PROXY: "false",
+  };
+  const read = (settings: Record<string, string>) => {
+    for (const [name, value] of Object.entries({ ...example, ...settings })) vi.stubEnv(name, value);
+    resetServerEnvCache();
+    return getServerEnv();
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetServerEnvCache();
+  });
+
+  it("accepts the example settings on this computer only", () => {
+    expect(read({}).APP_ORIGIN).toBe(example.APP_ORIGIN);
+    let reason = "";
+    try {
+      read({ APP_ORIGIN: "http://aic.example" });
+    } catch (err) {
+      reason = (err as Error).message;
+    }
+    for (const name of Object.keys(example).filter((key) => key !== "TRUST_PROXY")) expect(reason).toContain(`${name}:`);
+    // The reason names the setting and never repeats its value.
+    expect(reason).not.toContain("change_me");
+  });
+
+  it("accepts a public address once every setting is its own", () => {
+    const own = {
+      APP_ORIGIN: "https://aic.example",
+      DATABASE_URL: "postgres://aic_app:pw@db.example:5432/aic", DATABASE_AUTH_URL: "postgres://aic_auth:pw@db.example:5432/aic",
+      AUTH_SECRET: "a".repeat(44), MFA_ENCRYPTION_KEY: "b".repeat(44),
+      EMAIL_TRANSPORT: "smtp", EMAIL_FROM: "hello@aic.example", SPEECH_SERVICE: "off",
+    };
+    expect(read(own).EMAIL_TRANSPORT).toBe("smtp");
+    expect(() => read({ ...own, SPEECH_SERVICE: "test" })).toThrow(/SPEECH_SERVICE/);
   });
 });

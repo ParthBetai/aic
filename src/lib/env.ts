@@ -31,6 +31,23 @@ const serverEnvSchema = z.object({
 }).refine((env) => !env.TRUST_PROXY || (env.TRUSTED_PROXY_SECRET ?? "").length >= 16, {
   path: ["TRUSTED_PROXY_SECRET"],
   error: "TRUSTED_PROXY_SECRET (16+ characters) is required when TRUST_PROXY is true",
+}).superRefine((env, ctx) => {
+  // What is fine on one computer and dangerous on the internet.
+  const origin = new URL(env.APP_ORIGIN);
+  if (["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname)) return;
+  const refuse = (unsafe: boolean, name: keyof typeof env, message: string) => {
+    if (unsafe) ctx.addIssue({ code: "custom", path: [name], message });
+  };
+  refuse(origin.protocol !== "https:", "APP_ORIGIN", "must start with https:// at a public address");
+  for (const name of ["AUTH_SECRET", "MFA_ENCRYPTION_KEY"] as const) {
+    refuse(env[name].length < 32 || env[name].startsWith("replace-with"), name, "needs its own random value of 32 characters or more");
+  }
+  for (const name of ["DATABASE_URL", "DATABASE_AUTH_URL"] as const) {
+    refuse(env[name].includes("local_dev_"), name, "still has the password from the example settings");
+  }
+  refuse(env.EMAIL_TRANSPORT !== "smtp", "EMAIL_TRANSPORT", "must be smtp, or nobody receives a code to sign in");
+  refuse(env.EMAIL_FROM.startsWith("["), "EMAIL_FROM", "still has the placeholder");
+  refuse(env.SPEECH_SERVICE === "test", "SPEECH_SERVICE", "must be off: test writes the same sample words for everyone");
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
