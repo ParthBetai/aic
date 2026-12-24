@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** Every name for this computer. Anything else is reached over a network. */
+export const LOCAL_HOSTS: ReadonlyArray<string> = ["127.0.0.1", "localhost", "::1", "[::1]"];
+
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, { error: "DATABASE_URL is required" }),
   DATABASE_AUTH_URL: z.string().min(1, { error: "DATABASE_AUTH_URL is required" }),
@@ -34,7 +37,7 @@ const serverEnvSchema = z.object({
 }).superRefine((env, ctx) => {
   // What is fine on one computer and dangerous on the internet.
   const origin = new URL(env.APP_ORIGIN);
-  if (["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname)) return;
+  if (LOCAL_HOSTS.includes(origin.hostname)) return;
   const refuse = (unsafe: boolean, name: keyof typeof env, message: string) => {
     if (unsafe) ctx.addIssue({ code: "custom", path: [name], message });
   };
@@ -47,6 +50,7 @@ const serverEnvSchema = z.object({
   }
   refuse(env.EMAIL_TRANSPORT !== "smtp", "EMAIL_TRANSPORT", "must be smtp, or nobody receives a code to sign in");
   refuse(env.EMAIL_FROM.startsWith("["), "EMAIL_FROM", "still has the placeholder");
+  refuse(!env.TRUST_PROXY, "TRUST_PROXY", "must be true, or everyone shares one limit on signing in");
   refuse(env.SPEECH_SERVICE === "test", "SPEECH_SERVICE", "must be off: test writes the same sample words for everyone");
 });
 

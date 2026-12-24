@@ -14,8 +14,8 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 | V8 Access | Met | Row level security on all 31 tables, forced even for the owner of the tables. 620 checks of every table, role and action. Direct requests from each role are tested in the browser |
 | V9 and V10 Tokens and single sign-on | Not used | |
 | V11 Cryptography | Met | Codes, session tokens and invitations are stored only as hashes. Authenticator keys are encrypted with AES-256-GCM. No key is in the code |
-| V12 Secure connections | At installation | HTTPS and an encrypted database connection depend on the hosting |
-| V13 Settings | Met | At a public address the app refuses to start without HTTPS, with the example secrets or database passwords, without a mail server, or with the speech stand-in on. Test pages are blocked in production. The app does not need the owner account of the database |
+| V12 Secure connections | At installation | HTTPS and an encrypted database connection depend on the hosting. Email goes to another computer only over an encrypted connection |
+| V13 Settings | Met | At a public address the app refuses to start without HTTPS, with the example secrets or database passwords, without a mail server or the proxy settings, or with the speech stand-in on. Test pages are blocked in production. The app does not need the owner account of the database |
 | V14 Personal data | Partly met | No personal data in addresses, logs or email subjects, and a test searches for it. Answers are not stored by browsers or proxies. Notes not yet sent stay on the mentor's own device, unencrypted, until they are sent or the mentor signs out |
 | V15 Code and packages | Met | `npm audit` finds nothing. Secrets and packages are checked on every change. The history of the repository holds no secrets |
 | V16 Records and errors | Partly met | Sign-ins, exports and changes are recorded without their content, and nobody can edit the record. Error pages give nothing away. When a mail server or the database refuses something, only the code of the fault is logged, because its message can hold an address. **The record is not copied to a separate system**, and nobody is alerted |
@@ -24,7 +24,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 ## Before launch
 
 1. Host in India with encrypted storage and `sslmode=verify-full` on every database connection.
-2. Set HTTPS at the proxy, limit request bodies to 6 MB, and set `TRUSTED_PROXY_SECRET`.
+2. Set HTTPS at the proxy, limit request bodies to 6 MB, and set `TRUST_PROXY` and `TRUSTED_PROXY_SECRET`.
 3. Create new values for `AUTH_SECRET` and `MFA_ENCRYPTION_KEY`, and new passwords for the three database roles.
 4. Turn on daily backups and run the restore proof below against the real service.
 5. Send the server log somewhere the app cannot change, and alert on repeated failures to sign in.
