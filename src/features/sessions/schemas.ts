@@ -23,6 +23,8 @@ export const sessionMoveSchema = z
 
 export const sessionCancelSchema = z.object({ reason: requiredText(500) });
 const outcome = z.enum(["held", "missed", "planned"], { error: "required" });
+export type RecordedOutcome = z.infer<typeof outcome>;
+
 /** from: what the page showed. The answer counts only while that is still so. */
 export const sessionOutcomeSchema = z.object({ status: outcome, from: outcome.optional() });
 export const actionDoneSchema = z.object({ done: z.boolean() });
@@ -40,6 +42,8 @@ export const notePayloadSchema = z.object({
   body: z.string().max(20_000, { error: "tooLong" }),
   baseVersion: z.number().int().min(0),
   finish: z.enum(["held", "missed", "moved"]).nullable(),
+  /** What the page showed when it was finished. Notes kept by an older version have none. */
+  from: outcome.optional(),
   lines: z.array(actionLineSchema).max(20),
   nothing: z.boolean(),
   suggested: z.object(when).nullable(),

@@ -69,8 +69,10 @@ export async function saveNotes(
     [sessionId, user.id]
   );
 
+  // The same answer can come again after the portfolio manager has corrected it. Then the correction stands.
+  const record = `UPDATE sessions SET status = $2 WHERE id = $1 AND status = COALESCE($3, status)`;
   if (input.finish === "missed") {
-    await client.query(`UPDATE sessions SET status = 'missed' WHERE id = $1`, [sessionId]);
+    await client.query(record, [sessionId, "missed", input.from ?? null]);
   }
   if (input.finish === "moved") {
     if (session.status !== "planned") throw new AppError("session_not_planned");
@@ -97,8 +99,9 @@ export async function saveNotes(
   const nothing = actions === 0 && (input.nothing || (current?.nothing ?? false));
   if (actions === 0 && !nothing) throw new AppError("actionNeeded");
   await client.query(`UPDATE session_notes SET nothing_to_follow_up = $2 WHERE session_id = $1`, [sessionId, nothing]);
-  await client.query(`UPDATE sessions SET status = 'held' WHERE id = $1`, [sessionId]);
-  return { answer: { version }, justShared: !sharedBefore };
+  const recorded = await client.query(record, [sessionId, "held", input.from ?? null]);
+  const isHeld = Boolean(recorded.rowCount) || session.status === "held";
+  return { answer: { version }, justShared: isHeld && !sharedBefore };
 }
 
 async function countActions(client: PoolClient, sessionId: string): Promise<number> {

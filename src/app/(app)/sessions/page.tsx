@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { isOpen, listRequests } from "@/features/requests/repo";
+import { isListed, listRequests } from "@/features/requests/repo";
 import { listEndedNotes, listSessions } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 import { fill } from "@/i18n/fill";
@@ -22,7 +22,7 @@ export default async function SessionsPage() {
     past: await listSessions(client, "f.outcome IN ('held', 'missed', 'cancelled')", [], "DESC", PAST_LIMIT),
     endedNotes: user.role === "mentor" ? await listEndedNotes(client) : [],
     requests: STAFF.includes(user.role)
-      ? (await listRequests(client)).filter(isOpen)
+      ? (await listRequests(client)).filter((request) => isListed(request))
       : [],
   }));
   const text = dict.sessions;
@@ -53,7 +53,7 @@ export default async function SessionsPage() {
                   {fill(dict.requests.forStaff[request.state], {
                     name: request.mentorName ?? dict.page.formerMentor,
                     date: formatIstDate(request.since, dict.brand.dateLocale),
-                    reason: "",
+                    reason: request.declineReason ?? "",
                   })}
                 </p>
               </li>

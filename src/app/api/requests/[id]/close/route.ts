@@ -5,6 +5,8 @@ import { requestCloseSchema } from "@/features/requests/schemas";
 export const POST = userRoute(requestCloseSchema, async ({ user, input, id, client, dict }) => {
   const declines = user.role === "admin";
   if (declines && !input.reason) throw new AppError("required", "reason");
+  // The mentor may be accepting at this moment. The lock makes this wait, and then see the answer.
+  await client.query(`SELECT 1 FROM specialist_requests WHERE id = $1 FOR UPDATE`, [id]);
   const result = await client.query(
     `UPDATE specialist_requests r
      SET status = $2, decline_reason = COALESCE($3, decline_reason),

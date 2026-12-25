@@ -10,7 +10,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
 import { isBlank, missingIn } from "@/features/sessions/draft-store";
-import type { ActionLine } from "@/features/sessions/schemas";
+import type { ActionLine, RecordedOutcome } from "@/features/sessions/schemas";
 import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";
@@ -25,6 +25,7 @@ export interface NoteEditorProps {
   saved: SavedNote;
   hasActions: boolean;
   alreadyShared: boolean;
+  outcome: RecordedOutcome;
   people: ReadonlyArray<Participant>;
   speech: SpeakProps["speech"];
   dict: Pick<Dictionary, "room" | "errors" | "page" | "common" | "speech" | "brand">;
@@ -37,6 +38,7 @@ export function NoteEditor({
   saved,
   hasActions,
   alreadyShared,
+  outcome,
   people,
   speech,
   dict,
@@ -78,7 +80,7 @@ export function NoteEditor({
               ? dict.errors.actionNeeded
               : null;
     setTried(problem !== null);
-    if (!problem) note.edit({ lines, finish: "held" });
+    if (!problem) note.edit({ lines, finish: "held", from: outcome });
     else note.setError(problem);
     if (problem && unfinished) {
       const part = { action: "action", ownerId: "owner", dueOn: "due" }[missingIn(unfinished) ?? "action"];

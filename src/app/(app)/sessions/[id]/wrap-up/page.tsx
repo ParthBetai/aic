@@ -3,7 +3,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { WrapUp } from "@/components/app/WrapUp";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
-import { getSession, listActions, listParticipants } from "@/features/sessions/repo";
+import { getSession, listActions, listParticipants, recorded } from "@/features/sessions/repo";
 import { speechFor } from "@/features/speech/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime } from "@/lib/format";
@@ -42,6 +42,7 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
             sessionId={id}
             saved={{ body: session.note.body, version: session.note.version }}
             alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
+            outcome={recorded(session.outcome)}
             people={people}
             speech={speech}
             dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page, speech: dict.speech, brand: dict.brand }}
