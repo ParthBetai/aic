@@ -12,15 +12,15 @@ export interface AvailabilitySlot {
 }
 
 /**
- * True when the whole session fits a time the mentor shared. A mentor who shared none is never "outside".
+ * True when the whole session fits a time the mentor shared. A mentor who shared none is outside only on a day off.
  * shortcut: a session across two touching slots counts as outside; join slots first if mentors enter them that way.
  */
 export function isWithinAvailability(
   slots: ReadonlyArray<AvailabilitySlot>,
   startsAt: Date,
-  minutes: number
+  minutes: number,
+  now = new Date()
 ): boolean {
-  if (slots.length === 0) return true;
   const toMinutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
   const date = istDay(startsAt);
   const weekday = new Date(date).getUTCDay();
@@ -31,8 +31,9 @@ export function isWithinAvailability(
   const blocked = today.some(
     (s) => s.kind === "unavailable_override" && from < toMinutes(s.end) && to > toMinutes(s.start)
   );
+  const shared = slots.some((s) => s.kind === "recurring" || (s.kind === "available_override" && (s.date ?? "") >= istDay(now)));
   return (
     !blocked &&
-    today.some((s) => s.kind !== "unavailable_override" && from >= toMinutes(s.start) && to <= toMinutes(s.end))
+    (!shared || today.some((s) => s.kind !== "unavailable_override" && from >= toMinutes(s.start) && to <= toMinutes(s.end)))
   );
 }

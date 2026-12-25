@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import nodemailer from "nodemailer";
 import { getDictionary, resolveLocale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
-import { getServerEnv } from "@/lib/env";
+import { getServerEnv, LOCAL_HOSTS } from "@/lib/env";
 
 /** Every kind of email with a subject and a body in the language files. */
 export type EmailKind = {
@@ -63,6 +63,8 @@ export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }>
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_SECURE,
+    // These emails carry sign-in codes. Without this, a server that offers no encryption gets them in plain text.
+    requireTLS: !LOCAL_HOSTS.includes(env.SMTP_HOST),
     ...(env.SMTP_USER && env.SMTP_PASS
       ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } }
       : {}),
@@ -98,7 +100,7 @@ export async function sendLinks(
   if (results.some((result) => result.status === "rejected")) throw new Error("An email did not go out");
 }
 
-export function readLocalInbox(): StoredLocalEmail[] {
+export function readLocalInbox(most = 100): StoredLocalEmail[] {
   if (!fs.existsSync(/* turbopackIgnore: true */ INBOX_DIR)) return [];
   const files = fs
     .readdirSync(/* turbopackIgnore: true */ INBOX_DIR)
@@ -107,7 +109,7 @@ export function readLocalInbox(): StoredLocalEmail[] {
     .reverse();
 
   const items: StoredLocalEmail[] = [];
-  for (const file of files.slice(0, 100)) {
+  for (const file of files.slice(0, most)) {
     const raw = fs.readFileSync(path.join(/* turbopackIgnore: true */ INBOX_DIR, file), "utf8");
     const parsed = JSON.parse(raw) as StoredLocalEmail;
     items.push(parsed);
@@ -118,5 +120,5 @@ export function readLocalInbox(): StoredLocalEmail[] {
 /** True when the message certainly never reached a mail server, so sending it again cannot make a second copy. */
 export function neverLeft(err: unknown): boolean {
   const { code, syscall } = err as { code?: string; syscall?: string };
-  return code === "EDNS" || code === "EAUTH" || code === "EENVELOPE" || syscall === "connect";
+  return code === "EDNS" || code === "EAUTH" || code === "EENVELOPE" || code === "ETLS" || syscall === "connect";
 }

@@ -14,6 +14,8 @@ async function describe(url: string): Promise<Record<string, string>> {
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
+    // A time zone set on one database is not in its backup, and the same moment would read differently in the copy.
+    await client.query("SET timezone TO 'UTC'");
     const found: Record<string, string> = {};
     const { rows } = await client.query<{ name: string }>(
       "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename"
@@ -29,11 +31,18 @@ async function describe(url: string): Promise<Record<string, string>> {
       `SELECT concat_ws('; ',
          (SELECT count(*) || ' policies ' || md5(string_agg(concat_ws(' ', tablename, policyname, roles, cmd, qual, with_check), '|' ORDER BY tablename, policyname)) FROM pg_policies),
          (SELECT count(*) || ' protected tables' FROM pg_class WHERE relrowsecurity AND relforcerowsecurity),
-         (SELECT count(*) || ' triggers' FROM pg_trigger WHERE NOT tgisinternal),
+         -- tgenabled: a trigger that is there but switched off protects nothing.
+         (SELECT count(*) || ' triggers ' || md5(string_agg(pg_get_triggerdef(oid) || tgenabled::text, '|' ORDER BY tgrelid::regclass::text, tgname))
+          FROM pg_trigger WHERE NOT tgisinternal),
          (SELECT count(*) || ' functions ' || md5(string_agg(pg_get_functiondef(p.oid), '|' ORDER BY p.oid::regprocedure::text))
           FROM pg_proc p WHERE pronamespace = 'public'::regnamespace AND prokind = 'f'),
-         (SELECT 'grants ' || md5(string_agg(concat_ws(' ', grantee, table_name, privilege_type), '|' ORDER BY grantee, table_name, privilege_type))
-          FROM information_schema.role_table_grants WHERE table_schema = 'public')) AS value`
+         (SELECT count(*) || ' views ' || md5(string_agg(concat_ws(' ', relname, reloptions, pg_get_viewdef(oid)), '|' ORDER BY relname))
+          FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'v'),
+         (SELECT 'grants ' || md5(string_agg(g, '|' ORDER BY g)) FROM (
+            SELECT concat_ws(' ', grantee, table_name, privilege_type) AS g FROM information_schema.role_table_grants WHERE table_schema = 'public'
+            UNION ALL
+            SELECT concat_ws(' ', grantee, routine_name, privilege_type) FROM information_schema.role_routine_grants WHERE routine_schema = 'public'
+          ) every_grant)) AS value`
     );
     found["access rules"] = rules.rows[0]?.value ?? "";
     return found;

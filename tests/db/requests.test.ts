@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { getRequest, listCandidates, listInvitations, type RequestState } from "@/features/requests/repo";
+import { getRequest, isOpen, listCandidates, listInvitations, type RequestState } from "@/features/requests/repo";
 import { closeDbPools, withAuthDb, withUserDb } from "@/lib/db";
+import { istDay } from "@/lib/format";
 
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [ADMIN, PM1, PM2, SUNITA, VIKRAM, MEERA, AARTI] = [1, 2, 3, 11, 12, 13, 24].map(person) as [
@@ -56,6 +57,40 @@ describe("a request for a specialist", () => {
       [invitation]
     );
     expect(rows).toEqual([{ today: true, days: 31 }]);
+  });
+
+  it("says on which day the mentor accepted, and when that time is over", async () => {
+    await invite(MEERA);
+    await owner.query(`ALTER TABLE specialist_requests DISABLE TRIGGER trg_specialist_requests_updated_at`);
+    await owner.query(`UPDATE specialist_requests SET updated_at = now() - INTERVAL '3 days' WHERE id = $1`, [id]);
+    await owner.query(`ALTER TABLE specialist_requests ENABLE TRIGGER trg_specialist_requests_updated_at`);
+    await answer(MEERA, "active");
+    const seen = () => withUserDb(PM2, (client) => getRequest(client, id));
+    expect(istDay((await seen())?.since)).toBe(istDay());
+    await owner.query(`UPDATE mentor_assignments SET starts_on = '2026-05-01', ends_on = '2026-05-31' WHERE id = $1`, [invitation]);
+    const after = await seen();
+    expect(after?.state).toBe("finished");
+    expect(istDay(after?.since)).toBe("2026-05-31");
+  });
+
+  it("ends one way when AIC changes its mind at the moment the mentor says yes", async () => {
+    await invite(MEERA);
+    const [change, yes] = await Promise.allSettled([
+      withUserDb(PM2, async (client) => {
+        await client.query(`SELECT 1 FROM specialist_requests WHERE id = $1 FOR UPDATE`, [id]);
+        const request = await getRequest(client, id);
+        await client.query(`SELECT pg_sleep(0.5)`);
+        if (!request || !isOpen(request)) throw new Error("too late");
+        await client.query(`UPDATE specialist_requests SET proposed_mentor_id = $2, status = 'mentor proposed' WHERE id = $1`, [id, SUNITA]);
+      }),
+      withUserDb(MEERA, async (client) => {
+        await client.query(`SELECT pg_sleep(0.2)`);
+        await client.query(`SELECT hold_request($1)`, [invitation]);
+        await client.query(`UPDATE mentor_assignments SET status = 'active' WHERE id = $1`, [invitation]);
+      }),
+    ]);
+    expect([change.status, yes.status]).toEqual(["fulfilled", "rejected"]);
+    expect(await state()).toBe("approve");
   });
 
   it("comes back when the mentor says no, or says nothing for two days", async () => {

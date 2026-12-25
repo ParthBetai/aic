@@ -13,7 +13,6 @@ export interface SessionRecordRow {
   mfa_verified_at: Date | null;
   revoked_at: Date | null;
   expires_at: Date;
-  mfa_enrolled_at: Date | null;
 }
 
 export interface ActiveSessionSummary {
@@ -152,11 +151,9 @@ export async function lookupSessionByTokenHash(tokenHash: string): Promise<Sessi
         p.language,
         s.mfa_verified_at,
         s.revoked_at,
-        s.expires_at,
-        m.enrolled_at AS mfa_enrolled_at
+        s.expires_at
       FROM auth_sessions s
       JOIN profiles p ON p.id = s.person_id
-      LEFT JOIN auth_mfa m ON m.person_id = s.person_id
       WHERE s.token_hash = $1
       `,
       [tokenHash]

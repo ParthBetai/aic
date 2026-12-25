@@ -5,6 +5,8 @@ import type { ActionLine, NotePayload } from "@/features/sessions/schemas";
 export interface NoteDraft {
   body: string;
   baseVersion: number;
+  /** The shared words this person started from. While body is still the same, they have changed nothing. */
+  baseBody?: string;
   lines: ActionLine[];
   nothing: boolean;
   suggested: NotePayload["suggested"];
@@ -13,6 +15,13 @@ export interface NoteDraft {
   inflight: NotePayload | null;
   conflict: { body: string; version: number } | null;
 }
+
+// Here and not beside the schemas: those bring the whole validation library, which the browser does not need.
+/** A line nobody wrote in counts as no line. */
+export const isBlank = (line: ActionLine): boolean => !line.action.trim() && !line.dueOn && !line.ownerId;
+/** The first part that still has to be filled in. */
+export const missingIn = (line: ActionLine): "action" | "ownerId" | "dueOn" | null =>
+  !line.action.trim() ? "action" : !line.ownerId ? "ownerId" : !line.dueOn ? "dueOn" : null;
 
 const prefix = (userId: string) => `aic-note:${userId}:`;
 export const draftKey = (userId: string, sessionId: string) => prefix(userId) + sessionId;

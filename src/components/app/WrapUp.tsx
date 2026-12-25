@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { NoteConflict, SaveStatus } from "@/components/app/NoteStatus";
 import { Speak, type SpeakProps } from "@/components/app/Speak";
 import { Button } from "@/components/ui/Button";
+import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
+import { isBlank, missingIn } from "@/features/sessions/draft-store";
 import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";
@@ -23,22 +25,31 @@ export interface WrapUpProps {
   userName: string;
   sessionId: string;
   saved: SavedNote;
+  alreadyShared: boolean;
   people: ReadonlyArray<Participant>;
   speech: SpeakProps["speech"];
   dict: Pick<Dictionary, "wrapUp" | "room" | "errors" | "page" | "speech" | "brand">;
 }
 
-export function WrapUp({ userId, userName, sessionId, saved, people, speech, dict }: WrapUpProps) {
+export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, people, speech, dict }: WrapUpProps) {
   const text = dict.wrapUp;
   const ready = useReady();
   const note = useNoteDraft({ userId, sessionId, saved, failedText: dict.errors.notSaved });
   const [step, setStep] = useState<Step>("met");
+  // As it was when the page opened: someone else sharing meanwhile must not hide what is being written here.
+  const [sharedBefore] = useState(alreadyShared);
   const [when, setWhen] = useState({ date: "", time: "" });
   const [speaking, setSpeaking] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** After a failed press, each empty part says so itself. */
+  const [tried, setTried] = useState(false);
   const line = note.lines[0];
+  /** Written in the session room, which shares these notes. They are changed there. */
+  const others = note.lines.slice(1).filter((other) => !isBlank(other));
+  const nothing = note.nothing && others.length === 0;
 
-  const done = note.finished ?? note.finishing;
+  const unsent = note.waiting || note.lines.length > 0;
+  const done = note.finished ?? note.finishing ?? (sharedBefore && !unsent ? "held" : null);
   // Each step replaces the last, so the new question takes the focus and is read out.
   useEffect(() => {
     if (step !== "met" || done) heading.current?.focus();
@@ -49,7 +60,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
       ? text.thanksWaiting
       : { held: text.thanksShared, missed: text.thanksMissed, moved: text.thanksMoved }[done];
     return (
-      <div className="stack-24">
+      <div className="stack-24" aria-live="polite">
         <h1 ref={heading} tabIndex={-1}>
           {fill(thanks, { name: userName })}
         </h1>
@@ -72,12 +83,19 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
     setStep("who");
   };
   const setLine = (patch: Partial<NonNullable<typeof line>>) => {
-    if (line) note.edit({ lines: [{ ...line, ...patch }] });
+    note.edit({ lines: note.lines.map((other, index) => (index === 0 ? { ...other, ...patch } : other)) });
   };
   const share = () => {
-    if (note.nothing) note.edit({ lines: [], finish: "held" });
-    else if (!line?.action.trim() || !line.ownerId || !line.dueOn) note.setError(dict.errors.actionNeeded);
-    else note.edit({ finish: "held" });
+    const lines = nothing ? [] : note.lines.filter((other) => !isBlank(other));
+    const missing = line && lines.includes(line) ? missingIn(line) : null;
+    setTried(missing !== null);
+    if (missing) {
+      note.setError(null);
+      const first = { action: "wrap-action", ownerId: `wrap-owner-${people[0]?.id}`, dueOn: "wrap-due" }[missing];
+      document.getElementById(first)?.focus();
+    } else if (lines.some((other) => missingIn(other))) note.setError(dict.errors.actionUnfinished);
+    else if (lines.length === 0 && !nothing) note.setError(dict.errors.actionNeeded);
+    else note.edit({ lines, finish: "held" });
   };
   const suggest = () => {
     if (!when.date || !when.time) note.setError(dict.errors.badDate);
@@ -92,9 +110,12 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
       {text.back}
     </Button>
   );
+  const missing = (part: "action" | "ownerId" | "dueOn") =>
+    tried && line && !isBlank(line) && !line[part].trim() ? { error: dict.errors.required } : {};
   const error = note.error ? <Message tone="error">{note.error}</Message> : null;
 
-  if (note.conflict) return <NoteConflict note={note} text={dict.room} />;
+  // Someone who is speaking finishes first. What they say goes into their own version.
+  if (note.conflict && !speaking) return <NoteConflict note={note} text={dict.room} alone />;
 
   if (step === "met") {
     return (
@@ -162,7 +183,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
           <TextAreaField
             id="note-body"
             label={dict.room.notes}
-            hint={text.howHint}
+            hint={`${text.howHint} ${dict.room.notesHint}`}
             rows={8}
             maxLength={20_000}
             value={note.body}
@@ -188,7 +209,7 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
       <h1 ref={heading} tabIndex={-1}>
         {text.who}
       </h1>
-      {note.nothing ? null : (
+      {nothing ? null : (
         <>
           <TextField
             id="wrap-action"
@@ -196,12 +217,14 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
             hint={text.whatNextHint}
             maxLength={500}
             value={line?.action ?? ""}
+            {...missing("action")}
             onChange={(event) => setLine({ action: event.target.value })}
           />
-          <div role="group" aria-label={text.who} className="stack-12">
+          <div role="group" aria-label={text.who} aria-describedby={missing("ownerId").error ? "wrap-owner-error" : undefined} className="stack-12">
             {people.map((person) => (
               <Button
                 key={person.id}
+                id={`wrap-owner-${person.id}`}
                 size="large"
                 variant="secondary"
                 className={styles.choice ?? ""}
@@ -211,22 +234,42 @@ export function WrapUp({ userId, userName, sessionId, saved, people, speech, dic
                 {person.id === userId ? `${person.name} (${dict.page.you})` : person.name}
               </Button>
             ))}
+            {missing("ownerId").error ? (
+              <p id="wrap-owner-error" role="alert" className={styles.fieldError}>
+                {dict.errors.required}
+              </p>
+            ) : null}
           </div>
           <TextField
             id="wrap-due"
             type="date"
             label={dict.room.due}
             value={line?.dueOn ?? ""}
+            {...missing("dueOn")}
             onChange={(event) => setLine({ dueOn: event.target.value })}
           />
         </>
       )}
-      <CheckboxField
-        id="wrap-nothing"
-        label={dict.room.nothing}
-        checked={note.nothing}
-        onChange={(event) => note.edit({ nothing: event.target.checked })}
-      />
+      {others.length > 0 ? (
+        <div className={`stack-8 ${styles.userText}`}>
+          <p>{text.alsoAgreed}</p>
+          <ul>
+            {others.map((other) => (
+              <li key={other.id}>{other.action.trim() || text.noWords}</li>
+            ))}
+          </ul>
+          <p>
+            <AppLink href={`/sessions/${sessionId}`}>{text.changeOthers}</AppLink>
+          </p>
+        </div>
+      ) : (
+        <CheckboxField
+          id="wrap-nothing"
+          label={dict.room.nothing}
+          checked={note.nothing}
+          onChange={(event) => note.edit({ nothing: event.target.checked })}
+        />
+      )}
       {error}
       <div className="row-wrap">
         <Button size="large" onClick={share}>

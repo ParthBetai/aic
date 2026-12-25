@@ -10,7 +10,7 @@ export const POST = openRoute(inviteAcceptSchema, async ({ request, input, dict,
     if (result.reason === "rate_limited") return jsonNoStore({ error: dict.auth.tooManyAttemptsError }, 429);
     return jsonNoStore({ error: dict.auth.invalidInviteBody }, 400);
   }
-  const response = jsonNoStore({ nextPath: result.user.mfaRequired ? "/mfa" : "/", role: result.user.role }, 201);
+  const response = jsonNoStore({ nextPath: result.user.mfaRequired ? "/mfa" : "/" }, 201);
   setSessionCookie(response, result.rawToken);
   setLocaleCookie(response, result.user.language);
   return response;

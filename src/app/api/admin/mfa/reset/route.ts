@@ -8,5 +8,5 @@ export const POST = openRoute(mfaResetSchema, async ({ input, dict }) => {
   if (!user || user.role !== "admin" || !user.mfaVerified) return jsonNoStore({ error: dict.errors.noAccess }, 403);
   const result = await resetUserMfa({ adminUser: user, targetPersonId: input.personId });
   if (!result.ok) return jsonNoStore({ error: dict.auth.mfaResetFailed }, result.reason === "forbidden" ? 403 : 404);
-  return jsonNoStore({ message: dict.auth.mfaResetDone, sessionsRevoked: result.sessionsRevoked });
+  return jsonNoStore({ message: dict.auth.mfaResetDone });
 });

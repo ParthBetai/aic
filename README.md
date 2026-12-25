@@ -13,6 +13,8 @@ CREATE ROLE aic_owner LOGIN SUPERUSER PASSWORD 'local_dev_owner_change_me';
 CREATE DATABASE aic_workspace OWNER aic_owner;
 ```
 
+On a hosted service without superusers, give `aic_owner` the `BYPASSRLS` attribute instead. The access rules look people up through functions that run as this account, so without it nobody sees anything. `npm run db:check-rls` says so if it is missing.
+
 Run:
 
 ```sh
@@ -31,12 +33,12 @@ The running application never uses `DATABASE_ADMIN_URL` or the table owner role:
 - `DATABASE_AUTH_URL` (`aic_auth`): separate unprivileged (`NOBYPASSRLS`) role limited to sign in (OTP), joining (invitations/consent/profile insert), second step (MFA), rate-limit buckets, session lookup/creation, and audit log inserts. It cannot read startups, finances, notes, or audit log contents.
 - `DATABASE_ADMIN_URL` (`aic_owner`): used only by background jobs (`job`) and CLI scripts (`db:migrate`, `db:rollback`, `db:check-rls`, `db:seed`).
 
-Every setting is explained in `.env.example`. One to know: `SPEECH_SERVICE=test` always returns the same sample words. Use `off` where real people write notes, until AIC chooses a service.
+Every setting is explained in `.env.example`. At a public address the server stops at start-up when one is missing or unsafe, and names it. One to know: `SPEECH_SERVICE=test` always returns the same sample words. Use `off` where real people write notes, until AIC chooses a service.
 
 ## Finding your way
 
 - `src/features/*`: rules and database reads for startups, mentoring, sessions and reports.
-- `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in. `openRoute()` is for the few requests made before signing in.
+- `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in. `openRoute()` is for signing in, joining, the second step and signing out, and for an admin's invitations and second-step resets. Those routes check the person themselves.
 - `src/app/(app)`: the pages. `src/app/api`: one route for each change.
 
 ## Checks and tests

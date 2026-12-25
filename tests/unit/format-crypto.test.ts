@@ -13,7 +13,7 @@ import {
   normalizeEmail,
   sha256Hex,
   timingSafeEqualHex,
-  verifyTotpCode,
+  verifyTotpCodeWithStep,
 } from "@/lib/crypto";
 
 describe("format helpers", () => {
@@ -64,10 +64,10 @@ describe("crypto helpers", () => {
     const now = 1_798_000_000_000;
     const code = computeTotpCode(secret, now);
     expect(code).toMatch(/^\d{6}$/);
-    expect(verifyTotpCode(secret, code, now)).toBe(true);
-    expect(verifyTotpCode(secret, code, now + 29_000)).toBe(true);
-    expect(verifyTotpCode(secret, code, now + 120_000)).toBe(false);
-    expect(verifyTotpCode(secret, "abcdef", now)).toBe(false);
+    expect(verifyTotpCodeWithStep(secret, code, now).valid).toBe(true);
+    expect(verifyTotpCodeWithStep(secret, code, now + 29_000).valid).toBe(true);
+    expect(verifyTotpCodeWithStep(secret, code, now + 120_000).valid).toBe(false);
+    expect(verifyTotpCodeWithStep(secret, "abcdef", now).valid).toBe(false);
     expect(buildTotpUri({ issuer: "AIC Workspace", label: "admin@aic.test", secretBase32: secret })).toContain(
       "otpauth://totp/"
     );

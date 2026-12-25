@@ -67,7 +67,7 @@ export async function listManagers(client: PoolClient): Promise<PersonOption[]> 
 export async function listFounders(client: PoolClient, startupId: string): Promise<PersonOption[]> {
   const result = await client.query<PersonOption>(
     `SELECT p.id, p.full_name AS name FROM startup_members sm JOIN profiles p ON p.id = sm.founder_id
-     WHERE sm.startup_id = $1 ORDER BY p.full_name`,
+     WHERE sm.startup_id = $1 AND p.status = 'active' ORDER BY p.full_name`,
     [startupId]
   );
   return result.rows;

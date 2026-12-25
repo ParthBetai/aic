@@ -31,9 +31,9 @@ function fromLate(session: LateSession, dict: Dictionary): TodayItem {
   const missed: TodayAction = {
     label: text.didNotMeet,
     url: outcome,
-    body: { status: "missed" },
+    body: { status: "missed", from: "planned" },
     done: text.markedMissed,
-    undo: { url: outcome, body: { status: "planned" } },
+    undo: { url: outcome, body: { status: "planned", from: "missed" } },
   };
   return {
     id: `late-${session.id}`,
@@ -42,7 +42,8 @@ function fromLate(session: LateSession, dict: Dictionary): TodayItem {
     since: session.endsAt,
     serious: true,
     actions: session.answered ? nudge : [...nudge, missed],
-    links: session.answered ? [{ href: `/sessions/${session.id}`, label: text.writeNotes }] : [],
+    // With nobody left to remind, staff must also be able to say that it was held.
+    links: session.answered || !session.mentorId ? [{ href: `/sessions/${session.id}`, label: text.writeNotes }] : [],
   };
 }
 
@@ -91,7 +92,7 @@ function fromQuiet(startup: StartupSummary, dict: Dictionary): TodayItem {
 function fromRequest(request: RequestRow, isAdmin: boolean, dict: Dictionary): TodayItem | null {
   const text = dict.requests;
   const names = { startup: request.startupName, name: request.mentorName ?? dict.page.formerMentor };
-  const item = { id: `request-${request.id}`, detail: `“${request.need}”`, since: request.since, serious: true };
+  const item = { id: `request-${request.id}`, detail: `“${request.need.trim().replace(/[.।]$/, "")}”`, since: request.since, serious: true };
   const link = (label: string) => [{ href: `/requests/${request.id}`, label }];
   if (request.state === "approve") {
     if (!isAdmin || !request.mentorId) return null;

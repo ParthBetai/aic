@@ -196,17 +196,23 @@ describe("Part A hardening: aic_auth isolation, IP rate limits, TOTP replay, MFA
 
   it("rate-limits by hashed IP before sign-in without storing raw IP addresses", async () => {
     const rawIp = "203.0.113.250";
-    // 20 requests allowed per IP in 15 min window.
-    for (let i = 0; i < 20; i += 1) {
+    // 100 requests allowed per IP in 15 min window: a cohort signs in from one hall.
+    for (let i = 0; i < 100; i += 1) {
       const res = await requestSignInOtp(`nobody-${i}@aic.test.invalid`, rawIp);
       expect(res.ok).toBe(true);
     }
     const blocked = await requestSignInOtp("nobody-final@aic.test.invalid", rawIp);
     expect(blocked).toEqual({ ok: false, rateLimited: true });
 
-    // Invitation lookup IP limit: 30 opens allowed, 31st blocked.
+    // A stranger who knows an email uses up their own five tries, not those of its owner.
+    const ask = (ip: string) => requestSignInOtp("known@aic.test.invalid", ip);
+    for (let i = 0; i < 5; i += 1) expect((await ask("203.0.113.252")).ok).toBe(true);
+    expect((await ask("203.0.113.252")).ok).toBe(false);
+    expect((await ask("203.0.113.253")).ok).toBe(true);
+
+    // Invitation lookup IP limit: 100 opens allowed, 101st blocked.
     const rawInviteIp = "203.0.113.251";
-    for (let i = 0; i < 30; i += 1) {
+    for (let i = 0; i < 100; i += 1) {
       await lookupInvitationByToken("x".repeat(32), rawInviteIp);
     }
     const blockedInvite = await lookupInvitationByToken("x".repeat(32), rawInviteIp);

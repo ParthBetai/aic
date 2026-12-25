@@ -13,6 +13,7 @@ import { useReady } from "@/lib/use-ready";
 
 export interface JoinFormProps {
   token: string;
+  noticeVersion: string;
   initialLocale: AppLocale;
   labels: Dictionary["auth"];
   requiredText: string;
@@ -20,6 +21,7 @@ export interface JoinFormProps {
 
 export function JoinForm({
   token,
+  noticeVersion,
   initialLocale,
   labels,
   requiredText,
@@ -53,6 +55,7 @@ export function JoinForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           token,
+          noticeVersion,
           fullName: form.get("fullName"),
           language: form.get("language"),
           adultConfirmed,
@@ -64,13 +67,13 @@ export function JoinForm({
       const data = (await response.json()) as { nextPath?: string; error?: string; field?: string };
       if (!response.ok) {
         setError({ text: data.error ?? labels.noAnswer, field: data.field });
+        setBusy(false);
         return;
       }
       router.push(data.nextPath ?? "/");
       router.refresh();
     } catch {
       setError({ text: labels.noAnswer });
-    } finally {
       setBusy(false);
     }
   };

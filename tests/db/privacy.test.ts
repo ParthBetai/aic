@@ -1,13 +1,15 @@
 import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "pg";
-import { getPerson, getKeptUntil, listPeople, releaseWork } from "@/features/people/repo";
+import { saveEmail } from "@/features/people/details";
+import { getPerson, getKeptUntil, listChanges, listPeople, releaseWork } from "@/features/people/repo";
 import { collectPersonalData, listDataRequests, listNotices } from "@/features/privacy/repo";
 import { applyRetention } from "@/jobs/retention";
 import { closeDbPools, withUserDb } from "@/lib/db";
 
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const [ADMIN, PM1, SUNITA, FARHAN, AARTI] = [1, 2, 11, 21, 24].map(person) as [string, string, string, string, string];
+const [ADMIN, PM1, SUNITA, DEVENDRA, FARHAN, AARTI] = [1, 2, 11, 14, 21, 24].map(person) as [string, string, string, string, string, string];
+const DECCAN = "30000000-0000-4000-8000-000000000003";
 const owner = new Client({ connectionString: process.env.DATABASE_ADMIN_URL });
 const run = (who: string, sql: string, params: unknown[] = []) => withUserDb(who, (client) => client.query(sql, params));
 const count = async (sql: string, params: unknown[] = []) =>
@@ -34,6 +36,16 @@ describe("closing an account", () => {
   it("hides the person from everyone but admins at once, and ends their part in running work", async () => {
     const seen = () => withUserDb(PM1, (client) => getPerson(client, SUNITA));
     expect((await seen())?.name).toBeTruthy();
+    const request = crypto.randomUUID();
+    await owner.query(
+      `INSERT INTO specialist_requests (id, startup_id, need, requested_by, proposed_mentor_id, status) VALUES ($1, $2, 'Help', $3, $4, 'approved')`,
+      [request, DECCAN, AARTI, SUNITA]
+    );
+    await owner.query(
+      `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status, invited_at, specialist_request_id)
+       VALUES ($1, $2, 'specialist', CURRENT_DATE, CURRENT_DATE + 31, 'invited', now(), $3)`,
+      [DECCAN, SUNITA, request]
+    );
     await withUserDb(ADMIN, async (client) => {
       await releaseWork(client, SUNITA);
       await client.query(`UPDATE profiles SET status = 'closed' WHERE id = $1`, [SUNITA]);
@@ -44,6 +56,9 @@ describe("closing an account", () => {
     expect(row).toMatchObject({ status: "closed", closedAt: expect.any(Date) as Date });
     expect(await count(`mentor_assignments WHERE mentor_id = $1 AND status IN ('active', 'invited')`, [SUNITA])).toBe(0);
     expect(await count(`auth_sessions WHERE person_id = $1 AND revoked_at IS NULL`, [SUNITA])).toBe(0);
+    // What she was asked for is open again, so the founder can still take it back.
+    const withdrawn = await run(AARTI, `UPDATE specialist_requests SET status = 'withdrawn' WHERE id = $1 AND proposed_mentor_id IS NULL`, [request]);
+    expect(withdrawn.rowCount).toBe(1);
   });
 
   it("is final, and never leaves AIC without an admin", async () => {
@@ -76,8 +91,25 @@ describe("a person's own data", () => {
     expect(other).toMatchObject({ account: null, email: null, optional_uses: [], data_requests: [], notes_written: [] });
     const complete = (await withUserDb(ADMIN, (client) => collectPersonalData(client, FARHAN))) as { email: string };
     expect(complete.email).toContain("@");
+    await owner.query(
+      `INSERT INTO session_note_conflicts (session_id, body, author_id, base_version, resolved_at)
+       VALUES ('60000000-0000-4000-8000-000000000001', 'Written offline', $1, 1, now())`,
+      [SUNITA]
+    );
+    expect(await withUserDb(ADMIN, (client) => collectPersonalData(client, SUNITA))).toMatchObject({
+      replaced_versions_of_notes: [{ body: "Written offline" }],
+    });
     expect((await withUserDb(AARTI, (client) => listDataRequests(client))).filter((r) => r.personId !== AARTI)).toEqual([]);
     expect(await withUserDb(AARTI, listPeople)).not.toContainEqual(expect.objectContaining({ id: FARHAN }));
+  });
+
+  it("holds a former mentor's notes for as long as they may read them, without naming the startup", async () => {
+    const own = (await withUserDb(DEVENDRA, (client) => collectPersonalData(client, DEVENDRA))) as { mentoring: unknown[]; notes_written: unknown[] };
+    expect(own.mentoring).toEqual([expect.objectContaining({ startup: null, status: "ended" })]);
+    expect(own.notes_written).toEqual([expect.objectContaining({ session: null, body: "Final handover completed for Kaveri discovery phase." })]);
+    const kept = (who: string) => withUserDb(who, (client) => getKeptUntil(client, DEVENDRA));
+    expect((await kept(DEVENDRA))?.records).toBeInstanceOf(Date);
+    expect(await kept(DEVENDRA)).toMatchObject({ records: (await kept(ADMIN))?.records });
   });
 
   it("says until when each kind of record is kept, and lets nobody but an admin read the table behind it", async () => {
@@ -85,6 +117,8 @@ describe("a person's own data", () => {
     const days = ((kept?.account.getTime() ?? 0) - Date.now()) / 86_400_000;
     expect(Math.round(days)).toBe(365);
     expect(kept?.records).toBeInstanceOf(Date);
+    // Someone who only planned the sessions stands in the same records.
+    expect((await withUserDb(PM1, (client) => getKeptUntil(client, PM1)))?.records).toBeInstanceOf(Date);
     expect((await run(FARHAN, "SELECT 1 FROM retention_rules")).rowCount).toBe(0);
   });
 
@@ -96,7 +130,20 @@ describe("a person's own data", () => {
     const after = await withUserDb(FARHAN, listNotices);
     expect(after.map((notice) => notice.version)).toEqual(["2.0-test", ...before.map((notice) => notice.version)]);
     await expect(add("2.0-test")).rejects.toMatchObject({ code: "23505" });
+    expect((await run(ADMIN, `UPDATE notices SET body = 'Other' WHERE version = '2.0-test'`)).rowCount).toBe(0);
+    expect((await run(ADMIN, `DELETE FROM notices WHERE version = '2.0-test'`)).rowCount).toBe(0);
     await expect(run(FARHAN, `INSERT INTO notices (version, language, body) VALUES ('x', 'en', 'x')`)).rejects.toMatchObject({ code: "42501" });
+  });
+});
+
+describe("recent changes", () => {
+  it("show an afternoon of typing as one line", async () => {
+    const note = `UPDATE session_notes SET version = version + 1 WHERE session_id = '60000000-0000-4000-8000-000000000001'`;
+    const lines = async () =>
+      (await withUserDb(ADMIN, (client) => listChanges(client, 100))).filter((row) => row.recordType === "session_notes" && row.who === "Rohan Kulkarni");
+    for (let i = 0; i < 3; i += 1) await run(PM1, note);
+    expect(await lines()).toEqual([expect.objectContaining({ action: "record_updated" })]);
+    expect(await count(`audit_log WHERE record_type = 'session_notes' AND actor_id = $1`, [PM1])).toBe(3);
   });
 });
 
@@ -149,6 +196,24 @@ describe("the nightly clean-up", () => {
     const { rows } = await owner.query(`SELECT dry_run, removed_counts FROM retention_runs ORDER BY ran_at DESC LIMIT 3`);
     expect(rows.map((row: { dry_run: boolean }) => row.dry_run)).toEqual([false, false, true]);
     expect(JSON.stringify(rows)).not.toContain("Test Person");
+  });
+
+  it("erases the first address of someone whose address was corrected later", async () => {
+    const id = await newPerson("mentor");
+    const invited = `invitations WHERE email_normalized LIKE '%${id}@aic.test.invalid'`;
+    await owner.query(
+      `INSERT INTO invitations (email_normalized, token_hash, role, expires_at, accepted_at, invited_by) VALUES ($1, $1, 'mentor', now(), now(), $2)`,
+      [`${id}@aic.test.invalid`, ADMIN]
+    );
+    await withUserDb(ADMIN, (client) => saveEmail(client, id, `new-${id}@aic.test.invalid`));
+    await owner.query(`INSERT INTO data_requests (person_id, type, detail, due_on) VALUES ($1, 'correct', $2, CURRENT_DATE)`, [id, `Use new-${id}@aic.test.invalid`]);
+    await close(id);
+    await owner.query(`UPDATE profiles SET closed_at = now() - INTERVAL '366 days' WHERE id = $1`, [id]);
+    expect(await count(invited)).toBe(1);
+    await applyRetention(owner, { remove: true });
+    expect(await count(invited)).toBe(0);
+    expect(await count(`contact_emails WHERE person_id = $1`, [id])).toBe(0);
+    expect((await owner.query(`SELECT detail FROM data_requests WHERE person_id = $1`, [id])).rows).toEqual([{ detail: "—" }]);
   });
 
   it("keeps everything of a kind whose period is missing", async () => {

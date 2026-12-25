@@ -69,7 +69,10 @@ export function StartupList({ userId, month, rows, labels, values, allLabel }: S
       header: labels.sessionsThisMonth,
       numeric: true,
       render: (row) => (
-        <AppLink href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}>
+        <AppLink
+          href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
+          aria-label={`${labels.sessionsThisMonth}, ${row.name}: ${row.sessionsThisMonth}`}
+        >
           {row.sessionsThisMonth}
         </AppLink>
       ),

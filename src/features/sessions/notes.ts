@@ -75,7 +75,8 @@ export async function saveNotes(
   if (input.finish === "moved") {
     if (session.status !== "planned") throw new AppError("session_not_planned");
     if (!input.suggested) throw new AppError("badDate", "date");
-    await client.query(`UPDATE sessions SET suggested_starts_at = $2 WHERE id = $1`, [
+    // Sent again after AIC confirmed it, the same suggestion has nothing left to ask.
+    await client.query(`UPDATE sessions SET suggested_starts_at = $2 WHERE id = $1 AND starts_at <> $2`, [
       sessionId,
       istMoment(input.suggested.date, input.suggested.time),
     ]);

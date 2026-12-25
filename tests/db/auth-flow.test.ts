@@ -1,6 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
+import { NextRequest } from "next/server";
 import { Client } from "pg";
+import { z } from "zod";
+import { openRoute } from "@/features/auth/guard";
+import { en } from "@/i18n/en";
 import { closeDbPools } from "@/lib/db";
 import { resetServerEnvCache } from "@/lib/env";
 import { getLocalInboxDir, readLocalInbox } from "@/lib/email";
@@ -95,9 +99,9 @@ describe("end-to-end auth flow for all four roles", () => {
       email: "new-founder@aic.test.invalid",
       role: "founder",
     });
-    const token = new URL(invite.joinUrl).searchParams.get("token");
+    const token = new URL(invite?.joinUrl ?? "").searchParams.get("token");
     expect(token).toBeTruthy();
-    expect(invite.joinUrl).not.toContain("new-founder");
+    expect(invite?.joinUrl).not.toContain("new-founder");
 
     const lookup = await lookupInvitationByToken(token!, "198.51.100.1");
     expect(lookup.valid).toBe(true);
@@ -183,6 +187,61 @@ describe("end-to-end auth flow for all four roles", () => {
       await revokeAllOwnSessions(ver.user.id);
       expect(await getCurrentSessionUser(mfaOk.rawToken)).toBeNull();
     }
+  });
+
+  it("lets only the newest invitation work, and never retires one for an email that did not leave", async () => {
+    const invite = (role: "admin" | "mentor") => createInvitation({ adminUserId: ADMIN_ID, email: "new-mentor@aic.test.invalid", role });
+    const open = (link: string | undefined) => lookupInvitationByToken(new URL(link ?? "").searchParams.get("token") ?? "", "198.51.100.8");
+    const wrong = await invite("admin");
+    const right = await invite("mentor");
+    expect((await open(wrong?.joinUrl)).valid).toBe(false);
+    expect(await open(right?.joinUrl)).toMatchObject({ valid: true, role: "mentor" });
+
+    // Nothing listens on this port, so the next email cannot leave.
+    Object.assign(process.env, { EMAIL_TRANSPORT: "smtp", SMTP_HOST: "127.0.0.1", SMTP_PORT: "1" });
+    resetServerEnvCache();
+    try {
+      expect(await invite("mentor")).toBeNull();
+    } finally {
+      process.env.EMAIL_TRANSPORT = "file";
+      resetServerEnvCache();
+    }
+    expect((await open(right?.joinUrl)).valid).toBe(true);
+  });
+
+  it("keeps the newer of two invitations sent at the same moment, and the notice the person read", async () => {
+    const sent = await Promise.all(["admin", "mentor"].map((role) => createInvitation({ adminUserId: ADMIN_ID, email: "two@aic.test.invalid", role: role as "admin" | "mentor" })));
+    const tokens = sent.map((invitation) => new URL(invitation?.joinUrl ?? "").searchParams.get("token") ?? "");
+    const valid = await Promise.all(tokens.map(async (token) => (await lookupInvitationByToken(token, "198.51.100.8")).valid));
+    expect(valid.filter(Boolean)).toHaveLength(1);
+
+    const owner = new Client({ connectionString: ADMIN_URL });
+    await owner.connect();
+    try {
+      await owner.query(`INSERT INTO notices (version, language, body, published_at) VALUES ('8.0-read', 'en', 'Read', now()), ('9.0-newer', 'en', 'Newer', now() + INTERVAL '1 second')`);
+      const joined = await acceptInvitation({
+        token: tokens[valid.indexOf(true)] ?? "", fullName: "Two Invitations", language: "en", adultConfirmed: true, noticeVersion: "8.0-read",
+        consentPhoneReminders: false, consentSpeechToText: false, userAgent: null,
+      });
+      if (!joined.ok) throw new Error("joining failed");
+      const { rows } = await owner.query(`SELECT DISTINCT notice_version FROM consents WHERE person_id = $1`, [joined.user.id]);
+      expect(rows).toEqual([{ notice_version: "8.0-read" }]);
+    } finally {
+      await owner.query(`DELETE FROM notices WHERE version IN ('8.0-read', '9.0-newer')`);
+      await owner.end();
+    }
+  });
+
+  it("answers in plain words and logs no address when a mail server refuses one", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const refusal = Object.assign(new Error("550 <farhan@aic.test.invalid> rejected"), { code: "EENVELOPE", rejected: ["farhan@aic.test.invalid"] });
+    const route = openRoute(z.object({}), () => Promise.reject(refusal));
+    const origin = "http://127.0.0.1:3000";
+    const response = await route(new NextRequest(`${origin}/api/auth/request-otp`, { method: "POST", headers: { origin }, body: "{}" }));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: en.auth.noAnswer });
+    expect(log.mock.calls).toEqual([["Request failed", { code: "EENVELOPE" }]]);
+    log.mockRestore();
   });
 
   it("keeps a used sign-in going for 12 more hours, but never past seven days", async () => {

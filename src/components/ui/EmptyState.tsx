@@ -10,7 +10,7 @@ export interface EmptyStateProps {
 export function EmptyState({ title, body, action }: EmptyStateProps) {
   return (
     <div className={styles.emptyState}>
-      <h3>{title}</h3>
+      <h2 className={styles.sideHeading}>{title}</h2>
       <p className="muted-text">{body}</p>
       {action}
     </div>

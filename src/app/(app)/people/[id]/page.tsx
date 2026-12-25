@@ -7,7 +7,7 @@ import { TextField } from "@/components/ui/Field";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage } from "@/features/auth/guard";
-import { getKeptUntil, getPerson } from "@/features/people/repo";
+import { getKeptUntil, getPerson, listStartupChoices } from "@/features/people/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
@@ -18,10 +18,16 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const { user, dict } = page;
   const text = dict.people;
   const data = isUuid(id)
-    ? await withUserDb(user.id, async (client) => ({ person: await getPerson(client, id), kept: await getKeptUntil(client, id) }))
+    ? await withUserDb(user.id, async (client) => ({
+        person: await getPerson(client, id),
+        kept: await getKeptUntil(client, id),
+        startups: await listStartupChoices(client, id),
+      }))
     : null;
   if (!data?.person) notFound();
-  const { person, kept } = data;
+  const { person, kept, startups } = data;
+  const founderOf = startups.filter((startup) => startup.isFounder);
+  const others = startups.filter((startup) => !startup.isFounder);
   const field = { required: true, requiredText: dict.common.required };
   const send = { failedText: dict.errors.notSaved };
 
@@ -33,7 +39,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         </p>
         <h1>{person.name}</h1>
         <p>
-          {dict.roles[person.role]}.{" "}
+          {dict.roles[person.role]}
+          {dict.brand.stop}{" "}
           {person.closedAt
             ? fill(text.closedOn, { date: formatIstDate(person.closedAt, dict.brand.dateLocale) })
             : fill(text.joinedOn, { date: formatIstDate(person.createdAt, dict.brand.dateLocale) })}
@@ -49,6 +56,45 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <TextField id="phone" name="phone" type="tel" label={dict.privacy.phone} defaultValue={person.phone ?? ""} />
             </ApiForm>
           </section>
+          {person.role === "founder" ? (
+            <section className={`stack-12 ${styles.narrow}`} aria-labelledby="startups-heading">
+              <h2 id="startups-heading">{dict.startups.title}</h2>
+              {founderOf.length > 0 ? (
+                <ul className={styles.plainList}>
+                  {founderOf.map((startup) => (
+                    <li key={startup.id} className={styles.actionRow}>
+                      <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>
+                      <ApiForm
+                        {...send}
+                        action={`/api/people/${id}/startups`}
+                        values={{ startupId: startup.id, isFounder: false }}
+                        submitLabel={dict.mentors.remove}
+                        confirmLabel={text.removeConfirm}
+                        about={startup.name}
+                        variant="secondary"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{text.startupsNone}</p>
+              )}
+              {others.length > 0 ? (
+                <ApiForm {...send} action={`/api/people/${id}/startups`} values={{ isFounder: true }} submitLabel={text.addToStartup} variant="secondary" reset>
+                  <SelectField
+                    id="startupId"
+                    name="startupId"
+                    label={dict.startups.startup}
+                    options={[
+                      { value: "", label: dict.page.chooseOne },
+                      ...others.map((startup) => ({ value: startup.id, label: startup.name })),
+                    ]}
+                    {...field}
+                  />
+                </ApiForm>
+              ) : null}
+            </section>
+          ) : null}
           {person.id === user.id ? (
             <p>{text.ownAccount}</p>
           ) : (

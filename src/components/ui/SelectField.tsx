@@ -33,7 +33,7 @@ export function SelectField({
   return (
     <div className={styles.field}>
       <label htmlFor={id} className={styles.label}>
-        {label}
+        {label}{" "}
         {required && requiredText ? <span className={styles.requiredMark}>({requiredText})</span> : null}
       </label>
       {hint ? (

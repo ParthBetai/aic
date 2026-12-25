@@ -35,4 +35,11 @@ describe("mentor suggestions", () => {
     const [first] = suggestMentors(need, [mentor("X", { expertise: ["b2g sales", "pilots", "ale brewing", "hr and payroll"] })]);
     expect(first?.matches).toEqual(["b2g sales", "pilots"]);
   });
+
+  it("know that AI and HR are skills, and that \"to\" and \"us\" are not", () => {
+    const matches = (needed: string, expertise: string[]) =>
+      suggestMentors({ need: needed, vertical: "Emerging Tech" }, [mentor("X", { expertise })])[0]?.matches;
+    expect(matches("Help us choose an AI model", ["AI", "HR", "Go to market", "Selling to us companies"])).toEqual(["AI"]);
+    expect(matches("कीमत और बिक्री के लिए मदद", ["निर्यात और आयात"])).toEqual([]);
+  });
 });

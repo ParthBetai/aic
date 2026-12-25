@@ -72,7 +72,7 @@ export default async function MyDataPage() {
                 values={{ purpose, agreed: !on }}
                 submitLabel={fill(on ? text.turnOff : text.turnOn, { use: text.useNames[purpose] })}
                 variant="secondary"
-                failedText={dict.errors.notSaved}
+                failedText={dict.errors.noAnswer}
               />
             </li>
           ))}
@@ -82,7 +82,7 @@ export default async function MyDataPage() {
       <section className="stack-12" aria-labelledby="download-heading">
         <h2 id="download-heading">{text.download}</h2>
         <p>{text.downloadIntro}</p>
-        <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.notSaved} />
+        <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.noAnswer} />
       </section>
 
       <section className={`stack-12 ${styles.narrow}`} aria-labelledby="ask-heading">

@@ -60,7 +60,7 @@ export default async function TodayPage() {
                       links={item.links ?? []}
                       about={item.title}
                       undoLabel={dict.common.undo}
-                      failedText={dict.errors.notSaved}
+                      failedText={dict.errors.noAnswer}
                       mainFirst={index === 0}
                     />
                   </li>
@@ -89,7 +89,8 @@ export default async function TodayPage() {
                   <li key={session.id} className={styles.userText}>
                     <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
                     <p className="muted-text">
-                      {session.startupName}.{" "}
+                      {session.startupName}
+                      {dict.brand.stop}{" "}
                       {fill(text.remindedOn, {
                         name: session.mentorName ?? dict.page.formerMentor,
                         date: formatIstDate(session.nudgedAt ?? session.endsAt, locale),
@@ -144,7 +145,10 @@ export default async function TodayPage() {
                   header: dict.startups.sessionsThisMonth,
                   numeric: true,
                   render: (row) => (
-                    <AppLink href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}>
+                    <AppLink
+                      href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
+                      aria-label={`${dict.startups.sessionsThisMonth}, ${row.name}: ${row.planned}`}
+                    >
                       {row.planned}
                     </AppLink>
                   ),

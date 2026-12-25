@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isWithinAvailability, type AvailabilitySlot } from "@/features/mentoring/availability";
 import { lastSentence } from "@/features/sessions/last-sentence";
 import type { NoteDraft } from "@/features/sessions/draft-store";
-import { afterAnswer, nextPayload } from "@/features/sessions/use-note-draft";
+import { afterAnswer, follow, nextPayload } from "@/features/sessions/use-note-draft";
 import { figuresSchema } from "@/features/startups/schemas";
 import { shiftMonth } from "@/features/reports/counts";
 import { istMoment } from "@/lib/validation";
@@ -26,6 +26,17 @@ describe("availability", () => {
     expect(isWithinAvailability([tuesday, away], istMoment("2026-12-22", "10:00"), 60)).toBe(false);
     expect(isWithinAvailability([tuesday, away], istMoment("2026-12-29", "10:00"), 60)).toBe(true);
     expect(isWithinAvailability([tuesday, extra], istMoment("2026-12-23", "10:00"), 60)).toBe(true);
+  });
+
+  it("takes a day off, or a date that has passed, as silence about the other days", () => {
+    const off: AvailabilitySlot = { ...tuesday, kind: "unavailable_override", weekday: null, date: "2027-01-26" };
+    const once: AvailabilitySlot = { ...off, kind: "available_override", date: "2027-01-20" };
+    const at = (slots: AvailabilitySlot[], date: string, now: string) =>
+      isWithinAvailability(slots, istMoment(date, "11:00"), 60, istMoment(now, "09:00"));
+    expect(at([off], "2027-01-12", "2027-01-05")).toBe(true);
+    expect(at([off], "2027-01-26", "2027-01-05")).toBe(false);
+    expect(at([once], "2027-02-10", "2027-01-05")).toBe(false);
+    expect(at([once], "2027-02-10", "2027-01-21")).toBe(true);
   });
 
   it("never warns about a mentor who shared no times", () => {
@@ -69,6 +80,18 @@ describe("notes kept on the device", () => {
     const lines = [{ id: "a", action: "Send quote", ownerId: "b", dueOn: "2026-12-30" }];
     const rest = afterAnswer({ ...draft, lines, finish: "held", inflight: sent }, sent, { version: 1 });
     expect(rest && nextPayload(rest, { body: "First", version: 1 })).toMatchObject({ finish: "held", lines });
+  });
+
+  it("lets a colleague's words in while only an action is open, and keeps both once words were typed", () => {
+    const line = { id: "a", action: "Send quote", ownerId: "", dueOn: "" };
+    const open: NoteDraft = { ...draft, body: "Shared", baseBody: "Shared", baseVersion: 1, lines: [line] };
+    const newer = { body: "Shared, and more", version: 2 };
+    expect(follow(open, newer)).toMatchObject({ body: "Shared, and more", baseVersion: 2, lines: [line] });
+    expect(nextPayload(follow(open, newer), newer)).toBeNull();
+    expect(nextPayload(follow({ ...open, finish: "held" }, newer), newer)).toMatchObject({ body: "Shared, and more", baseVersion: 2 });
+    expect(follow({ ...open, body: "Mine" }, newer)).toMatchObject({ body: "Mine", baseVersion: 1 });
+    // The page can hold an older copy than the device. That is not a colleague's change.
+    expect(follow(open, { body: "Old", version: 0 })).toMatchObject({ body: "Shared", baseVersion: 1 });
   });
 
   it("sends nothing while two versions wait for a choice", () => {

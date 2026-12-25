@@ -9,6 +9,8 @@ import type { Dictionary } from "@/i18n/en";
 import { useReady } from "@/lib/use-ready";
 
 export interface MfaFormProps {
+  /** The page they were on the way to. */
+  next: string;
   labels: Dictionary["auth"];
   requiredText: string;
   alreadyEnrolled: boolean;
@@ -17,6 +19,7 @@ export interface MfaFormProps {
 }
 
 export function MfaForm({
+  next,
   labels,
   requiredText,
   alreadyEnrolled,
@@ -27,7 +30,6 @@ export function MfaForm({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [savedConfirmed, setSavedConfirmed] = useState(false);
-  const [nextPath, setNextPath] = useState("/");
   const [busy, setBusy] = useState(false);
   const ready = useReady();
 
@@ -45,25 +47,23 @@ export function MfaForm({
         body: JSON.stringify({ code }),
       });
       const data = (await response.json()) as {
-        nextPath?: string;
         recoveryCodes?: string[];
         error?: string;
       };
       if (!response.ok) {
         setErrorMessage(data.error ?? labels.mfaInvalidError);
+        setBusy(false);
         return;
       }
 
-      setNextPath(data.nextPath ?? "/");
       if (data.recoveryCodes && data.recoveryCodes.length > 0) {
         setRecoveryCodes(data.recoveryCodes);
         return;
       }
-      router.push(data.nextPath ?? "/");
+      router.push(next);
       router.refresh();
     } catch {
       setErrorMessage(labels.noAnswer);
-    } finally {
       setBusy(false);
     }
   };
@@ -91,7 +91,7 @@ export function MfaForm({
           <Button
             disabled={!savedConfirmed}
             onClick={() => {
-              router.push(nextPath);
+              router.push(next);
               router.refresh();
             }}
           >

@@ -13,8 +13,8 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
   const { dict, user } = page;
   const { startup } = await searchParams;
   const assignments = await withUserDb(user.id, listLiveAssignments);
-  const forStartup = assignments.filter((assignment) => assignment.startupId === startup);
-  const choices = forStartup.length > 0 ? forStartup : assignments;
+  // Coming from one startup, never offer the mentors of another.
+  const choices = startup ? assignments.filter((assignment) => assignment.startupId === startup) : assignments;
   const text = dict.sessions;
 
   return (
@@ -48,7 +48,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
             <DetailFields dict={dict} session={null} />
           </ApiForm>
         ) : (
-          <EmptyState title={dict.sessions.mentor} body={text.noAssignments} />
+          <EmptyState title={text.noMentor} body={text.noAssignments} />
         )}
       </div>
     </AppShell>

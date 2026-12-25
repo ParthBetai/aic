@@ -10,15 +10,20 @@ You see everything, invite people, and decide who mentors whom.
 | --- | --- |
 | Add a cohort or a startup | Startups, then Cohorts or Add a startup |
 | Invite a founder | The startup's page, Invite a founder |
+| Add a founder who already has an account, or remove one | People and access, their name, Startups |
 | Invite a mentor, portfolio manager or admin | Your name, People and access |
+| Take back an invitation | People and access, Invitations waiting, Withdraw |
 | Assign an anchor mentor | Mentoring, Mentors. An anchor supports 2 or 3 startups. A fourth is refused |
-| End a mentor's work | The mentor's page, End now. They lose the startup's record at once |
+| Change how long a mentor helps | The mentor's page, Change dates |
+| End a mentor's work | Cancel the sessions still planned with them, so that they are told. Then the mentor's page, End now. They lose the startup's record at once |
+| Fill in a mentor's profile or free times for them | The mentor's page, Edit profile, or Add time |
+| Correct a next action | The session, Change, under the action |
 | Decide on a request for help | Today, Approve and ask, or See other mentors |
 | Make the monthly report | Reports, choose the month, Print or save as PDF |
 
-**Changing or closing an account.** Open the person from People and access. A new role or a closed account signs them out at once. Closing is final. You are told first what else it ends. Sessions already planned are not cancelled for you.
+**Changing or closing an account.** Open the person from People and access. A new role or a closed account signs them out at once. Closing is final, and the same email address cannot be used again until the account is erased a year later. You are told first what else it ends. Sessions already planned are not cancelled for you.
 
-**Lost authenticator.** People and access, Reset a person's second step. Ring them on a number you already know before you do it.
+**Lost authenticator.** People and access, Reset a person's second step. Ring them on a number you already know before you do it. Only another admin can reset yours, so AIC always needs two.
 
 **Requests about personal data.** Open Data requests from your name. Each request shows its steps and the date it must be answered by, 30 days after it was made.
 

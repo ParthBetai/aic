@@ -131,7 +131,7 @@ function NoticeSection({
       <Disclosure summary={text.noticeNew}>
         <ApiForm action="/api/notices" submitLabel={text.noticePublish} variant="secondary" failedText={dict.errors.notSaved} reset>
           <TextField id="version" name="version" label={text.noticeVersion} hint={text.noticeVersionHint} maxLength={40} {...field} />
-          <TextAreaField id="en" name="en" label={text.noticeEnglish} rows={8} maxLength={20_000} {...field} />
+          <TextAreaField id="en" name="en" label={text.noticeEnglish} hint={text.noticeHint} rows={8} maxLength={20_000} {...field} />
           <TextAreaField id="hi" name="hi" label={text.noticeHindi} rows={8} maxLength={20_000} {...field} />
         </ApiForm>
       </Disclosure>

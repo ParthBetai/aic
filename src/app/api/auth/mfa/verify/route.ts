@@ -12,10 +12,7 @@ export const POST = openRoute(mfaVerifySchema, async ({ input, dict, clientIp })
       ? jsonNoStore({ error: dict.auth.tooManyAttemptsError }, 429)
       : jsonNoStore({ error: dict.auth.mfaInvalidError }, 401);
   }
-  const response = jsonNoStore({
-    nextPath: "/",
-    ...(result.recoveryCodesShownOnce ? { recoveryCodes: result.recoveryCodesShownOnce } : {}),
-  });
+  const response = jsonNoStore(result.recoveryCodesShownOnce ? { recoveryCodes: result.recoveryCodesShownOnce } : {});
   setSessionCookie(response, result.rawToken);
   return response;
 });

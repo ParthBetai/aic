@@ -1,17 +1,18 @@
 import { APP_CONFIG } from "@/config/app";
 import { AppError, userRoute } from "@/features/auth/guard";
 import { notifyRequest } from "@/features/requests/notify";
-import { getRequest, listCandidates } from "@/features/requests/repo";
+import { getRequest, isOpen, listCandidates } from "@/features/requests/repo";
 import { requestMentorSchema } from "@/features/requests/schemas";
 import { assertStaff } from "@/features/sessions/schedule";
 import { fill } from "@/i18n/fill";
+import { istDay } from "@/lib/format";
 
 /** A portfolio manager proposes this mentor. An admin approves and asks them, whoever was proposed before. */
 export const POST = userRoute(requestMentorSchema, async ({ user, input, id, client, dict, afterSave }) => {
   assertStaff(user);
   await client.query(`SELECT 1 FROM specialist_requests WHERE id = $1 FOR UPDATE`, [id]);
   const request = await getRequest(client, id);
-  if (!request || ["accepted", "declined", "withdrawn"].includes(request.state)) {
+  if (!request || !isOpen(request)) {
     throw new AppError("noAccess", undefined, 403);
   }
   const mentor = (await listCandidates(client, request)).find((candidate) => candidate.id === input.mentorId);
@@ -33,8 +34,8 @@ export const POST = userRoute(requestMentorSchema, async ({ user, input, id, cli
   await client.query(`DELETE FROM mentor_assignments WHERE specialist_request_id = $1 AND status = 'invited'`, [id]);
   await client.query(
     `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status, invited_at, specialist_request_id)
-     VALUES ($1, $2, 'specialist', CURRENT_DATE, CURRENT_DATE + $3::int, 'invited', now(), $4)`,
-    [request.startupId, mentor.id, APP_CONFIG.specialistDays, id]
+     VALUES ($1, $2, 'specialist', $5::date, $5::date + $3::int, 'invited', now(), $4)`,
+    [request.startupId, mentor.id, APP_CONFIG.specialistDays, id, istDay()]
   );
   afterSave(() => notifyRequest(id, "mentor", "invited", "/home"));
   return { message: fill(dict.requests.asked, { name: mentor.name }) };

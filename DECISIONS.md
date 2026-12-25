@@ -104,11 +104,49 @@
 - The browser tests use three browsers at once. Six ran an 8 GB computer out of memory and the longest tests timed out.
 - `npm run db:prove-restore` compares contents, access policies, triggers, functions and permissions, not only row counts.
 
+## What the pages were missing (24 December 2026)
+
+A check of every line of the brief's access table against the pages found rights the database gave and no page offered.
+
+- An admin fills in a mentor's profile and free times with the mentor's own forms. The request then names the mentor, and row level security refuses anyone else who does the same.
+- An admin changes the dates of a running assignment. The rules of length and of three startups apply again, and sessions left after the new last day are pointed out first.
+- Mentors and staff correct a next action's words, owner and date. There is no delete: an action nobody needs is marked done.
+- Phone numbers show on the startup's page, to staff only. Before this, agreeing to reminders by phone changed nothing.
+- Founders are invited from their startup, so nobody joins with nothing to see. Someone who already has an account is added from their own page instead.
+- Only the newest invitation to an address works, and an admin can withdraw it. Nobody can be invited before a privacy notice is published. The very first admin is the exception, because only an admin can publish one.
+- The language switch also changes the language of a signed-in person's emails.
+- Signing out asks once when notes on the device were never sent.
+- A server at a public address stops at start-up when a setting is missing or unsafe, and names the setting. The security review said this before it was true.
+- Today's date always means India's date and never comes from the time zone of the database. The database tests also pass with every connection twelve hours behind UTC.
+
+## What independent reviews found (25 December 2026)
+
+Five reviews each compared one part of the brief with the code and proved on the test database what they found. They were cut short, so screens, accounts and texts were then reviewed again to the end, and each finding was checked by someone who tried to disprove it. What held up is fixed. Access and business rules were not reviewed a second time.
+
+- An assignment's last day counts, so six months from 1 January end on 30 June. Before this, those dates asked for a written reason.
+- "How it is going" on Today speaks of the anchor mentor only, because the target of two sessions a month is theirs. The number beside it counts every session.
+- Reminders start again when a session is moved to a new time.
+- A request for help says when the mentor accepted, and when that work is over. If the mentor leaves before answering, the request is open again.
+- Open actions follow a mentor and a startup into a new assignment. Someone who has left cannot be given one.
+- Each person changes only their own optional uses, in the database too. The access test had expected otherwise, against section 4 of the brief.
+- "Phone reminders" means that the portfolio manager sees the number and reminds the person. The app sends nothing to a phone, and the text now says so.
+- After signing in, a person lands on the page their email named, and only ever on a page of this app.
+- Recent changes shows the same change by one person to one record on one day as one line. The log itself keeps every entry.
+- Words nobody touched follow a colleague's change. Only two people who both typed are asked to choose between versions.
+- The wrap-up shows one action and lists the others from the session page. It never drops one.
+- Notes that can no longer be sent, because the session was cancelled or is no longer theirs, can be read and removed from the line at the top of any page.
+- One email may ask for five codes in 15 minutes from one address and 30 in all. One address may make 100 tries, because a whole cohort can share AIC's connection.
+- The sign-in page answers before the email goes out, so that neither the wait nor a fault shows who has an account. The cost: someone whose email failed is not told, and asks for a new code.
+- A second startup with the same name in the same cohort is refused, because it is nearly always the same one sent twice.
+- When a closed account is erased, the text of its data requests goes too, because people write new addresses and numbers there.
+- A copy of a former mentor's own data holds the notes they may still read, and names no startup. The copy an admin sends holds everything.
+
 ## ElevenLabs look (24 December 2026)
 
 - The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.
 - Grey text, red and field borders are darker than in that design, to stay within WCAG AA. Amber stays for what needs attention, because the design has no warning colour.
 - EB Garamond stands in for Waldenburg, which needs a paid licence. Its lightest weight is 400, not 300.
+- The pictures in `docs/screenshots` show the look that was approved at each gate, before this change.
 - Its gradient orbs, hero sizes and 96px gaps are for marketing pages and are left out. Touch targets stay at 44px and text at 14px or more.
 
 ## Package justifications

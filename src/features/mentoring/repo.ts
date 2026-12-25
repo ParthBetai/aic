@@ -8,10 +8,11 @@ export interface MentorRow {
   headline: string;
   expertise: string[];
   verticals: string[];
+  active: boolean;
   anchorLoad: number;
 }
 
-const MENTOR_COLUMNS = `p.id, p.full_name AS name, COALESCE(mp.headline, '') AS headline,
+const MENTOR_COLUMNS = `p.id, p.full_name AS name, p.status = 'active' AS active, COALESCE(mp.headline, '') AS headline,
   COALESCE(mp.expertise, '{}') AS expertise, COALESCE(mp.verticals, '{}') AS verticals,
   (SELECT count(*)::int FROM mentor_assignments ma WHERE ma.mentor_id = p.id AND ma.kind = 'anchor'
      AND assignment_is_live(ma.status, ma.ends_on)) AS "anchorLoad"
@@ -54,7 +55,10 @@ export interface AssignmentRow {
   headline: string;
   expertise: string[];
   kind: "anchor" | "specialist";
+  startsOn: string;
   endsOn: string;
+  /** Why the length is unusual, in an admin's words. */
+  reason: string | null;
   live: boolean;
 }
 
@@ -67,6 +71,7 @@ export async function listAssignments(
     `SELECT ma.id, s.id AS "startupId", s.name AS "startupName", ma.mentor_id AS "mentorId",
             p.full_name AS "mentorName", COALESCE(mp.headline, '') AS headline,
             COALESCE(mp.expertise, '{}') AS expertise, ma.kind,
+            ma.starts_on::text AS "startsOn", ma.override_reason AS reason,
             LEAST(ma.ends_on, (ma.ended_at AT TIME ZONE 'Asia/Kolkata')::date)::text AS "endsOn",
             assignment_is_live(ma.status, ma.ends_on) AS live
      FROM mentor_assignments ma

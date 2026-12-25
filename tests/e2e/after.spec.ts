@@ -81,7 +81,7 @@ test("logs and emails hold no names, addresses, phone numbers or notes", async (
   const log = fs.readFileSync(SERVER_LOG, "utf8");
   expect(log.length).toBeGreaterThan(0);
   expect(find(log)).toEqual([]);
-  const inbox = readLocalInbox();
+  const inbox = readLocalInbox(Infinity);
   expect(inbox.length).toBeGreaterThan(10);
   for (const email of inbox) expect(find(`${email.subject}\n${email.text}`), email.subject).toEqual([]);
 });

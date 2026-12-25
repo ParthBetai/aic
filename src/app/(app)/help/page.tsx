@@ -76,7 +76,7 @@ export default async function HelpPage() {
                       action={`/api/requests/${request.id}/close`}
                       values={{ reason: "" }}
                       submitLabel={text.withdraw}
-                      failedText={dict.errors.notSaved}
+                      failedText={dict.errors.noAnswer}
                       variant="secondary"
                     />
                   ) : null}

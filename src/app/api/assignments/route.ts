@@ -22,7 +22,7 @@ export const POST = userRoute(assignmentSchema, async ({ user, input, client, di
   );
   await client.query(
     `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status, override_reason)
-     VALUES ($1, $2, 'anchor', $3, ($3::date + make_interval(months => $4))::date, 'active', NULLIF($5, ''))`,
+     VALUES ($1, $2, 'anchor', $3, ($3::date + make_interval(months => $4) - INTERVAL '1 day')::date, 'active', NULLIF($5, ''))`,
     [input.startupId, input.mentorId, input.startsOn, input.months, input.overrideReason]
   );
   const mentor = await getMentor(client, input.mentorId);

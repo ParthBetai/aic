@@ -153,15 +153,6 @@ export function verifyTotpCodeWithStep(
   return { valid: false };
 }
 
-export function verifyTotpCode(
-  secretBase32: string,
-  candidate: string,
-  timestampMs = Date.now(),
-  windowSteps = 1
-): boolean {
-  return verifyTotpCodeWithStep(secretBase32, candidate, timestampMs, windowSteps).valid;
-}
-
 export function buildTotpUri(params: {
   issuer: string;
   label: string;

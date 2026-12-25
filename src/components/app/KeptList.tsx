@@ -14,6 +14,7 @@ export function KeptList({ kept, dict }: { kept: KeptUntil; dict: Dictionary }) 
         <li>{fill(text.keptAccount, { date: day(kept.account) })}</li>
         {kept.records ? <li>{fill(text.keptRecords, { date: day(kept.records) })}</li> : null}
         <li>{fill(text.keptConsents, { date: day(kept.consents) })}</li>
+        <li>{fill(text.keptSignIns, { date: day(kept.signIns) })}</li>
       </ul>
       <p>{fill(text.keptWhy, { why: APP_CONFIG.keepReasonPlaceholder })}</p>
     </div>

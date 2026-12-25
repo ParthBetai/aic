@@ -18,12 +18,13 @@ export interface Suggestion extends Candidate {
 }
 
 const LIMIT = 3;
-const SMALL_WORDS = new Set(["and", "for", "the", "with"]);
+const SMALL_WORDS = new Set("and for the with an as at be by do go he if in is it me my no of on or so to up us we am".split(" "));
 const words = (text: string): string[] =>
   text
     .toLowerCase()
     .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter((word) => word.length > 2 && !SMALL_WORDS.has(word));
+    // Two letters are a word only in the Latin script, as in AI, HR and UX.
+    .filter((word) => (word.length > 2 || /^[a-z0-9]{2}$/.test(word)) && !SMALL_WORDS.has(word));
 
 /** "pilots" matches "pilot". Shorter words must be the same. */
 const sameWord = (a: string, b: string): boolean => {

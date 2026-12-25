@@ -9,11 +9,14 @@ import type { Dictionary } from "@/i18n/en";
 import { useReady } from "@/lib/use-ready";
 
 export interface SignInFormProps {
+  /** The page they were on the way to, and the second step on the way there. */
+  next: string;
+  secondStep: string;
   labels: Dictionary["auth"];
   requiredText: string;
 }
 
-export function SignInForm({ labels, requiredText }: SignInFormProps) {
+export function SignInForm({ next, secondStep, labels, requiredText }: SignInFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -22,11 +25,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
   const [busy, setBusy] = useState(false);
   const ready = useReady();
 
-  const handleRequestOtp = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    // Uncontrolled inputs keep whatever was typed before this script loaded.
-    const email = String(new FormData(event.currentTarget).get("email"));
-    setEmail(email);
+  const requestCode = async (email: string) => {
     setBusy(true);
     setErrorMessage(null);
     setInfoMessage(null);
@@ -51,6 +50,14 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
     }
   };
 
+  const handleRequestOtp = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // Uncontrolled inputs keep whatever was typed before this script loaded.
+    const typed = String(new FormData(event.currentTarget).get("email"));
+    setEmail(typed);
+    void requestCode(typed);
+  };
+
   const handleVerifyOtp = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const code = new FormData(event.currentTarget).get("code");
@@ -66,13 +73,13 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
       const data = (await response.json()) as { nextPath?: string; error?: string };
       if (!response.ok) {
         setErrorMessage(data.error ?? labels.invalidCodeError);
+        setBusy(false);
         return;
       }
-      router.push(data.nextPath ?? "/");
+      router.push(data.nextPath === "/mfa" ? secondStep : next);
       router.refresh();
     } catch {
       setErrorMessage(labels.noAnswer);
-    } finally {
       setBusy(false);
     }
   };
@@ -98,6 +105,8 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             requiredText={requiredText}
             {...(errorMessage ? { error: errorMessage } : {})}
             defaultValue={email}
+            // Back from the code step, not on first arrival.
+            autoFocus={email !== ""}
           />
           <div>
             <Button type="submit" disabled={busy || !ready}>
@@ -110,6 +119,7 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
           <p className="muted-text">{email}</p>
           <TextField
             id="signin-code"
+            autoFocus
             name="code"
             type="text"
             inputMode="numeric"
@@ -127,15 +137,19 @@ export function SignInForm({ labels, requiredText }: SignInFormProps) {
             <Button type="submit" disabled={busy || !ready}>
               {labels.verifyCodeButton}
             </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void requestCode(email)}>
+              {labels.resendCodeButton}
+            </Button>
             <Button
-              variant="secondary"
+              variant="ghost"
               disabled={busy}
               onClick={() => {
                 setStep("email");
                 setErrorMessage(null);
+                setInfoMessage(null);
               }}
             >
-              {labels.resendCodeButton}
+              {labels.otherEmailButton}
             </Button>
           </div>
         </form>

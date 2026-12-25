@@ -9,7 +9,7 @@ You look after your startups: their sessions, their notes and what happens next.
 | It says | You can |
 | --- | --- |
 | Nobody has said whether a session happened | Send a reminder, or say They did not meet |
-| A session has no notes yet | Send a reminder, or Write the notes |
+| A session still needs notes or a next action | Send a reminder, or Write the notes |
 | A mentor suggests a new time | Confirm new time, or Choose another time |
 | A startup has not had a session for a while | Schedule a session |
 | A startup has asked for help | Choose a mentor. An admin then approves |
@@ -20,8 +20,10 @@ After a reminder the item rests for two days. It comes back if nobody answers.
 
 **Moving or cancelling.** Open the session. Write why. Everyone in it can read the reason, and earlier times stay on record.
 
+**Correcting notes.** Open the session. You can change the notes, and use Change under a next action to put right its owner or date.
+
 **Startups.** Open one to see its timeline, what happens next, its people and its figures. Specialist mentors never see the figures.
 
 **Reports.** Choose a month. Every number opens the list behind it. "Needs an update" means nobody has said whether the session happened. It is never counted as missed. Write a note for the month, then Print or save as PDF.
 
-**Phone numbers** appear only for people who agreed to reminders by phone.
+**Phone numbers** are on the startup's page, under People. You see one only while its owner agrees to reminders by phone.

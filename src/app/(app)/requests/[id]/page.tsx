@@ -10,7 +10,7 @@ import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
-import { getRequest, listCandidates, type RequestRow } from "@/features/requests/repo";
+import { getRequest, isOpen, listCandidates, type RequestRow } from "@/features/requests/repo";
 import { suggestMentors, type Suggestion } from "@/features/requests/suggest";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
@@ -42,14 +42,13 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
 
   const text = dict.requests;
   const isAdmin = user.role === "admin";
-  const isOpen = !["accepted", "declined", "withdrawn"].includes(request.state);
   const suggestions = suggestMentors(request, candidates);
   // The mentor already proposed is the one an admin came to decide about.
   const shown = [...suggestions].sort((a, b) => Number(b.id === request.mentorId) - Number(a.id === request.mentorId));
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
   const buttonFor = (name: string) =>
     fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
-  const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.notSaved };
+  const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.noAnswer };
 
   return (
     <AppShell page={page} title={text.findTitle} active="mentoring" returnTo={`/requests/${id}`}>
@@ -58,7 +57,8 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
         <blockquote className={`${styles.quote} ${styles.userText}`}>{request.need}</blockquote>
         <p className={styles.userText}>
           <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>, {dict.values.stage[request.stage]},{" "}
-          {dict.values.vertical[request.vertical]}.{" "}
+          {dict.values.vertical[request.vertical]}
+          {dict.brand.stop}{" "}
           {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
         </p>
         <Message tone={request.state === "unanswered" || request.state === "refused" ? "warning" : "info"}>
@@ -70,7 +70,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
         </Message>
       </div>
 
-      {isOpen ? (
+      {isOpen(request) ? (
         <section className="stack-16" aria-labelledby="suggestions-heading">
           <h2 id="suggestions-heading">{text.suggestions}</h2>
           {shown.length > 0 ? (

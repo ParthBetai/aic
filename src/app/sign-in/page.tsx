@@ -5,6 +5,7 @@ import { AppLink } from "@/components/ui/AppLink";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { SignInForm } from "@/components/auth/SignInForm";
+import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import { isDevPagesEnabled } from "@/lib/env";
@@ -14,14 +15,15 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ signedOut?: string }>;
+  searchParams: Promise<{ signedOut?: string; next?: string }>;
 }) {
   const user = await getCurrentSessionUser();
+  const params = await searchParams;
+  const next = safeReturnPath(params.next);
   if (user) {
-    redirect(user.mfaRequired && !user.mfaVerified ? "/mfa" : "/");
+    redirect(user.mfaRequired && !user.mfaVerified ? viaSignIn("/mfa", next) : next);
   }
 
-  const params = await searchParams;
   const cookieStore = await cookies();
   const locale = resolveLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
   const dict = getDictionary(locale);
@@ -29,7 +31,7 @@ export default async function SignInPage({
 
   return (
     <>
-      <AppHeader title={dict.auth.signInTitle} locale={locale} returnTo="/sign-in" />
+      <AppHeader title={dict.auth.signInTitle} locale={locale} returnTo={viaSignIn("/sign-in", next)} />
       <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "560px" }}>
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.signInTitle}</h1>
@@ -43,7 +45,7 @@ export default async function SignInPage({
         ) : null}
 
         <Panel padding={24}>
-          <SignInForm labels={dict.auth} requiredText={dict.common.required} />
+          <SignInForm next={next} secondStep={viaSignIn("/mfa", next)} labels={dict.auth} requiredText={dict.common.required} />
         </Panel>
 
         <p>

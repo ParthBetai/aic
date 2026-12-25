@@ -9,7 +9,7 @@ import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listMfaStaffForAdmin } from "@/features/auth/repo";
 import { ROLE_RULE_KEYS } from "@/features/auth/types";
-import { listChanges, listPeople } from "@/features/people/repo";
+import { listChanges, listOpenInvitations, listPeople } from "@/features/people/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatIstDateTime } from "@/lib/format";
 
@@ -19,8 +19,9 @@ export default async function PeoplePage() {
   const page = await requirePage({ roles: ["admin"] });
   const { user, dict } = page;
   const text = dict.people;
-  const { people, changes } = await withUserDb(user.id, async (client) => ({
+  const { people, invitations, changes } = await withUserDb(user.id, async (client) => ({
     people: await listPeople(client),
+    invitations: await listOpenInvitations(client),
     changes: await listChanges(client, 100),
   }));
   const staff = (await listMfaStaffForAdmin(user.id)).filter((person) => person.id !== user.id);
@@ -68,11 +69,47 @@ export default async function PeoplePage() {
               id="invite-role"
               name="role"
               label={dict.auth.inviteRoleLabel}
-              options={[...ROLES].reverse().map((role) => ({ value: role, label: dict.roles[role] }))}
+              // Founders are invited from their startup, so that they have one when they join.
+              options={ROLES.filter((role) => role !== "founder").reverse().map((role) => ({ value: role, label: dict.roles[role] }))}
             />
           </ApiForm>
         </div>
       </Panel>
+      {invitations.length > 0 ? (
+        <section className="stack-12">
+          <h2>{text.waiting}</h2>
+          <p>{text.waitingIntro}</p>
+          <DataTable
+            id="invitations"
+            caption={text.waiting}
+            captionHidden
+            columns={[
+              { key: "email", header: dict.privacy.email, isRowHeader: true, render: (row) => row.email },
+              {
+                key: "role",
+                header: dict.auth.inviteRoleLabel,
+                render: (row) => (row.startupName ? `${dict.roles[row.role]} (${row.startupName})` : dict.roles[row.role]),
+              },
+              { key: "until", header: text.worksUntil, nowrap: true, render: (row) => formatIstDate(row.expiresAt, dict.brand.dateLocale) },
+              {
+                key: "action",
+                header: dict.common.actions,
+                render: (row) => (
+                  <ApiForm
+                    action={`/api/auth/invitations/${row.id}/withdraw`}
+                    submitLabel={text.withdraw}
+                    about={row.email}
+                    failedText={dict.errors.noAnswer}
+                    variant="secondary"
+                  />
+                ),
+              },
+            ]}
+            rows={invitations}
+            getRowKey={(row) => row.id}
+          />
+        </section>
+      ) : null}
       <section className="stack-12" aria-labelledby="rules-heading">
         <h2 id="rules-heading">{dict.auth.roleRulesSummaryHeading}</h2>
         <DataTable

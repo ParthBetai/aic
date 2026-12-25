@@ -77,7 +77,7 @@ for (const path of PATHS) {
 
     // Schedule
     await pm.goto("/startups");
-    await pm.getByRole("link", { name: path.startup }).click();
+    await pm.getByRole("link", { name: path.startup, exact: true }).click();
     await pm.getByRole("link", { name: "Schedule a session" }).click();
     await pm.getByLabel("Startup and mentor").selectOption({ label: await optionLike(pm, path.mentorName) });
     await pm.locator("#title").fill(title);
@@ -129,10 +129,10 @@ for (const path of PATHS) {
     } else {
       await mentor.getByRole("button", { name: "Add an action" }).click();
       await mentor.getByLabel("Action 1", { exact: true }).last().fill("Call the second dealer");
-      await mentor.getByLabel("Who is doing it").selectOption({ label: path.founderName });
-      await mentor.getByLabel("Due date").fill(istDay(new Date(Date.now() + 7 * 86_400_000)));
+      await mentor.getByLabel("Who is doing it", { exact: true }).selectOption({ label: path.founderName });
+      await mentor.getByLabel("Due date", { exact: true }).fill(istDay(new Date(Date.now() + 7 * 86_400_000)));
       await mentor.getByRole("button", { name: "Finish and share" }).click();
-      await expect(mentor.getByText("They will be shared when you are back online.", { exact: false })).toBeVisible();
+      await expect(mentor.getByText("They will be shared as soon as you are online.", { exact: false })).toBeVisible();
       await checkPage(mentor, "room offline", shot("4-room-offline"));
     }
     expect(await ownerQuery("SELECT status FROM sessions WHERE id = $1", [id])).toEqual([{ status: "planned" }]);
@@ -360,6 +360,8 @@ test("the server refuses what each role may not do, whatever the page shows", as
 
   // A request from another site carries no trusted origin.
   expect((await founder.request.post(`/api/startups/${KAVERI}`, { data: { synopsis: "x" }, headers: { origin: "https://evil.example.invalid" } })).status()).toBe(403);
+  const elsewhere = { form: { lang: "hi", returnTo: "/" }, headers: { origin: "https://evil.example.invalid" }, maxRedirects: 0 };
+  expect((await founder.request.post("/api/preferences/language", elsewhere)).status()).toBe(403);
   const visitor = await browser.newContext({ baseURL: "http://127.0.0.1:3010" });
   expect((await visitor.request.post("/api/pulse", { data: { sessionId: null }, headers: { origin: "http://127.0.0.1:3010" } })).status()).toBe(401);
 });
@@ -369,9 +371,9 @@ test("startup filters stay when you come back, and never reach the address", asy
   await page.goto("/startups");
   await page.getByLabel("Search by name").fill("a");
   await page.getByLabel("Stage").selectOption("acceleration");
-  await expect(page.getByRole("link", { name: "Deccan Folklore Studio" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Kaveri Soil Sensors" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Deccan Folklore Studio" }).click();
+  await expect(page.getByRole("link", { name: "Deccan Folklore Studio", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kaveri Soil Sensors", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Deccan Folklore Studio", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Deccan Folklore Studio" })).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Search by name")).toHaveValue("a");

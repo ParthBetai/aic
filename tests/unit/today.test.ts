@@ -7,19 +7,19 @@ import { en } from "@/i18n/en";
 
 const now = new Date();
 const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
-const well: StartupHealth = { hasMentor: true, waiting: 0, lastHeldAt: daysAgo(3), createdAt: daysAgo(90), thisMonth: 2 };
+const well: StartupHealth = { hasMentor: true, hasAnchor: true, waiting: 0, lastHeldAt: daysAgo(3), createdAt: daysAgo(90), thisMonth: 2 };
 
 describe("how a startup is going", () => {
   it.each<[Partial<StartupHealth>, string, boolean]>([
     [{}, "On track", false],
-    [{ thisMonth: 1 }, "One this month, two is the target", false],
-    [{ thisMonth: 0 }, "Nothing this month", true],
+    [{ thisMonth: 1 }, "One with the anchor mentor this month, two is the target", false],
+    [{ thisMonth: 0 }, "No session with the anchor mentor this month", true],
     [{ lastHeldAt: daysAgo(29) }, "On track", false],
     [{ lastHeldAt: daysAgo(30) }, "No session for 30 days", true],
     [{ lastHeldAt: null }, "No session yet", true],
     [{ lastHeldAt: null, createdAt: daysAgo(5) }, "On track", false],
     [{ waiting: 1, lastHeldAt: daysAgo(40) }, "1 session needs a wrap-up", true],
-    [{ hasMentor: false, waiting: 2 }, "No mentor yet", true],
+    [{ hasAnchor: false, waiting: 2 }, "No anchor mentor yet", true],
   ])("%o reads as %s", (patch, text, attention) => {
     expect(howItIsGoing({ ...well, ...patch }, en, now)).toEqual({ text, attention });
   });
@@ -47,6 +47,13 @@ describe("today", () => {
     );
     expect(decisions.map((item) => item.id)).toEqual(["quiet-s", "late-old", "late-new", "time-time"]);
     for (const item of decisions) expect(item.actions.length + (item.links?.length ?? 0)).toBeLessThanOrEqual(2);
+  });
+
+  it("lets staff write up a late session when its mentor has gone, not only call it missed", () => {
+    const data = { late: [late("gone", 4, { mentorId: null, mentorName: null })], suggested: [], startups: [], requests: [], dataRequests: [] };
+    const [item] = buildToday(data, false, en).decisions;
+    expect(item?.actions.map((action) => action.label)).toEqual(["They did not meet"]);
+    expect(item?.links?.map((link) => link.label)).toEqual(["Write the notes"]);
   });
 
   it("rests an item for two days after a reminder, then asks again", () => {
@@ -77,5 +84,15 @@ describe("today", () => {
     expect(greeting("Rohan Iyer", en, new Date("2026-12-23T06:30:00Z"))).toBe("Good afternoon, Rohan");
     expect(greeting("Rohan Iyer", en, new Date("2026-12-23T11:30:00Z"))).toBe("Good evening, Rohan");
     expect([0, 1, 5].map((n) => waited(daysAgo(n), en))).toEqual(["Since today", "Waiting for 1 day", "Waiting for 5 days"]);
+  });
+});
+
+describe("how long something has waited", () => {
+  it.each([
+    ["2026-12-23T18:00", "2026-12-24T09:00", "Waiting for 1 day"],
+    ["2026-12-24T08:00", "2026-12-24T23:00", "Since today"],
+    ["2026-12-21T09:00", "2026-12-24T09:00", "Waiting for 3 days"],
+  ])("since %s, read at %s: %s", (since, read, text) => {
+    expect(waited(new Date(`${since}:00+05:30`), en, new Date(`${read}:00+05:30`))).toBe(text);
   });
 });

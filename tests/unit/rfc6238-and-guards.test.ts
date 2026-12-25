@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { once } from "node:events";
+import net from "node:net";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeHotpFromKey } from "@/lib/crypto";
 import { buildHashedIpBucket, resolveTrustedClientIp } from "@/features/auth/rules";
+import { neverLeft, sendEmail } from "@/lib/email";
+import { getServerEnv, resetServerEnvCache } from "@/lib/env";
 import { assertSafeSeedTarget } from "../../db/scripts/seed-guard";
 
 // Official RFC 6238 Appendix B test vectors (SHA-1, ASCII key "12345678901234567890").
@@ -93,5 +97,78 @@ describe("seed target safety guard", () => {
     expect(() =>
       assertSafeSeedTarget("postgres://aic_owner:pw@127.0.0.1:5432/aic_prod_live", "development")
     ).toThrow(/unrecognized/);
+  });
+});
+
+describe("settings at a public address", () => {
+  const example = {
+    APP_ORIGIN: "http://127.0.0.1:3000",
+    DATABASE_URL: "postgres://aic_app:local_dev_app_change_me@127.0.0.1:5432/aic_workspace",
+    DATABASE_AUTH_URL: "postgres://aic_auth:local_dev_auth_change_me@127.0.0.1:5432/aic_workspace",
+    AUTH_SECRET: "replace-with-32-byte-random-base64-secret",
+    MFA_ENCRYPTION_KEY: "replace-with-32-byte-random-base64-key",
+    EMAIL_TRANSPORT: "file", EMAIL_FROM: "[AIC sender email]", SPEECH_SERVICE: "test", TRUST_PROXY: "false",
+  };
+  const read = (settings: Record<string, string>) => {
+    for (const [name, value] of Object.entries({ ...example, ...settings })) vi.stubEnv(name, value);
+    resetServerEnvCache();
+    return getServerEnv();
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetServerEnvCache();
+  });
+
+  it("accepts the example settings on this computer only", () => {
+    expect(read({}).APP_ORIGIN).toBe(example.APP_ORIGIN);
+    let reason = "";
+    try {
+      read({ APP_ORIGIN: "http://aic.example" });
+    } catch (err) {
+      reason = (err as Error).message;
+    }
+    for (const name of Object.keys(example)) expect(reason).toContain(`${name}:`);
+    // The reason names the setting and never repeats its value.
+    expect(reason).not.toContain("change_me");
+    expect(() => read({ APP_ORIGIN: "" })).toThrow(/APP_ORIGIN/);
+  });
+
+  it("accepts a public address once every setting is its own", () => {
+    const own = {
+      APP_ORIGIN: "https://aic.example",
+      DATABASE_URL: "postgres://aic_app:pw@db.example:5432/aic", DATABASE_AUTH_URL: "postgres://aic_auth:pw@db.example:5432/aic",
+      AUTH_SECRET: "a".repeat(44), MFA_ENCRYPTION_KEY: "b".repeat(44),
+      EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example", EMAIL_FROM: "hello@aic.example", SPEECH_SERVICE: "off",
+      TRUST_PROXY: "true", TRUSTED_PROXY_SECRET: "c".repeat(16),
+    };
+    expect(read(own).EMAIL_TRANSPORT).toBe("smtp");
+    expect(() => read({ ...own, SPEECH_SERVICE: "test" })).toThrow(/SPEECH_SERVICE/);
+    expect(() => read({ ...own, SMTP_HOST: "127.0.0.1", SMTP_PORT: "1025" })).toThrow(/SMTP_HOST/);
+  });
+
+  it("sends nothing to a mail server on another computer that offers no encryption", async () => {
+    let heard = "";
+    const server = net.createServer((socket) => {
+      socket.on("error", () => undefined);
+      socket.on("data", (data) => {
+        heard += data;
+        socket.write(/^EHLO/i.test(String(data)) ? "250 plain\r\n" : "502 no\r\n");
+      });
+      socket.write("220 plain\r\n");
+    });
+    // This computer again, by an address the app does not know as its own.
+    server.listen(0, "127.0.0.2");
+    await once(server, "listening");
+    try {
+      const port = String((server.address() as net.AddressInfo).port);
+      read({ EMAIL_TRANSPORT: "smtp", EMAIL_FROM: "hello@aic.example", SMTP_HOST: "127.0.0.2", SMTP_PORT: port });
+      const failure = await sendEmail({ to: "farhan@aic.test.invalid", subject: "x", text: "123456" }).catch((err: unknown) => err);
+      expect(failure).toMatchObject({ code: "ETLS" });
+      expect(neverLeft(failure)).toBe(true);
+      expect(heard).toMatch(/^EHLO/i);
+      expect(heard).not.toMatch(/farhan|123456/);
+    } finally {
+      server.close();
+    }
   });
 });

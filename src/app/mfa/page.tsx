@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Panel } from "@/components/ui/Panel";
 import { MfaForm } from "@/components/auth/MfaForm";
+import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { beginMfaEnrollment, getCurrentSessionUser } from "@/features/auth/service";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 
 export const dynamic = "force-dynamic";
 
-export default async function MfaPage() {
+export default async function MfaPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeReturnPath((await searchParams).next);
   const user = await getCurrentSessionUser();
   if (!user) {
-    redirect("/sign-in");
+    redirect(viaSignIn("/sign-in", next));
   }
   if (!user.mfaRequired || user.mfaVerified) {
-    redirect("/");
+    redirect(next);
   }
 
   const enrollment = await beginMfaEnrollment(user);
@@ -24,7 +26,7 @@ export default async function MfaPage() {
 
   return (
     <>
-      <AppHeader title={dict.auth.mfaRequiredTitle} locale={locale} returnTo="/mfa" />
+      <AppHeader title={dict.auth.mfaRequiredTitle} locale={locale} returnTo={viaSignIn("/mfa", next)} />
       <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "640px" }}>
         <div className="stack-8">
           <h1 tabIndex={-1} style={{ textWrap: "balance" }}>
@@ -33,6 +35,7 @@ export default async function MfaPage() {
         </div>
         <Panel padding={24}>
           <MfaForm
+            next={next}
             labels={dict.auth}
             requiredText={dict.common.required}
             alreadyEnrolled={enrollment.alreadyEnrolled}

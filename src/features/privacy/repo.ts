@@ -78,7 +78,10 @@ export async function listNotices(client: PoolClient): Promise<NoticeVersion[]> 
   return result.rows;
 }
 
-/** One person's data as a file. Someone downloading their own gets what they may see. An admin's copy has all of it. */
+/**
+ * One person's data as a file. Someone downloading their own gets what they may see, so work that has ended names no startup.
+ * An admin's copy has all of it.
+ */
 export async function collectPersonalData(client: PoolClient, personId: string): Promise<object> {
   const list = (sql: string) => `COALESCE((SELECT jsonb_agg(to_jsonb(x)) FROM (${sql}) x), '[]'::jsonb)`;
   const row = await queryOne<{ data: object }>(
@@ -97,12 +100,13 @@ export async function collectPersonalData(client: PoolClient, personId: string):
        'founder_of', ${list(`SELECT s.name FROM startup_members m JOIN startups s ON s.id = m.startup_id WHERE m.founder_id = $1 ORDER BY s.name`)},
        'looks_after', ${list(`SELECT name FROM startups WHERE portfolio_manager_id = $1 ORDER BY name`)},
        'mentoring', ${list(`SELECT s.name AS startup, ma.kind, ma.starts_on, ma.ends_on, ma.status FROM mentor_assignments ma
-          JOIN startups s ON s.id = ma.startup_id WHERE ma.mentor_id = $1 ORDER BY ma.starts_on`)},
+          LEFT JOIN startups s ON s.id = ma.startup_id WHERE ma.mentor_id = $1 ORDER BY ma.starts_on`)},
        'requests_for_help', ${list(`SELECT need, status, created_at FROM specialist_requests WHERE requested_by = $1 ORDER BY created_at`)},
        'sessions', ${list(`SELECT f.title, f.starts_at, f.outcome FROM session_facts f
           WHERE f.mentor_id = $1 OR f.startup_id IN (SELECT startup_id FROM startup_members WHERE founder_id = $1) ORDER BY f.starts_at`)},
-       'notes_written', ${list(`SELECT s.title AS session, s.starts_at, n.body FROM session_notes n
-          JOIN sessions s ON s.id = n.session_id WHERE n.author_id = $1 ORDER BY s.starts_at`)},
+       'notes_written', ${list(`SELECT s.title AS session, s.starts_at, n.recorded_at, n.body FROM session_notes n
+          LEFT JOIN sessions s ON s.id = n.session_id WHERE n.author_id = $1 ORDER BY n.recorded_at`)},
+       'replaced_versions_of_notes', ${list(`SELECT body, created_at FROM session_note_conflicts WHERE author_id = $1 ORDER BY created_at`)},
        'actions', ${list(`SELECT action, due_on, done_at FROM next_actions WHERE owner_id = $1 ORDER BY due_on`)},
        'report_notes', ${list(`SELECT month, body FROM report_notes WHERE author_id = $1 ORDER BY month`)}
      ) AS data`,

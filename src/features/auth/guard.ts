@@ -1,11 +1,11 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import type { NextRequest, NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { AppLocale } from "@/config/app";
 import { assertSameOrigin, jsonNoStore } from "@/features/auth/cookies";
-import { resolveTrustedClientIp } from "@/features/auth/rules";
+import { resolveTrustedClientIp, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
 import { readPulse } from "@/features/auth/pulse";
 import type { SessionUser, UserRole } from "@/features/auth/types";
@@ -27,8 +27,9 @@ export async function requirePage(
   options: { roles?: ReadonlyArray<UserRole>; sessionId?: string } = {}
 ): Promise<PageContext> {
   const user = await getCurrentSessionUser();
-  if (!user) redirect("/sign-in");
-  if (user.mfaRequired && !user.mfaVerified) redirect("/mfa");
+  if (!user || (user.mfaRequired && !user.mfaVerified)) {
+    redirect(viaSignIn(user ? "/mfa" : "/sign-in", (await headers()).get("x-page")));
+  }
   if (options.roles && !options.roles.includes(user.role)) notFound();
   const sessionId = options.sessionId ?? null;
   if (sessionId && !isUuid(sessionId)) notFound();
@@ -86,6 +87,12 @@ function explain(err: unknown, dict: Dictionary): AppError | null {
 const refuse = (error: AppError, dict: Dictionary) =>
   jsonNoStore({ error: dict.errors[error.key], field: error.field }, error.status);
 
+/** The log gets the code of the fault and no more: a mail server or the database can put an address in the message. */
+function failed(err: unknown, text: string): NextResponse {
+  console.error("Request failed", { code: (err as { code?: string }).code ?? "unknown" });
+  return jsonNoStore({ error: text }, 500);
+}
+
 /** The checked input, or the sentence to show. Schemas name an entry in dict.errors as their message. */
 async function readInput<S extends z.ZodType>(request: NextRequest, schema: S): Promise<z.output<S> | AppError> {
   const parsed = schema.safeParse(await request.json().catch(() => null));
@@ -121,7 +128,11 @@ export function openRoute<S extends z.ZodType>(
       trustedProxyIpsCsv: env.TRUSTED_PROXY_IPS,
       trustedProxySecret: env.TRUSTED_PROXY_SECRET,
     });
-    return handler({ request, input, locale, dict, clientIp });
+    try {
+      return await handler({ request, input, locale, dict, clientIp });
+    } catch (err) {
+      return failed(err, dict.auth.noAnswer);
+    }
   };
 }
 
@@ -170,8 +181,7 @@ export function userRoute<S extends z.ZodType>(
       if (err instanceof Warnings) return jsonNoStore({ warnings: err.list }, 409);
       const known = explain(err, dict);
       if (known) return refuse(known, dict);
-      console.error("Request failed", { code: (err as { code?: string }).code ?? "unknown" });
-      return jsonNoStore({ error: dict.errors.notSaved }, 500);
+      return failed(err, dict.errors.notSaved);
     }
 
     for (const task of tasks) {

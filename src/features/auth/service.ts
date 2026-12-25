@@ -36,9 +36,19 @@ import {
 } from "@/features/auth/rules";
 import type { SessionUser, UserRole } from "@/features/auth/types";
 
+const WINDOW_SECONDS = 15 * 60;
+/** A whole cohort can share one address in AIC's hall. The limits per email and per code are what stop guessing. */
+const PER_ADDRESS = 100;
+/** For one email from one address, so that a stranger who knows it cannot use up its owner's tries. */
+const CODES_SENT = 5;
+const CODES_TRIED = 10;
+const PER_EMAIL_IN_ALL = 30;
+
+/** deliver: the page answers before the email goes out, or the wait and a failure would show which emails have an account. */
 export async function requestSignInOtp(
   emailInput: string,
-  clientIp = "direct-unproxied"
+  clientIp = "direct-unproxied",
+  deliver: (send: () => Promise<unknown>) => unknown = (send) => send()
 ): Promise<{ ok: true } | { ok: false; rateLimited: true }> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(emailInput);
@@ -46,10 +56,12 @@ export async function requestSignInOtp(
   const ipBucket = buildHashedIpBucket("otp_req_ip", clientIp, env.AUTH_SECRET);
 
   const allowed = await withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) return { rateLimited: true as const };
-
-    const withinLimit = await consumeRateLimit(client, `otp_req:${emailHash}`, 5, 15 * 60);
+    const mine = buildHashedIpBucket(`otp_req:${emailHash}`, clientIp, env.AUTH_SECRET);
+    const withinLimit =
+      (await consumeRateLimit(client, mine, CODES_SENT, WINDOW_SECONDS)) &&
+      (await consumeRateLimit(client, `otp_req:${emailHash}`, PER_EMAIL_IN_ALL, WINDOW_SECONDS));
     if (!withinLimit) return { rateLimited: true as const };
 
     const account = await queryOne<{ id: string; email: string; language: string }>(
@@ -98,7 +110,8 @@ export async function requestSignInOtp(
   if (allowed.sendPayload) {
     const text = getDictionary(resolveLocale(allowed.sendPayload.language)).emails;
     const values = { app: APP_CONFIG.productName, code: allowed.sendPayload.code, n: APP_CONFIG.otpExpiryMinutes };
-    await sendEmail({ to: allowed.sendPayload.to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) });
+    const { to } = allowed.sendPayload;
+    await deliver(() => sendEmail({ to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) }));
   }
 
   return { ok: true };
@@ -123,12 +136,15 @@ export async function verifySignInOtp(params: {
   );
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
 
-    const withinLimit = await consumeRateLimit(client, `otp_ver:${emailHash}`, 10, 15 * 60);
+    const mine = buildHashedIpBucket(`otp_ver:${emailHash}`, params.clientIp ?? "direct-unproxied", env.AUTH_SECRET);
+    const withinLimit =
+      (await consumeRateLimit(client, mine, CODES_TRIED, WINDOW_SECONDS)) &&
+      (await consumeRateLimit(client, `otp_ver:${emailHash}`, PER_EMAIL_IN_ALL, WINDOW_SECONDS));
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -176,14 +192,12 @@ export async function verifySignInOtp(params: {
       full_name: string;
       role: UserRole;
       language: "en" | "hi";
-      mfa_enrolled_at: Date | null;
     }>(
       client,
       `
-      SELECT p.id, p.full_name, p.role, p.language, m.enrolled_at AS mfa_enrolled_at
+      SELECT p.id, p.full_name, p.role, p.language
       FROM contact_emails ce
       JOIN profiles p ON p.id = ce.person_id
-      LEFT JOIN auth_mfa m ON m.person_id = p.id
       WHERE ce.email_normalized = $1
         AND p.status = 'active'
       `,
@@ -230,7 +244,6 @@ export async function verifySignInOtp(params: {
         language: account.language,
         mfaVerified: false,
         mfaRequired,
-        mfaEnrolled: account.mfa_enrolled_at !== null,
       },
     };
   });
@@ -275,7 +288,6 @@ export async function getCurrentSessionUser(
     language: record.language === "hi" ? "hi" : "en",
     mfaVerified: record.mfa_verified_at !== null,
     mfaRequired,
-    mfaEnrolled: record.mfa_enrolled_at !== null,
   };
 }
 
@@ -342,12 +354,12 @@ export async function verifyMfaForSession(params: {
   );
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
 
-    const withinLimit = await consumeRateLimit(client, `mfa:${params.user.id}`, 8, 15 * 60);
+    const withinLimit = await consumeRateLimit(client, `mfa:${params.user.id}`, 8, WINDOW_SECONDS);
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -500,12 +512,13 @@ export async function revokeCurrentSession(rawToken: string): Promise<void> {
   });
 }
 
+/** Null when the email could not be sent. */
 export async function createInvitation(params: {
   adminUserId: string;
   email: string;
   role: UserRole;
   startupId?: string | undefined;
-}): Promise<{ id: string; joinUrl: string }> {
+}): Promise<{ id: string; joinUrl: string } | null> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(params.email);
   const rawToken = generateOpaqueToken(32);
@@ -535,14 +548,22 @@ export async function createInvitation(params: {
   const both = APP_CONFIG.supportedLocales.map((locale) => getDictionary(locale).emails);
   const values = { app: APP_CONFIG.productName, n: APP_CONFIG.invitationExpiryDays };
   const joinUrl = `${env.APP_ORIGIN}/join?token=${encodeURIComponent(rawToken)}`;
-  await sendEmail({
+  const sent = await sendEmail({
     to: emailNormalized,
     // Nobody knows yet which language this person reads.
     subject: both.map((text) => fill(text.joinSubject, values)).join(" / "),
     text: [...both.map((text) => fill(text.joinBody, values)), joinUrl].join("\n\n"),
-  });
-
-  return { id: created.id, joinUrl };
+  }).then(() => true, () => false);
+  // Only the newest link they have may work: an earlier one could carry the wrong role. One that never left goes instead.
+  await withAuthDb((client) =>
+    client.query(
+      `UPDATE invitations SET revoked_at = now()
+       WHERE email_normalized = $1 AND accepted_at IS NULL AND revoked_at IS NULL
+         AND ${sent ? "created_at < (SELECT i.created_at FROM invitations i WHERE i.id = $2)" : "id = $2"}`,
+      [emailNormalized, created.id]
+    )
+  );
+  return sent ? { id: created.id, joinUrl } : null;
 }
 
 export async function lookupInvitationByToken(
@@ -561,7 +582,7 @@ export async function lookupInvitationByToken(
   const ipBucket = buildHashedIpBucket("invite_open_ip", clientIp, env.AUTH_SECRET);
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { valid: false, rateLimited: true };
     }
@@ -610,6 +631,8 @@ export async function acceptInvitation(params: {
   adultConfirmed: boolean;
   consentPhoneReminders: boolean;
   consentSpeechToText: boolean;
+  /** The version on their screen. A newer one may have been published since. */
+  noticeVersion?: string | undefined;
   phone?: string | undefined;
   userAgent: string | null;
   clientIp?: string;
@@ -630,7 +653,7 @@ export async function acceptInvitation(params: {
   const tokenHash = sha256Hex(params.token.trim());
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -669,8 +692,8 @@ export async function acceptInvitation(params: {
 
     const latestNotice = await queryOne<{ version: string }>(
       client,
-      `SELECT version FROM notices ORDER BY published_at DESC LIMIT 1`,
-      []
+      `SELECT version FROM notices ORDER BY version = $1 DESC, published_at DESC LIMIT 1`,
+      [params.noticeVersion ?? ""]
     );
     const noticeVersion = latestNotice?.version ?? "1.0-draft";
 
@@ -732,8 +755,8 @@ export async function acceptInvitation(params: {
     await writeAuditEvent(client, {
       actorId: profile.id,
       action: "invitation_accepted",
-      recordType: "profiles",
-      recordId: profile.id,
+      recordType: "invitations",
+      recordId: inv.id,
     });
 
     const mfaRequired = roleRequiresMfa(inv.role);
@@ -748,7 +771,6 @@ export async function acceptInvitation(params: {
         language: params.language,
         mfaVerified: false,
         mfaRequired,
-        mfaEnrolled: false,
       },
     };
   });

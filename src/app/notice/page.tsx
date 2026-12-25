@@ -25,7 +25,7 @@ export default async function NoticePage() {
         {current ? (
           <div className={`stack-12 ${styles.narrow}`}>
             <p className="muted-text">{about(current.version, current.publishedAt)}</p>
-            <p className={styles.noteBody}>{current[locale]}</p>
+            <p>{current[locale]}</p>
           </div>
         ) : (
           <p>{text.noticeNone}</p>
@@ -35,7 +35,7 @@ export default async function NoticePage() {
             <h2>{text.noticeEarlier}</h2>
             {earlier.map((notice) => (
               <Disclosure key={notice.version} summary={about(notice.version, notice.publishedAt)}>
-                <p className={styles.noteBody}>{notice[locale]}</p>
+                <p>{notice[locale]}</p>
               </Disclosure>
             ))}
           </section>

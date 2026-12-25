@@ -11,7 +11,7 @@ export const POST = openRoute(otpVerifySchema, async ({ request, input, dict, cl
       ? jsonNoStore({ error: dict.auth.tooManyAttemptsError }, 429)
       : jsonNoStore({ error: dict.auth.invalidCodeError }, 401);
   }
-  const response = jsonNoStore({ nextPath: result.user.mfaRequired ? "/mfa" : "/", role: result.user.role });
+  const response = jsonNoStore({ nextPath: result.user.mfaRequired ? "/mfa" : "/" });
   setSessionCookie(response, result.rawToken);
   setLocaleCookie(response, resolveLocale(request.cookies.get(LOCALE_COOKIE_NAME)?.value ?? result.user.language));
   return response;

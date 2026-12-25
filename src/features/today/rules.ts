@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { istClock } from "@/lib/format";
+import { istClock, istDay } from "@/lib/format";
 
 /** An anchor mentor holds one session a month with each startup. Two is the target. */
 export const SESSIONS_TARGET = 2;
@@ -16,7 +16,8 @@ export function days(n: number, dict: Dictionary): string {
 }
 
 export function waited(since: Date, dict: Dictionary, now = new Date()): string {
-  const n = daysSince(since, now);
+  // Yesterday evening is not today, although fewer than 24 hours have passed.
+  const n = Math.max(daysSince(since, now), istDay(since) < istDay(now) ? 1 : 0);
   return n === 0 ? dict.today.waitedToday : fill(dict.today.waited, { days: days(n, dict) });
 }
 
@@ -27,13 +28,15 @@ export function greeting(name: string, dict: Dictionary, now = new Date()): stri
 }
 
 export interface StartupHealth {
+  /** Someone to meet, of either kind. */
   hasMentor: boolean;
+  hasAnchor: boolean;
   /** Past sessions with no answer, or held with notes missing after 48 hours. */
   waiting: number;
   /** Null when no session has been held yet. */
   lastHeldAt: Date | null;
   createdAt: Date;
-  /** Held or still to come this month. */
+  /** With the anchor mentor this month: held, still to come, or waiting for someone to say. */
   thisMonth: number;
 }
 
@@ -43,7 +46,7 @@ export const isQuiet = (h: Pick<StartupHealth, "lastHeldAt" | "createdAt">, now 
 /** One sentence on how a startup is going: the first thing that needs someone wins. */
 export function howItIsGoing(h: StartupHealth, dict: Dictionary, now = new Date()): { text: string; attention: boolean } {
   const text = dict.today;
-  if (!h.hasMentor) return { text: text.noMentor, attention: true };
+  if (!h.hasAnchor) return { text: text.noMentor, attention: true };
   if (h.waiting > 0) return { text: h.waiting === 1 ? text.waitingOne : fill(text.waitingMany, { n: h.waiting }), attention: true };
   if (isQuiet(h, now)) {
     return {

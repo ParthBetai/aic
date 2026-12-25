@@ -4,6 +4,7 @@ import { AppLink } from "@/components/ui/AppLink";
 import { JoinForm } from "@/components/auth/JoinForm";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
+import styles from "@/components/ui/ui.module.css";
 import { resolveTrustedClientIp } from "@/features/auth/rules";
 import { lookupInvitationByToken } from "@/features/auth/service";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
@@ -60,12 +61,13 @@ export default async function JoinPage({
               <p className="muted-text">
                 {dict.auth.noticeVersionLabel}: {lookup.noticeVersion}
               </p>
-              <p>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
+              <p className={styles.userText}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
             </Panel>
 
             <Panel padding={24}>
               <JoinForm
                 token={token}
+                noticeVersion={lookup.noticeVersion ?? ""}
                 initialLocale={locale}
                 labels={dict.auth}
                 requiredText={dict.common.required}

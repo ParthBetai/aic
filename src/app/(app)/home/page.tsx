@@ -84,7 +84,7 @@ async function MentorHome({ page }: { page: PageContext }) {
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{invitation.need}</h3>
                     <p className="muted-text">
-                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}.{" "}
+                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}{dict.brand.stop}{" "}
                       {fill(dict.requests.askedOn, { date: formatIstDate(invitation.invitedAt, dict.brand.dateLocale) })}
                     </p>
                   </div>
@@ -105,7 +105,7 @@ async function MentorHome({ page }: { page: PageContext }) {
                     ]}
                     about={invitation.need}
                     undoLabel={dict.common.undo}
-                    failedText={dict.errors.notSaved}
+                    failedText={dict.errors.noAnswer}
                     mainFirst={toWrapUp.length === 0 && index === 0}
                   />
                 </li>
@@ -182,7 +182,7 @@ async function FounderHome({ page }: { page: PageContext }) {
                   ]}
                   about={action.action}
                   undoLabel={dict.common.undo}
-                  failedText={dict.errors.notSaved}
+                  failedText={dict.errors.noAnswer}
                   mainFirst={false}
                 />
               </li>
