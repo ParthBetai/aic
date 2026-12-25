@@ -60,7 +60,7 @@ export default async function TodayPage() {
                       links={item.links ?? []}
                       about={item.title}
                       undoLabel={dict.common.undo}
-                      failedText={dict.errors.notSaved}
+                      failedText={dict.errors.noAnswer}
                       mainFirst={index === 0}
                     />
                   </li>

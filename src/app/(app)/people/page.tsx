@@ -99,7 +99,7 @@ export default async function PeoplePage() {
                     action={`/api/auth/invitations/${row.id}/withdraw`}
                     submitLabel={text.withdraw}
                     about={row.email}
-                    failedText={dict.errors.notSaved}
+                    failedText={dict.errors.noAnswer}
                     variant="secondary"
                   />
                 ),

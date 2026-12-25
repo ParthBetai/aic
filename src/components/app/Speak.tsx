@@ -39,13 +39,16 @@ const toBase64 = (audio: Blob) =>
 export function Speak({ speech, onWords, onBusy, disabled = false, size = "default", dict }: SpeakProps) {
   const text = dict.speech;
   const [allowed, setAllowed] = useState(speech?.allowed ?? false);
-  const [state, setState] = useState<"ready" | "asking" | "listening" | "working">("ready");
+  const [state, setState] = useState<"ready" | "asking" | "opening" | "listening" | "working">("ready");
   const [message, setMessage] = useState("");
   const chosen = useDeviceValue(LANGUAGE_KEY);
   const language =
     APP_CONFIG.speechLocales.find((locale) => locale === chosen) ?? (dict.brand.dateLocale.startsWith("hi") ? "hi" : "en");
   const bar = useRef<HTMLDivElement>(null);
   const done = useRef<HTMLButtonElement>(null);
+  const question = useRef<HTMLHeadingElement>(null);
+  const speak = useRef<HTMLButtonElement>(null);
+  const before = useRef(state);
   /** Ends the recording. True keeps it to be turned into words, false throws it away. */
   const stop = useRef<((keep: boolean) => void) | null>(null);
   const gone = useRef(false);
@@ -62,15 +65,20 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
     };
   }, []);
   useEffect(() => {
+    // Each state takes the place of the button that was pressed, so the focus moves on with it.
     if (state === "listening") done.current?.focus();
+    if (state === "asking") question.current?.focus();
+    const lost = document.activeElement === document.body;
+    if (state === "ready" && before.current !== "ready" && lost) speak.current?.focus();
+    before.current = state;
   }, [state]);
-  const busy = state === "listening" || state === "working";
+  const busy = state === "opening" || state === "listening" || state === "working";
   useEffect(() => onBusy(busy), [busy, onBusy]);
 
   if (!speech) return null;
 
   const answer = async (agreed: boolean) => {
-    const result = await postJson("/api/consents", { purpose: "speech_to_text", agreed }, dict.errors.notSaved);
+    const result = await postJson("/api/consents", { purpose: "speech_to_text", agreed }, dict.errors.noAnswer);
     if (!result.error) setAllowed(agreed);
     setState("ready");
     setMessage(result.error ?? (agreed ? text.nowOn : text.staysOff));
@@ -97,6 +105,8 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
       setMessage(text.offline);
       return;
     }
+    // The browser may take a moment, or ask first. A second press must not open the microphone twice.
+    setState("opening");
     let stream: MediaStream | null = null;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -106,7 +116,8 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
       context.createMediaStreamSource(stream).connect(meter);
       const samples = new Float32Array(meter.fftSize);
       const pieces: Blob[] = [];
-      let keep = false;
+      // A headset that is switched off ends the recording by itself. What was said until then counts.
+      let keep = true;
       let frame = 0;
       const follow = () => {
         meter.getFloatTimeDomainData(samples);
@@ -114,7 +125,11 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         if (bar.current) bar.current.style.transform = `scaleX(${loudness < QUIET ? 0 : Math.min(1, loudness * 4)})`;
         frame = requestAnimationFrame(follow);
       };
-      const longest = setTimeout(() => stop.current?.(true), LONGEST_MS);
+      const end = (wanted: boolean) => {
+        keep = wanted;
+        if (recorder.state !== "inactive") recorder.stop();
+      };
+      const longest = setTimeout(() => end(true), LONGEST_MS);
       const microphone = stream;
       recorder.ondataavailable = (event) => pieces.push(event.data);
       recorder.onstop = () => {
@@ -129,10 +144,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
           setMessage(text.cancelled);
         }
       };
-      stop.current = (wanted) => {
-        keep = wanted;
-        if (recorder.state !== "inactive") recorder.stop();
-      };
+      stop.current = end;
       recorder.start();
       // The person may have left while the browser was asking about the microphone.
       if (gone.current) {
@@ -144,6 +156,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
       follow();
     } catch {
       stream?.getTracks().forEach((track) => track.stop());
+      setState("ready");
       setMessage(text.blocked);
     }
   };
@@ -169,7 +182,9 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </>
       ) : state === "asking" ? (
         <section className="stack-12" aria-label={text.askTitle}>
-          <h2 className={styles.sideHeading}>{text.askTitle}</h2>
+          <h2 ref={question} tabIndex={-1} className={styles.sideHeading}>
+            {text.askTitle}
+          </h2>
           <p>{fill(text.askBody, { service: APP_CONFIG.speechServicePlaceholder })}</p>
           <div className="row-wrap">
             <Button variant="secondary" size={size} onClick={() => void answer(true)}>
@@ -183,9 +198,10 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
       ) : (
         <div className={styles.speakRow}>
           <Button
+            ref={speak}
             variant="secondary"
             size={size}
-            disabled={disabled || state === "working"}
+            disabled={disabled || busy}
             onClick={() => {
               if (allowed) void listen();
               else {

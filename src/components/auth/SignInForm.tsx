@@ -105,6 +105,8 @@ export function SignInForm({ next, secondStep, labels, requiredText }: SignInFor
             requiredText={requiredText}
             {...(errorMessage ? { error: errorMessage } : {})}
             defaultValue={email}
+            // Back from the code step, not on first arrival.
+            autoFocus={email !== ""}
           />
           <div>
             <Button type="submit" disabled={busy || !ready}>
@@ -117,6 +119,7 @@ export function SignInForm({ next, secondStep, labels, requiredText }: SignInFor
           <p className="muted-text">{email}</p>
           <TextField
             id="signin-code"
+            autoFocus
             name="code"
             type="text"
             inputMode="numeric"

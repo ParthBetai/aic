@@ -91,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <AppLink href={`/reports?month=${shiftMonth(month, 1)}`}>{text.later}</AppLink>
         </nav>
         <p>{text.note}</p>
-        <PrintButton label={text.print} failedText={dict.errors.notSaved} />
+        <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
       </div>
       <section className="stack-12" aria-labelledby="notes-heading">
         <h2 id="notes-heading">{text.notesTitle}</h2>

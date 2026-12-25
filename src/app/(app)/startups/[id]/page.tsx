@@ -275,7 +275,7 @@ export default async function StartupPage({
                   {figures.map((row) => (
                     <li key={row.year}>
                       <h3 className={styles.entryTitle}>{row.year}</h3>
-                      <dl className={styles.facts}>
+                      <dl className={`${styles.facts} ${styles.factsNumbers}`}>
                         <dt>{text.revenue}</dt>
                         <dd className="numeric">{formatInr(BigInt(row.revenue))}</dd>
                         <dt>{text.funding}</dt>

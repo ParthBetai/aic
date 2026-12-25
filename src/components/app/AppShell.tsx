@@ -26,6 +26,8 @@ const MENU: Record<UserRole, ReadonlyArray<NavKey>> = {
 };
 
 export interface AppShellProps {
+  /** Notes for this session can be sent from this page. */
+  canSend?: boolean;
   page: PageContext;
   /** What the browser tab and a screen reader call this page. */
   title: string;
@@ -35,7 +37,7 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ page, title, active, returnTo, children }: AppShellProps) {
+export function AppShell({ page, title, active, returnTo, children, canSend = true }: AppShellProps) {
   const { user, locale, dict } = page;
   return (
     <>
@@ -54,10 +56,13 @@ export function AppShell({ page, title, active, returnTo, children }: AppShellPr
         userId={user.id}
         pulse={page.pulse}
         sessionId={page.sessionId}
+        canSend={canSend}
         labels={{
           offline: dict.common.offline,
           unsent: dict.room.unsent,
           openUnsent: dict.room.openUnsent,
+          readUnsent: dict.room.readUnsent,
+          removeUnsent: dict.room.removeUnsent,
         }}
       />
       <main id="main-content" className="shell-main stack-32">

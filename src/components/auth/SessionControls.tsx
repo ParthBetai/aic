@@ -10,6 +10,7 @@ import { useUnsentSession } from "@/features/sessions/draft-store";
 import type { Dictionary } from "@/i18n/en";
 import { clearDevice } from "@/lib/device-store";
 import { formatIstDateTime } from "@/lib/format";
+import { postJson } from "@/lib/post-json";
 
 export interface SessionControlsProps {
   userId: string;
@@ -65,19 +66,14 @@ export function SessionControls({
     if (sessionId === currentSessionId && !mayLeave()) return;
     setBusy(true);
     setStatusMessage(null);
-    const response = await fetch("/api/auth/sessions/revoke", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId }),
-    });
-    if (response.ok) {
-      if (sessionId === currentSessionId) {
-        clearDevice();
-        leave();
-      } else router.refresh();
-    } else {
-      setStatusMessage(commonLabels.genericError);
+    const answer = await postJson("/api/auth/sessions/revoke", { sessionId }, labels.noAnswer);
+    if (!answer.error && sessionId === currentSessionId) {
+      clearDevice();
+      leave();
+      return;
     }
+    if (answer.error) setStatusMessage(answer.error);
+    else router.refresh();
     setBusy(false);
   };
 

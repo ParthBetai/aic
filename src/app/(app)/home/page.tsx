@@ -105,7 +105,7 @@ async function MentorHome({ page }: { page: PageContext }) {
                     ]}
                     about={invitation.need}
                     undoLabel={dict.common.undo}
-                    failedText={dict.errors.notSaved}
+                    failedText={dict.errors.noAnswer}
                     mainFirst={toWrapUp.length === 0 && index === 0}
                   />
                 </li>
@@ -182,7 +182,7 @@ async function FounderHome({ page }: { page: PageContext }) {
                   ]}
                   about={action.action}
                   undoLabel={dict.common.undo}
-                  failedText={dict.errors.notSaved}
+                  failedText={dict.errors.noAnswer}
                   mainFirst={false}
                 />
               </li>

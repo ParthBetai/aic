@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/Button";
 import styles from "@/components/ui/ui.module.css";
-import { useUnsentSession } from "@/features/sessions/draft-store";
+import { draftKey, useDraft, useUnsentSession, writeDraft } from "@/features/sessions/draft-store";
 
 // shortcut: every open page asks every 5 seconds; move to a push channel if several hundred people work at once.
 const CHECK_EVERY_MS = 5000;
@@ -13,7 +14,9 @@ export interface LiveWatchProps {
   userId: string;
   pulse: string;
   sessionId: string | null;
-  labels: { offline: string; unsent: string; openUnsent: string };
+  /** False when the page has no place to send them from, as with a cancelled session. */
+  canSend: boolean;
+  labels: { offline: string; unsent: string; openUnsent: string; readUnsent: string; removeUnsent: string };
 }
 
 function subscribeOnline(listener: () => void): () => void {
@@ -25,10 +28,12 @@ function subscribeOnline(listener: () => void): () => void {
   };
 }
 
-export function LiveWatch({ userId, pulse, sessionId, labels }: LiveWatchProps) {
+export function LiveWatch({ userId, pulse, sessionId, canSend, labels }: LiveWatchProps) {
   const router = useRouter();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const unsent = useUnsentSession(userId);
+  const key = draftKey(userId, unsent ?? "");
+  const draft = useDraft(key);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,10 +73,23 @@ export function LiveWatch({ userId, pulse, sessionId, labels }: LiveWatchProps) 
   return (
     <div role="status">
       {online ? null : <p className={styles.offlineBanner}>{labels.offline}</p>}
-      {unsent && unsent !== sessionId ? (
-        <p className={styles.offlineBanner}>
-          {labels.unsent} <Link href={`/sessions/${unsent}`}>{labels.openUnsent}</Link>
-        </p>
+      {unsent && !(canSend && unsent === sessionId) ? (
+        <div className={styles.offlineBanner}>
+          {labels.unsent} {unsent === sessionId ? null : <Link href={`/sessions/${unsent}`}>{labels.openUnsent}</Link>}
+          {/* The session may be cancelled, or no longer this person's to open. Their words are still theirs. */}
+          <details>
+            <summary>{labels.readUnsent}</summary>
+            <div className={`stack-8 ${styles.userText}`}>
+              <p>{draft?.body}</p>
+              {draft?.lines.map((line) => <p key={line.id}>{line.action}</p>)}
+              <div>
+                <Button variant="secondary" onClick={() => writeDraft(key, null)}>
+                  {labels.removeUnsent}
+                </Button>
+              </div>
+            </div>
+          </details>
+        </div>
       ) : null}
     </div>
   );

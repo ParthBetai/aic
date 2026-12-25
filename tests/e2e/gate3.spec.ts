@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 import { computeTotpCode } from "@/lib/crypto";
+import { readLocalInbox } from "@/lib/email";
 import { formatIstDate, istDay } from "@/lib/format";
 import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn } from "./helpers";
 
@@ -797,7 +798,8 @@ test("emails follow the language switch, and a new code comes with one press", a
   await visitor.goto("/sign-in");
   await visitor.locator("#signin-email").fill(email);
   await visitor.locator("#signin-email").press("Enter");
-  await expect(visitor.locator("#signin-code")).toBeVisible();
+  await expect(visitor.locator("#signin-code")).toBeFocused();
+  await expect.poll(() => readLocalInbox().some((message) => message.to === email)).toBe(true);
   const before = latestEmailText(email);
   expect(before).toMatch(/[\u0900-\u097F]/);
   await visitor.getByRole("button", { name: "Send a new code" }).click();
@@ -876,4 +878,108 @@ test("a second press while the next page loads adds nothing", async ({ browser }
   await expect(button).toBeDisabled();
   await expect(admin.getByRole("heading", { name: "Pressed Twice" })).toBeVisible();
   expect(await ownerQuery("SELECT 1 FROM startups WHERE name = 'Pressed Twice'")).toHaveLength(1);
+});
+
+test("open actions let a colleague's words in, and the wrap-up keeps every one of them", async ({ browser }) => {
+  const own = await ownStartup(420, "Neem Test");
+  const id = await own.addSession("Press trial", "-2 hours");
+  const mentor = await signedIn(browser, own.mentor, phone);
+  await mentor.goto(`/sessions/${id}`);
+  await mentor.getByRole("button", { name: "Add an action" }).click();
+  await mentor.getByRole("textbox", { name: "Action 1" }).fill("Send the price list");
+  const manager = await signedIn(browser, own.manager);
+  await manager.goto("/today");
+  const status = await manager.evaluate(
+    async (url) =>
+      (await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: "They pressed forty litres.", baseVersion: 0, finish: null, lines: [], nothing: false, suggested: null }),
+      })).status,
+    `/api/sessions/${id}/notes`
+  );
+  expect(status).toBe(200);
+  await expect(mentor.getByLabel("Shared notes")).toHaveValue("They pressed forty litres.", { timeout: 10_000 });
+  await expect(mentor.getByRole("heading", { name: "Someone else changed these notes" })).toHaveCount(0);
+  await expect(mentor.getByRole("textbox", { name: "Action 1" })).toHaveValue("Send the price list");
+  await mentor.getByRole("button", { name: "Add an action" }).click();
+  await mentor.getByRole("textbox", { name: "Action 2" }).fill("Book the oil lab");
+
+  await mentor.goto(`/sessions/${id}/wrap-up`);
+  await mentor.getByRole("button", { name: "Yes, we met" }).click();
+  await mentor.getByRole("button", { name: "Next" }).click();
+  await expect(mentor.getByText("Book the oil lab")).toBeVisible();
+  await mentor.getByRole("button", { name: "Finish and share" }).click();
+  await expect(mentor.locator("#wrap-owner-error")).toBeVisible();
+  await expect(mentor.locator("main [aria-pressed]").first()).toBeFocused();
+  await checkPage(mentor, "wrap-up with something missing", `${SHOTS}/wrap-up-missing-360.png`);
+  await mentor.getByRole("button", { name: "Test Founder" }).click();
+  await mentor.getByLabel("Due date").fill("2027-02-01");
+  await mentor.getByRole("button", { name: "Finish and share" }).click();
+  await expect(mentor.getByText("One action is not finished.", { exact: false })).toBeVisible();
+  await mentor.getByRole("link", { name: "Change these on the session page" }).click();
+  await mentor.getByRole("group", { name: "Action 2" }).getByLabel("Who is doing it").selectOption({ label: "Test Founder" });
+  await mentor.getByRole("group", { name: "Action 2" }).getByLabel("Due date").fill("2027-02-02");
+  await mentor.getByRole("button", { name: "Finish and share" }).click();
+  await expect(mentor.getByText("Notes shared.", { exact: false })).toBeVisible();
+  expect(await ownerQuery("SELECT action FROM next_actions WHERE session_id = $1 ORDER BY due_on", [id])).toEqual([
+    { action: "Send the price list" }, { action: "Book the oil lab" },
+  ]);
+});
+
+test("pressing Speak twice opens the microphone once, and Done closes it", async ({ browser }) => {
+  const own = await ownStartup(430, "Palash Test");
+  const id = await own.addSession("Dye trial", "-1 hour");
+  await ownerQuery("INSERT INTO consents (person_id, purpose, notice_version, choice) VALUES ($1, 'speech_to_text', '1.0-draft', 'granted')", [own.mentor]);
+  const mentor = await signedIn(browser, own.mentor, phone);
+  await mentor.addInitScript(() => {
+    const streams: MediaStream[] = [];
+    Object.assign(window, { streams });
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (wanted) => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const stream = await open(wanted);
+      streams.push(stream);
+      return stream;
+    };
+  });
+  await mentor.goto(`/sessions/${id}`);
+  const speak = mentor.getByRole("button", { name: "Speak" });
+  await speak.click();
+  await expect(speak).toBeDisabled();
+  await speak.dispatchEvent("click");
+  await mentor.getByRole("button", { name: "Done" }).click();
+  await expect(mentor.getByLabel("Shared notes")).not.toHaveValue("");
+  const tracks = await mentor.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams.map((stream) => stream.getTracks().map((track) => track.readyState)));
+  expect(tracks).toEqual([["ended"]]);
+});
+
+test("going back shows what was done, and notes that can no longer be sent can be read and removed", async ({ browser }) => {
+  const own = await ownStartup(440, "Sal Test");
+  const [past, cancelled] = [await own.addSession("Resin trial", "-1 day"), await own.addSession("Bark survey", "2 days")];
+  await ownerQuery("INSERT INTO next_actions (session_id, action, owner_id, due_on) VALUES ($1, 'Weigh the resin', $2, CURRENT_DATE + 3)", [past, own.founder]);
+  const founder = await signedIn(browser, own.founder, phone);
+  await founder.goto("/home");
+  await founder.getByRole("button", { name: "Mark done: Weigh the resin" }).click();
+  await expect(founder.getByRole("button", { name: "Undo: Weigh the resin" })).toBeVisible();
+  await founder.getByRole("link", { name: "Resin trial" }).click();
+  await expect(founder.getByRole("heading", { name: "Resin trial" })).toBeVisible();
+  await founder.goBack();
+  await expect(founder.getByText("You have nothing to do right now.")).toBeVisible();
+
+  await ownerQuery("UPDATE sessions SET status = 'cancelled', cancel_reason = 'Rain' WHERE id = $1", [cancelled]);
+  const mentor = await signedIn(browser, own.mentor, phone);
+  await mentor.goto("/home");
+  await mentor.evaluate(
+    ([key]) => localStorage.setItem(key ?? "", JSON.stringify({ body: "Written on the train", baseVersion: 0, lines: [], nothing: false, suggested: null, finish: null, inflight: null, conflict: null })),
+    [`aic-note:${own.mentor}:${cancelled}`]
+  );
+  for (const page of [`/sessions/${cancelled}`, "/home"]) {
+    await mentor.goto(page);
+    await mentor.getByText("Read them here").click();
+    await expect(mentor.getByText("Written on the train")).toBeVisible();
+  }
+  await checkPage(mentor, "notes left on the device", `${SHOTS}/notes-left-360.png`);
+  await mentor.getByRole("button", { name: "Remove them from this device" }).click();
+  await expect(mentor.getByText("Notes on this device have not been sent yet.", { exact: false })).toHaveCount(0);
 });

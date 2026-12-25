@@ -209,6 +209,12 @@
   font-weight: 500;
   line-height: 1.2;
   border: 1px solid var(--divider);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* In a table the words are short and fixed, and would only break in an awkward place. */
+.tableTd .tag {
   white-space: nowrap;
 }
 
@@ -749,13 +755,17 @@
 
 .facts {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: var(--space-4) var(--space-12);
   margin: var(--space-4) 0 0;
 }
 
 .facts dd {
   margin: 0;
+}
+/* Amounts line up on the right. */
+.factsNumbers {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .filterLink {

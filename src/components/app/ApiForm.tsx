@@ -2,9 +2,11 @@
 
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Button, type ButtonVariant } from "@/components/ui/Button";
 import { AppLink } from "@/components/ui/AppLink";
 import { Message, type MessageTone } from "@/components/ui/Message";
+import styles from "@/components/ui/ui.module.css";
 import { postJson } from "@/lib/post-json";
 import { useReady } from "@/lib/use-ready";
 
@@ -50,6 +52,8 @@ export function ApiForm({
   const router = useRouter();
   const messageId = useId();
   const invalid = useRef<{ field: HTMLElement; hint: string | null } | null>(null);
+  /** The part of the form a refusal is about. The sentence is put there, beside the field. */
+  const [place, setPlace] = useState<Element | null>(null);
   const [busy, setBusy] = useState(false);
   const ready = useReady();
   const [message, setMessage] = useState<{ tone: MessageTone; text: string } | null>(null);
@@ -69,6 +73,7 @@ export function ApiForm({
     }
     setBusy(true);
     setMessage(null);
+    setPlace(null);
     const answer = await postJson(action, { ...toJson(form), ...values, confirmed: warnings.length > 0 }, failedText);
     // While the next page is on its way the button stays off, so a second press cannot add a second record.
     if (!answer.next || answer.notice) setBusy(false);
@@ -82,6 +87,7 @@ export function ApiForm({
         invalid.current = { field, hint };
         field.setAttribute("aria-invalid", "true");
         field.setAttribute("aria-describedby", [messageId, hint].filter(Boolean).join(" "));
+        setPlace(field.parentElement);
         field.focus();
       }
       return;
@@ -91,6 +97,8 @@ export function ApiForm({
         setMessage({ tone: "warning", text: answer.notice });
         setOnward({ href: answer.next, label: answer.onward });
       } else router.push(answer.next);
+      // Pages already visited still show what was there before. Going back must not bring that up again.
+      router.refresh();
       return;
     }
     const done = answer.message ?? successText;
@@ -115,12 +123,15 @@ export function ApiForm({
     // Not checked by the browser: its messages are in its own language, not the page's. The server checks and answers.
     // A changed answer needs a fresh look, so the earlier warning no longer counts.
     <form method="post" onSubmit={submit} onChange={() => setWarnings([])} className="stack-16" noValidate>
-      {message ? (
-        <div id={messageId}>
-          <Message tone={message.tone}>{message.text}</Message>
-        </div>
-      ) : null}
       {children}
+      {message && place
+        ? createPortal(
+            <span id={messageId} role="alert" className={styles.fieldError}>
+              {message.text}
+            </span>,
+            place
+          )
+        : null}
       {warnings.length > 0 ? (
         <Message tone="warning">
           {warnings.map((warning) => (
@@ -128,6 +139,7 @@ export function ApiForm({
           ))}
         </Message>
       ) : null}
+      {message && !place ? <Message tone={message.tone}>{message.text}</Message> : null}
       <div>
         <Button type="submit" variant={variant} disabled={busy || !ready} aria-label={about ? `${label}: ${about}` : undefined}>
           {label}

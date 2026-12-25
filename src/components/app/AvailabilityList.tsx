@@ -43,7 +43,7 @@ export function AvailabilityList({
                 action={`/api/availability/${slot.id}/remove`}
                 submitLabel={dict.mentors.remove}
                 about={when}
-                failedText={dict.errors.notSaved}
+                failedText={dict.errors.noAnswer}
                 variant="secondary"
               />
             ) : null}

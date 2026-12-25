@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -28,16 +29,20 @@ export interface TodayActionsProps {
 
 /** Acts on one item without leaving the page. The answer takes the place of the buttons, with an undo beside it. */
 export function TodayActions({ actions, links = [], about, undoLabel, failedText, mainFirst = true }: TodayActionsProps) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ action: TodayAction; text: string } | null>(null);
   const [asked, setAsked] = useState<{ action: TodayAction; warnings: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const result = useRef<HTMLParagraphElement>(null);
 
-  // The pressed button is gone, so focus moves to what replaced it.
+  // The pressed button is gone, so focus moves to what replaced it. The item stays until the person leaves, with its undo.
+  // Then the page is read again, or going back would show it as it was before.
   useEffect(() => {
-    if (done) result.current?.focus();
-  }, [done]);
+    if (!done) return;
+    result.current?.focus();
+    return () => router.refresh();
+  }, [done, router]);
 
   const send = async (url: string, body: Record<string, unknown>) => {
     setBusy(true);

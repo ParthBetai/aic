@@ -5,6 +5,8 @@ import type { ActionLine, NotePayload } from "@/features/sessions/schemas";
 export interface NoteDraft {
   body: string;
   baseVersion: number;
+  /** The shared words this person started from. While body is still the same, they have changed nothing. */
+  baseBody?: string;
   lines: ActionLine[];
   nothing: boolean;
   suggested: NotePayload["suggested"];

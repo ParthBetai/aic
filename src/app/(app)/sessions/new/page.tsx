@@ -48,7 +48,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
             <DetailFields dict={dict} session={null} />
           </ApiForm>
         ) : (
-          <EmptyState title={dict.today.noMentor} body={text.noAssignments} />
+          <EmptyState title={text.noMentor} body={text.noAssignments} />
         )}
       </div>
     </AppShell>

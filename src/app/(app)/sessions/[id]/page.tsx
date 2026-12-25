@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { ActionList } from "@/components/app/ActionList";
 import { ApiForm } from "@/components/app/ApiForm";
@@ -46,7 +47,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
 
   return (
-    <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}`}>
+    <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}`} canSend={canWrite}>
       <div className="stack-12">
         <h1 className={styles.userText}>{session.title}</h1>
         <div className="row-wrap">
@@ -88,6 +89,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   submitLabel={text.suggestionConfirm}
                   confirmLabel={text.moveAnyway}
                   {...form}
+                  failedText={dict.errors.noAnswer}
                 />
               ) : null}
             </div>
@@ -180,8 +182,11 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   confirmLabel={dict.page.saveChanges}
                   {...form}
                 >
-                  <TitleField dict={dict} session={session} />
-                  <DetailFields dict={dict} session={session} />
+                  {/* The key brings in what someone else saved meanwhile. Without it the old values would be saved over it. */}
+                  <Fragment key={[session.title, session.durationMinutes, session.mode, session.place, session.plan].join("|")}>
+                    <TitleField dict={dict} session={session} />
+                    <DetailFields dict={dict} session={session} />
+                  </Fragment>
                 </ApiForm>
               </Disclosure>
               {isPlanned ? (
@@ -193,7 +198,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                       confirmLabel={text.moveAnyway}
                       {...form}
                     >
-                      <WhenFields dict={dict} startsAt={session.startsAt} />
+                      <WhenFields key={session.startsAt.toISOString()} dict={dict} startsAt={session.startsAt} />
                       <TextAreaField
                         id="move-reason"
                         name="reason"
@@ -229,6 +234,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   <p className="muted-text">{text.correctIntro}</p>
                   <ApiForm action={`/api/sessions/${id}/outcome`} submitLabel={text.correctButton} {...form}>
                     <SelectField
+                      key={session.outcome}
                       id="status"
                       name="status"
                       label={text.correctLabel}

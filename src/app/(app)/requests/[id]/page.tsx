@@ -48,7 +48,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
   const buttonFor = (name: string) =>
     fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
-  const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.notSaved };
+  const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.noAnswer };
 
   return (
     <AppShell page={page} title={text.findTitle} active="mentoring" returnTo={`/requests/${id}`}>

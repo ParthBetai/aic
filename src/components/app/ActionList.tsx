@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ApiForm } from "@/components/app/ApiForm";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { TextField } from "@/components/ui/Field";
@@ -44,6 +45,7 @@ export function ActionList({
                 {...form}
                 action={`/api/actions/${action.id}`}
                 values={{ done: !action.done }}
+                failedText={dict.errors.noAnswer}
                 submitLabel={action.done ? text.markNotDone : text.markDone}
                 about={action.action}
               />
@@ -57,35 +59,38 @@ export function ActionList({
                 submitLabel={dict.page.saveChanges}
                 about={action.action}
               >
-                <TextField
-                  id={`change-action-${action.id}`}
-                  name="action"
-                  label={dict.wrapUp.whatNext}
-                  maxLength={500}
-                  defaultValue={action.action}
-                  {...required}
-                />
-                <div className={styles.formGrid}>
-                  <SelectField
-                    id={`change-owner-${action.id}`}
-                    name="ownerId"
-                    label={text.owner}
-                    options={[
-                      { value: "", label: dict.page.chooseOne },
-                      ...people.map((person) => ({ value: person.id, label: person.name })),
-                    ]}
-                    defaultValue={people.some((person) => person.id === action.ownerId) ? action.ownerId : ""}
-                    {...required}
-                  />
+                {/* The key brings in what someone else saved meanwhile, so that an old value is not saved over it. */}
+                <Fragment key={`${action.action}|${action.ownerId}|${action.dueOn}`}>
                   <TextField
-                    id={`change-due-${action.id}`}
-                    name="dueOn"
-                    type="date"
-                    label={text.due}
-                    defaultValue={action.dueOn}
+                    id={`change-action-${action.id}`}
+                    name="action"
+                    label={dict.wrapUp.whatNext}
+                    maxLength={500}
+                    defaultValue={action.action}
                     {...required}
                   />
-                </div>
+                  <div className={styles.formGrid}>
+                    <SelectField
+                      id={`change-owner-${action.id}`}
+                      name="ownerId"
+                      label={text.owner}
+                      options={[
+                        { value: "", label: dict.page.chooseOne },
+                        ...people.map((person) => ({ value: person.id, label: person.name })),
+                      ]}
+                      defaultValue={people.some((person) => person.id === action.ownerId) ? action.ownerId : ""}
+                      {...required}
+                    />
+                    <TextField
+                      id={`change-due-${action.id}`}
+                      name="dueOn"
+                      type="date"
+                      label={text.due}
+                      defaultValue={action.dueOn}
+                      {...required}
+                    />
+                  </div>
+                </Fragment>
               </ApiForm>
             </Disclosure>
           )}

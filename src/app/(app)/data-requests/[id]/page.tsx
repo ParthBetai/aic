@@ -61,7 +61,7 @@ export default async function DataRequestPage({ params }: { params: Promise<{ id
               ))}
             </ol>
             {request.type === "export" ? (
-              <DownloadButton url={`/api/people/${request.personId}/export`} label={text.downloadFor} failedText={dict.errors.notSaved} />
+              <DownloadButton url={`/api/people/${request.personId}/export`} label={text.downloadFor} failedText={dict.errors.noAnswer} />
             ) : (
               <p>
                 <AppLink href={`/people/${request.personId}`}>{text.openAccount}</AppLink>

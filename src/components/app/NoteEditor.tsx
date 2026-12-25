@@ -9,7 +9,7 @@ import { Message } from "@/components/ui/Message";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
-import type { ActionLine } from "@/features/sessions/schemas";
+import { isBlank, missingIn, type ActionLine } from "@/features/sessions/schemas";
 import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";
@@ -29,8 +29,6 @@ export interface NoteEditorProps {
   dict: Pick<Dictionary, "room" | "errors" | "page" | "common" | "speech" | "brand">;
 }
 
-const isBlank = (line: ActionLine) => !line.action.trim() && !line.dueOn && !line.ownerId;
-
 export function NoteEditor({
   userId,
   sessionId,
@@ -47,6 +45,8 @@ export function NoteEditor({
   const note = useNoteDraft({ userId, sessionId, saved, failedText: dict.errors.notSaved });
   const [speaking, setSpeaking] = useState(false);
   const [filledIn, setFilledIn] = useState(false);
+  /** After a failed press, each empty part says so itself. */
+  const [tried, setTried] = useState(false);
   const locked = !ready || note.finishing !== null;
 
   const setLine = (id: string, patch: Partial<ActionLine>) =>
@@ -65,25 +65,35 @@ export function NoteEditor({
   // Checked here as well as on the server, because offline there is nobody else to ask.
   const finish = () => {
     const lines = note.lines.filter((line) => !isBlank(line));
-    const unfinished = lines.some((line) => !line.action.trim() || !line.ownerId || !line.dueOn);
+    const unfinished = lines.find((line) => missingIn(line));
     const problem =
       new Date(startsAt) > new Date()
         ? dict.errors.session_not_started
         : !note.body.trim()
           ? dict.errors.notesNeeded
           : unfinished
-            ? dict.errors.required
+            ? dict.errors.actionUnfinished
             : lines.length === 0 && !hasActions && !note.nothing
               ? dict.errors.actionNeeded
               : null;
-    if (problem) note.setError(problem);
-    else note.edit({ lines, finish: "held" });
+    setTried(problem !== null);
+    if (!problem) note.edit({ lines, finish: "held" });
+    else note.setError(problem);
+    if (problem && unfinished) {
+      const part = { action: "action", ownerId: "owner", dueOn: "due" }[missingIn(unfinished) ?? "action"];
+      document.getElementById(`${part}-${unfinished.id}`)?.focus();
+    }
   };
+  const missing = (line: ActionLine, part: "action" | "ownerId" | "dueOn") =>
+    tried && !isBlank(line) && !line[part].trim() ? { error: dict.errors.required } : {};
+  // Someone who is speaking finishes first. What they say goes into their own version.
+  const settling = note.conflict !== null && !speaking;
 
   return (
     <div className="stack-24">
-      <NoteConflict note={note} text={text} />
-      {note.conflict ? null : (
+      {settling ? (
+        <NoteConflict note={note} text={text} />
+      ) : (
         <>
           <div className="stack-4">
             <TextAreaField
@@ -110,6 +120,7 @@ export function NoteEditor({
                   label={fill(text.action, { n: index + 1 })}
                   maxLength={500}
                   value={line.action}
+                  {...missing(line, "action")}
                   onChange={(event) => setLine(line.id, { action: event.target.value })}
                 />
                 <div className={styles.formGrid}>
@@ -121,6 +132,7 @@ export function NoteEditor({
                       ...people.map((person) => ({ value: person.id, label: person.name })),
                     ]}
                     value={line.ownerId}
+                    {...missing(line, "ownerId")}
                     onChange={(event) => setLine(line.id, { ownerId: event.target.value })}
                   />
                   <TextField
@@ -128,6 +140,7 @@ export function NoteEditor({
                     type="date"
                     label={text.due}
                     value={line.dueOn}
+                    {...missing(line, "dueOn")}
                     onChange={(event) => setLine(line.id, { dueOn: event.target.value })}
                   />
                 </div>
@@ -159,7 +172,7 @@ export function NoteEditor({
           {note.error ? <Message tone="error">{note.error}</Message> : null}
           {note.finishing ? <Message tone="warning">{text.finishWaiting}</Message> : null}
           {note.notice ? <Message tone="warning">{note.notice}</Message> : null}
-          {note.finished === "held" && !note.notice ? <Message tone="success">{text.shared}</Message> : null}
+          {note.finished === "held" && !note.notice && !note.error ? <Message tone="success">{text.shared}</Message> : null}
           <div>
             <Button onClick={finish} disabled={locked || speaking}>
               {alreadyShared ? text.finishMore : text.finish}

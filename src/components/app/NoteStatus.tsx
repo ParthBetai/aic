@@ -9,10 +9,10 @@ import type { Dictionary } from "@/i18n/en";
 type Note = ReturnType<typeof useNoteDraft>;
 
 export function SaveStatus({ note, text }: { note: Note; text: Dictionary["room"] }) {
-  const onDevice = note.waiting || note.error !== null || note.conflict !== null;
+  const onDevice = note.waiting || note.refused || note.conflict !== null;
   return (
     <p role="status" className="muted-text">
-      {!note.kept ? text.storageBlocked : onDevice ? text.savedDevice : note.body ? text.saved : null}
+      {onDevice ? (note.kept ? text.savedDevice : text.storageBlocked) : note.body ? text.saved : null}
     </p>
   );
 }
