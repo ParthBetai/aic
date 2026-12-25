@@ -29,6 +29,11 @@ export interface RequestRow {
   since: Date;
 }
 
+const SHOWN_AFTER_DECLINE_MS = 30 * 24 * 60 * 60 * 1000;
+/** The portfolio manager is not told otherwise, so an admin's reason stays in the list for a month. */
+export const isListed = (request: RequestRow, now = new Date()): boolean =>
+  isOpen(request) || (request.state === "declined" && now.getTime() - request.since.getTime() < SHOWN_AFTER_DECLINE_MS);
+
 /** Someone still has to choose, decide or answer. */
 export const isOpen = (request: RequestRow): boolean =>
   !["accepted", "finished", "declined", "withdrawn"].includes(request.state);

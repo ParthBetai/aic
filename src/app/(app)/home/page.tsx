@@ -6,7 +6,7 @@ import { Initials } from "@/components/ui/Initials";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, type PageContext } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
-import { listInvitations } from "@/features/requests/repo";
+import { listInvitations, listRequests } from "@/features/requests/repo";
 import { listSessions, type SessionRow } from "@/features/sessions/repo";
 import { listStartups } from "@/features/startups/repo";
 import { listOwnActions } from "@/features/today/repo";
@@ -37,12 +37,16 @@ function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict:
 async function MentorHome({ page }: { page: PageContext }) {
   const { dict, user } = page;
   const text = dict.home;
-  const { toWrapUp, invitations, coming, assignments } = await withUserDb(user.id, async (client) => ({
+  const { toWrapUp, invitations, coming, assignments, requests } = await withUserDb(user.id, async (client) => ({
     toWrapUp: await listSessions(client, "f.needs_wrap_up", [], "ASC"),
     invitations: await listInvitations(client),
     coming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", COMING_UP),
     assignments: (await listAssignments(client, { mentorId: user.id })).filter((assignment) => assignment.live),
+    requests: (await listRequests(client)).filter((request) => request.state === "accepted" && request.mentorId === user.id),
   }));
+  const until = (endsOn: string) => fill(dict.mentors.until, { date: formatIstDate(endsOn, dict.brand.dateLocale) });
+  /** The one need a specialist said yes to. */
+  const needFor = (startupId: string) => requests.find((request) => request.startupId === startupId)?.need;
   return (
     <div className={styles.split}>
       <div className={`stack-32 ${styles.splitMain}`}>
@@ -133,7 +137,11 @@ async function MentorHome({ page }: { page: PageContext }) {
               {assignments.map((assignment) => (
                 <li key={assignment.id} className={styles.userText}>
                   <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
-                  <p className="muted-text">{dict.values.kind[assignment.kind]}</p>
+                  {assignment.kind === "specialist" && needFor(assignment.startupId) ? <p>{`“${needFor(assignment.startupId)}”`}</p> : null}
+                  <p className="muted-text">
+                    {dict.values.kind[assignment.kind]}
+                    {dict.brand.stop} {until(assignment.endsOn)}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -211,6 +219,11 @@ async function FounderHome({ page }: { page: PageContext }) {
                   <div>
                     <p>{mentor.mentorName ?? dict.page.formerMentor}</p>
                     <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
+                    <p className="muted-text">
+                      {dict.values.kind[mentor.kind]}
+                      {dict.brand.stop}{" "}
+                      {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
+                    </p>
                   </div>
                 </li>
               ))}

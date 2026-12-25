@@ -983,3 +983,40 @@ test("going back shows what was done, and notes that can no longer be sent can b
   await mentor.getByRole("button", { name: "Remove them from this device" }).click();
   await expect(mentor.getByText("Notes on this device have not been sent yet.", { exact: false })).toHaveCount(0);
 });
+
+test("a form left open changes only what was typed in it", async ({ browser }) => {
+  const own = await ownStartup(450, "Arjun Test");
+  const manager = await signedIn(browser, own.manager, phone);
+  await manager.goto(`/startups/${own.startup}/edit`);
+  await manager.getByLabel("Synopsis").fill("Bark dyes for weavers.");
+  await ownerQuery("UPDATE startups SET stage = 'acceleration' WHERE id = $1", [own.startup]);
+  await manager.getByRole("button", { name: "Save changes" }).click();
+  await expect(manager.getByRole("heading", { name: "Arjun Test", level: 1 })).toBeVisible();
+  expect(await ownerQuery("SELECT stage, synopsis FROM startups WHERE id = $1", [own.startup])).toEqual([
+    { stage: "acceleration", synopsis: "Bark dyes for weavers." },
+  ]);
+});
+
+test("a specialist keeps the need in sight, and a declined request keeps its reason", async ({ browser }) => {
+  const own = await ownStartup(460, "Bamboo Test");
+  const [helping, declined] = [crypto.randomUUID(), crypto.randomUUID()];
+  await ownerQuery("UPDATE mentor_assignments SET status = 'ended' WHERE startup_id = $1", [own.startup]);
+  await ownerQuery(
+    `INSERT INTO specialist_requests (id, startup_id, need, requested_by, proposed_mentor_id, status, decline_reason) VALUES
+       ($1, $3, 'Fire safety papers', $4, $5, 'approved', NULL), ($2, $3, 'A second loom', $4, NULL, 'declined', 'No budget this quarter')`,
+    [helping, declined, own.startup, own.founder, own.mentor]
+  );
+  await ownerQuery(
+    `INSERT INTO mentor_assignments (startup_id, mentor_id, kind, starts_on, ends_on, status, specialist_request_id)
+     VALUES ($1, $2, 'specialist', CURRENT_DATE, '2027-06-30', 'active', $3)`,
+    [own.startup, own.mentor, helping]
+  );
+  const mentor = await signedIn(browser, own.mentor, phone);
+  await mentor.goto("/home");
+  await expect(mentor.getByText("Fire safety papers")).toBeVisible();
+  await expect(mentor.getByText("Until 30 Jun 2027", { exact: false })).toBeVisible();
+  await checkPage(mentor, "specialist home", `${SHOTS}/home-specialist-360.png`);
+  const manager = await signedIn(browser, own.manager);
+  await manager.goto("/sessions");
+  await expect(manager.getByText("No budget this quarter", { exact: false })).toBeVisible();
+});

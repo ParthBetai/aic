@@ -24,14 +24,21 @@ export interface ApiFormProps {
   reset?: boolean;
   /** Fixed values to send with what the person typed. */
   values?: Record<string, string | boolean>;
+  /** For a long form others may change meanwhile: an old value nobody touched is not saved over a newer one. */
+  changedOnly?: boolean;
   children?: ReactNode;
 }
 
+const untouched = (field: Element | RadioNodeList | null): boolean =>
+  field instanceof HTMLSelectElement
+    ? Boolean(field.selectedOptions[0]?.defaultSelected)
+    : (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.value === field.defaultValue;
+
 /** Names ending in [] are sent as a list. */
-function toJson(form: HTMLFormElement): Record<string, unknown> {
+function toJson(form: HTMLFormElement, changedOnly: boolean): Record<string, unknown> {
   const data = new FormData(form);
   return Object.fromEntries(
-    [...new Set(data.keys())].map((name) =>
+    [...new Set(data.keys())].filter((name) => !changedOnly || !untouched(form.elements.namedItem(name))).map((name) =>
       name.endsWith("[]") ? [name.slice(0, -2), data.getAll(name)] : [name, data.get(name)]
     )
   );
@@ -47,6 +54,7 @@ export function ApiForm({
   variant = "primary",
   reset = false,
   values,
+  changedOnly = false,
   children,
 }: ApiFormProps) {
   const router = useRouter();
@@ -74,7 +82,7 @@ export function ApiForm({
     setBusy(true);
     setMessage(null);
     setPlace(null);
-    const answer = await postJson(action, { ...toJson(form), ...values, confirmed: warnings.length > 0 }, failedText);
+    const answer = await postJson(action, { ...toJson(form, changedOnly), ...values, confirmed: warnings.length > 0 }, failedText);
     // While the next page is on its way the button stays off, so a second press cannot add a second record.
     if (!answer.next || answer.notice) setBusy(false);
     setWarnings(answer.warnings ?? []);

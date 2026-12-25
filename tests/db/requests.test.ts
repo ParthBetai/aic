@@ -93,6 +93,33 @@ describe("a request for a specialist", () => {
     expect(await state()).toBe("approve");
   });
 
+  it("cannot be closed at the moment the mentor says yes, and stays decided afterwards", async () => {
+    await invite(MEERA);
+    const [yes, close] = await Promise.allSettled([
+      withUserDb(MEERA, async (client) => {
+        await client.query(`SELECT hold_request($1)`, [invitation]);
+        await client.query(`UPDATE mentor_assignments SET status = 'active' WHERE id = $1`, [invitation]);
+        await client.query(`SELECT pg_sleep(0.5)`);
+      }),
+      withUserDb(PM2, async (client) => {
+        await client.query(`SELECT pg_sleep(0.2)`);
+        await client.query(`SELECT 1 FROM specialist_requests WHERE id = $1 FOR UPDATE`, [id]);
+        await client.query(`UPDATE specialist_requests SET status = 'withdrawn' WHERE id = $1`, [id]);
+      }),
+    ]);
+    expect([yes.status, close.status]).toEqual(["fulfilled", "rejected"]);
+    expect(await state()).toBe("accepted");
+    await owner.query(`DELETE FROM mentor_assignments WHERE specialist_request_id = $1`, [id]);
+    await run(ADMIN, `UPDATE specialist_requests SET status = 'declined', decline_reason = 'No budget' WHERE id = $1`, [id]);
+    await expect(propose(SUNITA)).rejects.toMatchObject({ code: "42501" });
+  });
+
+  it("lets a mentor who accepts change nothing but the answer", async () => {
+    await invite(MEERA);
+    const accept = `UPDATE mentor_assignments SET status = 'active', ended_at = '2099-01-01' WHERE id = $1`;
+    await expect(run(MEERA, accept, [invitation])).rejects.toMatchObject({ code: "42501" });
+  });
+
   it("comes back when the mentor says no, or says nothing for two days", async () => {
     await invite(MEERA);
     await answer(MEERA, "declined by mentor");

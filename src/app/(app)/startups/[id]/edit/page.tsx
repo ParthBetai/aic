@@ -28,6 +28,7 @@ export default async function EditStartupPage({ params }: { params: Promise<{ id
           action={`/api/startups/${id}`}
           submitLabel={dict.page.saveChanges}
           failedText={dict.errors.notSaved}
+          changedOnly
         >
           <StartupFields role={user.role} dict={dict} startup={startup} cohorts={cohorts} managers={managers} />
         </ApiForm>

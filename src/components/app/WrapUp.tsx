@@ -10,6 +10,7 @@ import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
+import type { RecordedOutcome } from "@/features/sessions/schemas";
 import { isBlank, missingIn } from "@/features/sessions/draft-store";
 import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
@@ -26,12 +27,13 @@ export interface WrapUpProps {
   sessionId: string;
   saved: SavedNote;
   alreadyShared: boolean;
+  outcome: RecordedOutcome;
   people: ReadonlyArray<Participant>;
   speech: SpeakProps["speech"];
   dict: Pick<Dictionary, "wrapUp" | "room" | "errors" | "page" | "speech" | "brand">;
 }
 
-export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, people, speech, dict }: WrapUpProps) {
+export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outcome, people, speech, dict }: WrapUpProps) {
   const text = dict.wrapUp;
   const ready = useReady();
   const note = useNoteDraft({ userId, sessionId, saved, failedText: dict.errors.notSaved });
@@ -95,7 +97,7 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, peop
       document.getElementById(first)?.focus();
     } else if (lines.some((other) => missingIn(other))) note.setError(dict.errors.actionUnfinished);
     else if (lines.length === 0 && !nothing) note.setError(dict.errors.actionNeeded);
-    else note.edit({ lines, finish: "held" });
+    else note.edit({ lines, finish: "held", from: outcome });
   };
   const suggest = () => {
     if (!when.date || !when.time) note.setError(dict.errors.badDate);
@@ -127,7 +129,7 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, peop
           <Button size="large" disabled={!ready} onClick={go("how")}>
             {text.metYes}
           </Button>
-          <Button size="large" variant="secondary" disabled={!ready} onClick={() => note.edit({ finish: "missed" })}>
+          <Button size="large" variant="secondary" disabled={!ready} onClick={() => note.edit({ finish: "missed", from: outcome })}>
             {text.metNo}
           </Button>
           <Button size="large" variant="secondary" disabled={!ready} onClick={go("moved")}>

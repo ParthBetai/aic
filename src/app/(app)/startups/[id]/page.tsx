@@ -206,6 +206,9 @@ export default async function StartupPage({
                     <p className="muted-text">
                       {[dict.values.kind[mentor.kind], mentor.expertise.join(", ")].filter(Boolean).join(": ")}
                     </p>
+                    <p className="muted-text">
+                      {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
+                    </p>
                     {phoneOf(mentor.mentorId)}
                   </div>
                 </li>

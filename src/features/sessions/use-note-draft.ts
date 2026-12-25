@@ -32,6 +32,7 @@ export function nextPayload(draft: NoteDraft, saved: SavedNote): NotePayload | n
     lines: draft.finish === "held" ? draft.lines : [],
     nothing: draft.finish === "held" && draft.nothing,
     suggested: draft.finish === "moved" ? draft.suggested : null,
+    ...(draft.finish && draft.from ? { from: draft.from } : {}),
   };
 }
 

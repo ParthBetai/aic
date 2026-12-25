@@ -4,6 +4,9 @@ import { queryOne } from "@/lib/db";
 
 export type Outcome = "held" | "missed" | "to_come" | "needs_update" | "cancelled";
 
+/** As the database keeps it. "To come" and "needs an update" are both a planned session. */
+export const recorded = (outcome: Outcome) => (outcome === "held" || outcome === "missed" ? outcome : "planned");
+
 export interface SessionRow {
   id: string;
   title: string;

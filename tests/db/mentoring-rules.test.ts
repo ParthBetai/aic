@@ -78,7 +78,53 @@ describe("mentoring rules held by the database", () => {
       expect(await last("2027-06-30")).toHaveLength(1);
       expect(await last("2027-08-31")).toHaveLength(1);
       await expect(last("2027-06-29")).rejects.toThrow(/anchor_duration_requires_override/);
-      await expect(last("2027-09-02")).rejects.toThrow(/anchor_duration_requires_override/);
+      await expect(last("2027-09-01")).rejects.toThrow(/anchor_duration_requires_override/);
+    });
+  });
+
+  it("closes a phone number and a request on the last day, even if nobody pressed End", async () => {
+    const [MEERA, ANCHOR, HELP] = ["10000000-0000-4000-8000-000000000013", SUNITA_KAVERI, "50000000-0000-4000-8000-000000000006"];
+    const agreed = `INSERT INTO consents (person_id, purpose, notice_version, choice) VALUES ('${SUNITA}', 'phone_reminders', '1.0-draft', 'granted')`;
+    const over = `UPDATE mentor_assignments SET override_reason = 'test', starts_on = CURRENT_DATE - 200, ends_on = CURRENT_DATE - 2
+                  WHERE id IN ('${ANCHOR}', '50000000-0000-4000-8000-000000000002', '${HELP}')`;
+    const phone = `SELECT phone FROM contact_phones WHERE person_id = '${SUNITA}'`;
+    const need = `SELECT need FROM specialist_requests`;
+    for (const [fixtures, seen] of [[[agreed], 1], [[agreed, over], 0]] as const) {
+      await scenario([...fixtures], PM1, async (query) => expect(await query(phone)).toHaveLength(seen));
+      // The second request is the one Meera has been invited to and has not answered.
+      await scenario([...fixtures], MEERA, async (query) => expect(await query(need)).toHaveLength(seen + 1));
+    }
+  });
+
+  it("keeps who wrote, planned and decided, whatever is sent", async () => {
+    const refused = async (who: string, statements: string[]) =>
+      scenario([], who, async (query) => {
+        for (const sql of statements) await expect(query(sql), sql).rejects.toMatchObject({ code: "42501" });
+      });
+    const session = (columns: string, values: string) =>
+      `INSERT INTO sessions (assignment_id, title, starts_at, duration_minutes, mode, place_or_link, ${columns}) VALUES ('${SUNITA_KAVERI}', 'x', now(), 60, 'online', 'x', ${values})`;
+    await refused(PM1, [
+      session("scheduled_by", `'${ADMIN}'`),
+      session("scheduled_by, status", `'${PM1}', 'held'`),
+      `UPDATE sessions SET assignment_id = '50000000-0000-4000-8000-000000000002' WHERE id = '${HELD}'`,
+      `UPDATE session_notes SET author_id = '${PM1}' WHERE session_id = '${HELD}'`,
+      `INSERT INTO session_notes (session_id, body, author_id) VALUES ('${NEEDS_UPDATE}', 'x', '${SUNITA}')`,
+      `INSERT INTO specialist_requests (startup_id, need, requested_by, status, decided_by) VALUES ('${KAVERI}', 'x', '${PM1}', 'approved', '${ADMIN}')`,
+      `INSERT INTO audit_log (actor_id, action, record_type) VALUES ('${ADMIN}', 'x', 'x')`,
+      `UPDATE auth_sessions SET expires_at = '2099-01-01' WHERE person_id = '${PM1}'`,
+    ]);
+    await refused(SUNITA, [`UPDATE session_notes SET recorded_at = '2020-01-01' WHERE session_id = '${HELD}'`]);
+    await refused(FARHAN, [`INSERT INTO data_requests (person_id, type, detail, due_on, status) VALUES ('${FARHAN}', 'export', 'x', CURRENT_DATE, 'completed')`]);
+  });
+
+  it("keeps how long a suggested time has waited when something else about the session changes", async () => {
+    const waiting = [
+      `UPDATE sessions SET suggested_starts_at = now() + INTERVAL '3 days' WHERE id = '${NEEDS_UPDATE}'`,
+      `UPDATE sessions SET suggested_at = now() - INTERVAL '6 days' WHERE id = '${NEEDS_UPDATE}'`,
+    ];
+    await scenario(waiting, PM1, async (query) => {
+      await query(`UPDATE sessions SET plan = 'Another plan' WHERE id = $1`, [NEEDS_UPDATE]);
+      expect(await query(`SELECT suggested_at < now() - INTERVAL '5 days' AS old FROM sessions WHERE id = $1`, [NEEDS_UPDATE])).toEqual([{ old: true }]);
     });
   });
 

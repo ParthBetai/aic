@@ -42,4 +42,9 @@ describe("mentor suggestions", () => {
     expect(matches("Help us choose an AI model", ["AI", "HR", "Go to market", "Selling to us companies"])).toEqual(["AI"]);
     expect(matches("कीमत और बिक्री के लिए मदद", ["निर्यात और आयात"])).toEqual([]);
   });
+
+  it("show the mentor who was proposed first, however they rank", () => {
+    const four = ["A", "B", "C", "D"].map((name) => mentor(name, name === "D" ? {} : { verticals: ["Emerging Tech"] }));
+    expect(suggestMentors({ ...need, mentorId: "D" }, four).map((m) => m.name)).toEqual(["D", "A", "B"]);
+  });
 });

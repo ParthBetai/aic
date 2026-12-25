@@ -13,7 +13,7 @@ import { Message } from "@/components/ui/Message";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { getSession, listActions, listMoves, listParticipants, listUnfinished } from "@/features/sessions/repo";
+import { getSession, listActions, listMoves, listParticipants, listUnfinished, recorded } from "@/features/sessions/repo";
 import { speechFor } from "@/features/speech/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
@@ -160,6 +160,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               saved={{ body: session.note.body, version: session.note.version }}
               hasActions={actions.length > 0}
               alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
+              outcome={recorded(session.outcome)}
               people={people}
               speech={data.speech}
               dict={{ room: dict.room, errors: dict.errors, page: dict.page, common: dict.common, speech: dict.speech, brand: dict.brand }}

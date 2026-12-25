@@ -11,6 +11,7 @@ export interface NoteDraft {
   nothing: boolean;
   suggested: NotePayload["suggested"];
   finish: NotePayload["finish"];
+  from?: NotePayload["from"];
   /** Sent but not answered. It is sent again word for word, so the server can tell it is the same one. */
   inflight: NotePayload | null;
   conflict: { body: string; version: number } | null;

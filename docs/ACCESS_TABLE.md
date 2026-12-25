@@ -40,6 +40,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 - Reminders: a portfolio manager may add a `nudge:` row for a session they manage and read what was sent about it. Timed reminders (`notes:`) are written only by the background job.
 - A closed account (`profiles.status = 'closed'`) is visible to admins only, on every page and in every query.
 - `retention_periods()` tells any signed-in person how long each kind of record is kept. The table and the clean-up history are for admins.
+- Fields are guarded as well as records. `session_changes` and `startup_stage_history` are written by triggers alone. A portfolio manager plans a session only in their own name and as planned, and a session keeps its mentor. Notes keep who wrote them and when. A request starts undecided, and only an admin changes one that was declined, withdrawn or accepted. The app can end a sign-in and nothing else about it. Audit entries carry the name of the person signed in, and no profile can be deleted.
 - Nobody changes another person's consents, an admin included. A published notice cannot be changed or deleted. Only the clean-up job removes them.
 - `last_cohort_day()` tells a person, or an admin, when the last cohort they were part of ends. It names nothing. `hold_request()` makes a mentor's answer and a change of mentor wait for each other.
 - `take_attempt()` counts tries per person for speech, downloads, saved reports and invitations.

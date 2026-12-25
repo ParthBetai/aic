@@ -37,7 +37,8 @@ const sameWord = (a: string, b: string): boolean => {
  * shortcut: compares whole words, so a need written in Hindi matches only Hindi expertise; ask founders for a topic if that hurts.
  */
 export function suggestMentors(
-  request: { need: string; vertical: string },
+  /** mentorId: someone is proposed already. An admin came to decide about them, so they come first. */
+  request: { need: string; vertical: string; mentorId?: string | null },
   candidates: ReadonlyArray<Candidate>
 ): Suggestion[] {
   const asked = words(request.need);
@@ -49,6 +50,7 @@ export function suggestMentors(
     }))
     .sort(
       (a, b) =>
+        Number(b.id === request.mentorId) - Number(a.id === request.mentorId) ||
         b.matches.length - a.matches.length ||
         Number(b.sameVertical) - Number(a.sameVertical) ||
         Number(b.slots.length > 0) - Number(a.slots.length > 0) ||

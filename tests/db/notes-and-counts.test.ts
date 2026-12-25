@@ -115,6 +115,22 @@ describe("notes", () => {
     await ownerRows(`DELETE FROM sessions WHERE id = '${id}'`);
   });
 
+  it.each([["missed", "held"], ["held", "missed"]] as const)("sent again as %s, leave a correction to %s alone", async (finish, corrected) => {
+    const id = crypto.randomUUID();
+    await ownerRows(
+      `INSERT INTO sessions (id, assignment_id, title, starts_at, duration_minutes, mode, place_or_link, status, scheduled_by)
+       VALUES ('${id}', '50000000-0000-4000-8000-000000000001', 'Late', now() - INTERVAL '1 day', 60, 'online', 'x', 'planned', '${PM1}')`
+    );
+    const answer = { finish, from: "planned", nothing: true, body: finish === "held" ? "We met." : "" } as const;
+    const status = `SELECT status FROM sessions WHERE id = '${id}'`;
+    await save(mentor, id, answer);
+    expect(await ownerRows(status)).toEqual([{ status: finish }]);
+    await withUserDb(PM1, (client) => client.query(`UPDATE sessions SET status = $2 WHERE id = $1`, [id, corrected]));
+    expect((await save(mentor, id, answer)).justShared).toBe(false);
+    expect(await ownerRows(status)).toEqual([{ status: corrected }]);
+    await ownerRows(`DELETE FROM sessions WHERE id = '${id}'`);
+  });
+
   it("refuse a finish that is incomplete, too early, or not theirs, and save nothing from it", async () => {
     const overdue = "60000000-0000-4000-8000-000000000005";
     await expect(save(mentor, overdue, { finish: "held", nothing: true })).rejects.toThrow("notesNeeded");
@@ -214,6 +230,12 @@ describe("what each role's pages read", () => {
       expect(await owners(again)).toContain(SUNITA);
       expect(await owners(before)).not.toContain(SUNITA);
       expect(await owners(before)).toContain(FARHAN);
+    });
+    // The mentor sees the same list as everyone else, and can finish what is theirs.
+    await withUserDb(SUNITA, async (client) => {
+      expect((await listUnfinished(client, session)).map((a) => a.id)).toEqual(expect.arrayContaining(open.map((a) => a.id)));
+      const own = open.find((action) => action.ownerId === SUNITA);
+      expect((await client.query(`UPDATE next_actions SET done_at = now() WHERE id = $1`, [own?.id])).rowCount).toBe(1);
     });
   });
 });

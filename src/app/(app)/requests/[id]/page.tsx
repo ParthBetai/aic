@@ -43,8 +43,6 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const text = dict.requests;
   const isAdmin = user.role === "admin";
   const suggestions = suggestMentors(request, candidates);
-  // The mentor already proposed is the one an admin came to decide about.
-  const shown = [...suggestions].sort((a, b) => Number(b.id === request.mentorId) - Number(a.id === request.mentorId));
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
   const buttonFor = (name: string) =>
     fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
@@ -73,9 +71,9 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
       {isOpen(request) ? (
         <section className="stack-16" aria-labelledby="suggestions-heading">
           <h2 id="suggestions-heading">{text.suggestions}</h2>
-          {shown.length > 0 ? (
+          {suggestions.length > 0 ? (
             <ul className={styles.sideBySide}>
-              {shown.map((mentor, index) => (
+              {suggestions.map((mentor, index) => (
                 <li key={mentor.id}>
                   <Panel className={`stack-12 ${styles.userText}`}>
                     <div>
