@@ -117,6 +117,8 @@ describe("a person's own data", () => {
     const days = ((kept?.account.getTime() ?? 0) - Date.now()) / 86_400_000;
     expect(Math.round(days)).toBe(365);
     expect(kept?.records).toBeInstanceOf(Date);
+    // Someone who only planned the sessions stands in the same records.
+    expect((await withUserDb(PM1, (client) => getKeptUntil(client, PM1)))?.records).toBeInstanceOf(Date);
     expect((await run(FARHAN, "SELECT 1 FROM retention_rules")).rowCount).toBe(0);
   });
 
@@ -204,12 +206,14 @@ describe("the nightly clean-up", () => {
       [`${id}@aic.test.invalid`, ADMIN]
     );
     await withUserDb(ADMIN, (client) => saveEmail(client, id, `new-${id}@aic.test.invalid`));
+    await owner.query(`INSERT INTO data_requests (person_id, type, detail, due_on) VALUES ($1, 'correct', $2, CURRENT_DATE)`, [id, `Use new-${id}@aic.test.invalid`]);
     await close(id);
     await owner.query(`UPDATE profiles SET closed_at = now() - INTERVAL '366 days' WHERE id = $1`, [id]);
     expect(await count(invited)).toBe(1);
     await applyRetention(owner, { remove: true });
     expect(await count(invited)).toBe(0);
     expect(await count(`contact_emails WHERE person_id = $1`, [id])).toBe(0);
+    expect((await owner.query(`SELECT detail FROM data_requests WHERE person_id = $1`, [id])).rows).toEqual([{ detail: "—" }]);
   });
 
   it("keeps everything of a kind whose period is missing", async () => {

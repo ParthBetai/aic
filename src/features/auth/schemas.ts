@@ -42,6 +42,7 @@ export const inviteAcceptSchema = z.object({
   adultConfirmed: z.boolean().refine((val) => val === true),
   consentPhoneReminders: z.boolean().default(false),
   consentSpeechToText: z.boolean().default(false),
+  noticeVersion: z.string().max(40).optional(),
   phone: z
     .string()
     .trim()

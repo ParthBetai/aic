@@ -25,7 +25,7 @@ export const POST = userRoute(z.object({ confirmed: z.boolean() }), async ({ use
   const day = (date: Date) => formatIstDate(date, theirs.brand.dateLocale);
   const text = kept
     ? [
-        fill(theirs.emails.closedBody, { account: day(kept.account), consents: day(kept.consents) }),
+        fill(theirs.emails.closedBody, { account: day(kept.account), consents: day(kept.consents), signIns: day(kept.signIns) }),
         kept.records ? fill(theirs.emails.closedRecords, { records: day(kept.records) }) : "",
         fill(theirs.emails.closedWhy, { why: APP_CONFIG.keepReasonPlaceholder, contact: APP_CONFIG.grievanceOfficerPlaceholder }),
       ].filter(Boolean).join("\n\n")

@@ -119,8 +119,9 @@ export async function releaseWork(client: PoolClient, id: string): Promise<void>
 export interface KeptUntil {
   account: Date;
   consents: Date;
-  /** Null when the person was never part of a startup's records. */
+  /** Null when no startup's records name this person. */
   records: Date | null;
+  signIns: Date;
 }
 
 /** When each kind of record about this person goes, if the account closed on that day, or today. */
@@ -131,6 +132,7 @@ export async function getKeptUntil(client: PoolClient, id: string): Promise<Kept
           person AS (SELECT COALESCE(closed_at, now()) AS closed FROM profiles WHERE id = $1)
      SELECT closed + (SELECT keep FROM period WHERE record_type = 'closed_accounts') AS account,
             closed + (SELECT keep FROM period WHERE record_type = 'consent_records') AS consents,
+            closed + (SELECT keep FROM period WHERE record_type = 'audit_log') AS "signIns",
             last_cohort_day($1) + (SELECT keep FROM period WHERE record_type = 'cohort_records') AS records
      FROM person`,
     [id]

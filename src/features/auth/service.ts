@@ -36,9 +36,19 @@ import {
 } from "@/features/auth/rules";
 import type { SessionUser, UserRole } from "@/features/auth/types";
 
+const WINDOW_SECONDS = 15 * 60;
+/** A whole cohort can share one address in AIC's hall. The limits per email and per code are what stop guessing. */
+const PER_ADDRESS = 100;
+/** For one email from one address, so that a stranger who knows it cannot use up its owner's tries. */
+const CODES_SENT = 5;
+const CODES_TRIED = 10;
+const PER_EMAIL_IN_ALL = 30;
+
+/** deliver: the page answers before the email goes out, or the wait and a failure would show which emails have an account. */
 export async function requestSignInOtp(
   emailInput: string,
-  clientIp = "direct-unproxied"
+  clientIp = "direct-unproxied",
+  deliver: (send: () => Promise<unknown>) => unknown = (send) => send()
 ): Promise<{ ok: true } | { ok: false; rateLimited: true }> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(emailInput);
@@ -46,10 +56,12 @@ export async function requestSignInOtp(
   const ipBucket = buildHashedIpBucket("otp_req_ip", clientIp, env.AUTH_SECRET);
 
   const allowed = await withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) return { rateLimited: true as const };
-
-    const withinLimit = await consumeRateLimit(client, `otp_req:${emailHash}`, 5, 15 * 60);
+    const mine = buildHashedIpBucket(`otp_req:${emailHash}`, clientIp, env.AUTH_SECRET);
+    const withinLimit =
+      (await consumeRateLimit(client, mine, CODES_SENT, WINDOW_SECONDS)) &&
+      (await consumeRateLimit(client, `otp_req:${emailHash}`, PER_EMAIL_IN_ALL, WINDOW_SECONDS));
     if (!withinLimit) return { rateLimited: true as const };
 
     const account = await queryOne<{ id: string; email: string; language: string }>(
@@ -98,7 +110,8 @@ export async function requestSignInOtp(
   if (allowed.sendPayload) {
     const text = getDictionary(resolveLocale(allowed.sendPayload.language)).emails;
     const values = { app: APP_CONFIG.productName, code: allowed.sendPayload.code, n: APP_CONFIG.otpExpiryMinutes };
-    await sendEmail({ to: allowed.sendPayload.to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) });
+    const { to } = allowed.sendPayload;
+    await deliver(() => sendEmail({ to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) }));
   }
 
   return { ok: true };
@@ -123,12 +136,15 @@ export async function verifySignInOtp(params: {
   );
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
 
-    const withinLimit = await consumeRateLimit(client, `otp_ver:${emailHash}`, 10, 15 * 60);
+    const mine = buildHashedIpBucket(`otp_ver:${emailHash}`, params.clientIp ?? "direct-unproxied", env.AUTH_SECRET);
+    const withinLimit =
+      (await consumeRateLimit(client, mine, CODES_TRIED, WINDOW_SECONDS)) &&
+      (await consumeRateLimit(client, `otp_ver:${emailHash}`, PER_EMAIL_IN_ALL, WINDOW_SECONDS));
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -338,12 +354,12 @@ export async function verifyMfaForSession(params: {
   );
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
 
-    const withinLimit = await consumeRateLimit(client, `mfa:${params.user.id}`, 8, 15 * 60);
+    const withinLimit = await consumeRateLimit(client, `mfa:${params.user.id}`, 8, WINDOW_SECONDS);
     if (!withinLimit) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -542,7 +558,8 @@ export async function createInvitation(params: {
   await withAuthDb((client) =>
     client.query(
       `UPDATE invitations SET revoked_at = now()
-       WHERE email_normalized = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND id ${sent ? "<>" : "="} $2`,
+       WHERE email_normalized = $1 AND accepted_at IS NULL AND revoked_at IS NULL
+         AND ${sent ? "created_at < (SELECT i.created_at FROM invitations i WHERE i.id = $2)" : "id = $2"}`,
       [emailNormalized, created.id]
     )
   );
@@ -565,7 +582,7 @@ export async function lookupInvitationByToken(
   const ipBucket = buildHashedIpBucket("invite_open_ip", clientIp, env.AUTH_SECRET);
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 30, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { valid: false, rateLimited: true };
     }
@@ -614,6 +631,8 @@ export async function acceptInvitation(params: {
   adultConfirmed: boolean;
   consentPhoneReminders: boolean;
   consentSpeechToText: boolean;
+  /** The version on their screen. A newer one may have been published since. */
+  noticeVersion?: string | undefined;
   phone?: string | undefined;
   userAgent: string | null;
   clientIp?: string;
@@ -634,7 +653,7 @@ export async function acceptInvitation(params: {
   const tokenHash = sha256Hex(params.token.trim());
 
   return withAuthDb(async (client) => {
-    const ipOk = await consumeRateLimit(client, ipBucket, 20, 15 * 60);
+    const ipOk = await consumeRateLimit(client, ipBucket, PER_ADDRESS, WINDOW_SECONDS);
     if (!ipOk) {
       return { ok: false as const, reason: "rate_limited" as const };
     }
@@ -673,8 +692,8 @@ export async function acceptInvitation(params: {
 
     const latestNotice = await queryOne<{ version: string }>(
       client,
-      `SELECT version FROM notices ORDER BY published_at DESC LIMIT 1`,
-      []
+      `SELECT version FROM notices ORDER BY version = $1 DESC, published_at DESC LIMIT 1`,
+      [params.noticeVersion ?? ""]
     );
     const noticeVersion = latestNotice?.version ?? "1.0-draft";
 

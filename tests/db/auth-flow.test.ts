@@ -209,6 +209,29 @@ describe("end-to-end auth flow for all four roles", () => {
     expect((await open(right?.joinUrl)).valid).toBe(true);
   });
 
+  it("keeps the newer of two invitations sent at the same moment, and the notice the person read", async () => {
+    const sent = await Promise.all(["admin", "mentor"].map((role) => createInvitation({ adminUserId: ADMIN_ID, email: "two@aic.test.invalid", role: role as "admin" | "mentor" })));
+    const tokens = sent.map((invitation) => new URL(invitation?.joinUrl ?? "").searchParams.get("token") ?? "");
+    const valid = await Promise.all(tokens.map(async (token) => (await lookupInvitationByToken(token, "198.51.100.8")).valid));
+    expect(valid.filter(Boolean)).toHaveLength(1);
+
+    const owner = new Client({ connectionString: ADMIN_URL });
+    await owner.connect();
+    try {
+      await owner.query(`INSERT INTO notices (version, language, body, published_at) VALUES ('8.0-read', 'en', 'Read', now()), ('9.0-newer', 'en', 'Newer', now() + INTERVAL '1 second')`);
+      const joined = await acceptInvitation({
+        token: tokens[valid.indexOf(true)] ?? "", fullName: "Two Invitations", language: "en", adultConfirmed: true, noticeVersion: "8.0-read",
+        consentPhoneReminders: false, consentSpeechToText: false, userAgent: null,
+      });
+      if (!joined.ok) throw new Error("joining failed");
+      const { rows } = await owner.query(`SELECT DISTINCT notice_version FROM consents WHERE person_id = $1`, [joined.user.id]);
+      expect(rows).toEqual([{ notice_version: "8.0-read" }]);
+    } finally {
+      await owner.query(`DELETE FROM notices WHERE version IN ('8.0-read', '9.0-newer')`);
+      await owner.end();
+    }
+  });
+
   it("answers in plain words and logs no address when a mail server refuses one", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const refusal = Object.assign(new Error("550 <farhan@aic.test.invalid> rejected"), { code: "EENVELOPE", rejected: ["farhan@aic.test.invalid"] });

@@ -3,6 +3,12 @@ import { startupCreateSchema } from "@/features/startups/schemas";
 import { queryOne } from "@/lib/db";
 
 export const POST = userRoute(startupCreateSchema, async ({ input, client }) => {
+  // Sent again after a lost answer, it would stand in the list twice, and no page removes one.
+  const same = await queryOne(client, `SELECT 1 FROM startups WHERE cohort_id = $1 AND lower(trim(name)) = lower(trim($2))`, [
+    input.cohortId,
+    input.name,
+  ]);
+  if (same) throw new AppError("duplicate", "name");
   const row = await queryOne<{ id: string }>(
     client,
     `INSERT INTO startups (name, synopsis, product_status, cohort_id, stage, vertical, portfolio_manager_id)

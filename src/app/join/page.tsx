@@ -67,6 +67,7 @@ export default async function JoinPage({
             <Panel padding={24}>
               <JoinForm
                 token={token}
+                noticeVersion={lookup.noticeVersion ?? ""}
                 initialLocale={locale}
                 labels={dict.auth}
                 requiredText={dict.common.required}

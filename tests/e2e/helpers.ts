@@ -77,8 +77,12 @@ export async function requestCodeAndSignIn(page: Page, email: string): Promise<v
   await typeInto(page, page.locator("#signin-email"), email);
   // Enter does nothing until the page can act on it, so that nothing typed is lost.
   await expect(page.locator("main form button[type=submit]")).toBeEnabled();
+  // The page answers before the email goes out, so wait for one that was not there before.
+  const newest = () => readLocalInbox().find((message) => message.to.toLowerCase() === email.toLowerCase())?.id;
+  const before = newest();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#signin-code")).toBeVisible();
+  await expect(page.locator("#signin-code")).toBeFocused();
+  await expect.poll(newest).not.toBe(before);
   const code = latestEmailText(email).match(/\b(\d{6})\b/)?.[1] ?? "";
   await typeInto(page, page.locator("#signin-code"), code);
   await page.keyboard.press("Enter");

@@ -86,3 +86,13 @@ describe("today", () => {
     expect([0, 1, 5].map((n) => waited(daysAgo(n), en))).toEqual(["Since today", "Waiting for 1 day", "Waiting for 5 days"]);
   });
 });
+
+describe("how long something has waited", () => {
+  it.each([
+    ["2026-12-23T18:00", "2026-12-24T09:00", "Waiting for 1 day"],
+    ["2026-12-24T08:00", "2026-12-24T23:00", "Since today"],
+    ["2026-12-21T09:00", "2026-12-24T09:00", "Waiting for 3 days"],
+  ])("since %s, read at %s: %s", (since, read, text) => {
+    expect(waited(new Date(`${since}:00+05:30`), en, new Date(`${read}:00+05:30`))).toBe(text);
+  });
+});

@@ -69,13 +69,20 @@ LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   FOR UPDATE;
 $$;
 
--- 4. A mentor whose work with a startup is over no longer sees it, but is still told how long its records are kept.
+-- 4. Everyone who appears in a startup's records is told how long those are kept, also when they no longer see the startup.
 CREATE FUNCTION last_cohort_day(p_person uuid) RETURNS date
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT max(c.ends_on) FROM public.cohorts c JOIN public.startups s ON s.cohort_id = c.id
-  WHERE (p_person = public.app_uid() OR public.is_admin())
-    AND s.id IN (SELECT startup_id FROM public.startup_members WHERE founder_id = p_person
-                 UNION SELECT startup_id FROM public.mentor_assignments WHERE mentor_id = p_person);
+  WHERE (p_person = public.app_uid() OR public.is_admin()) AND (
+    s.portfolio_manager_id = p_person
+    OR EXISTS (SELECT 1 FROM public.startup_members m WHERE m.startup_id = s.id AND m.founder_id = p_person)
+    OR EXISTS (SELECT 1 FROM public.specialist_requests r WHERE r.startup_id = s.id AND r.requested_by = p_person)
+    OR EXISTS (SELECT 1 FROM public.mentor_assignments ma WHERE ma.startup_id = s.id AND (
+      ma.mentor_id = p_person OR EXISTS (SELECT 1 FROM public.sessions x WHERE x.assignment_id = ma.id AND (
+        x.scheduled_by = p_person
+        OR EXISTS (SELECT 1 FROM public.session_notes n WHERE n.session_id = x.id AND n.author_id = p_person)
+        OR EXISTS (SELECT 1 FROM public.next_actions a WHERE a.session_id = x.id AND a.owner_id = p_person)))))
+  );
 $$;
 
 REVOKE ALL ON FUNCTION hold_request(uuid), last_cohort_day(uuid) FROM PUBLIC;

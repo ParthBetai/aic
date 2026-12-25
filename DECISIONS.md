@@ -119,9 +119,9 @@ A check of every line of the brief's access table against the pages found rights
 - A server at a public address stops at start-up when a setting is missing or unsafe, and names the setting. The security review said this before it was true.
 - Today's date always means India's date and never comes from the time zone of the database. The database tests also pass with every connection twelve hours behind UTC.
 
-## What five independent reviews found (25 December 2026)
+## What independent reviews found (25 December 2026)
 
-Each review compared one part of the brief with the code and proved on the test database what it found. They were cut short before the end, so this is not a complete audit. What they had found is fixed, and every changed rule has a test.
+Five reviews each compared one part of the brief with the code and proved on the test database what they found. They were cut short, so screens, accounts and texts were then reviewed again to the end, and each finding was checked by someone who tried to disprove it. What held up is fixed. Access and business rules were not reviewed a second time.
 
 - An assignment's last day counts, so six months from 1 January end on 30 June. Before this, those dates asked for a written reason.
 - "How it is going" on Today speaks of the anchor mentor only, because the target of two sessions a month is theirs. The number beside it counts every session.
@@ -132,6 +132,13 @@ Each review compared one part of the brief with the code and proved on the test 
 - "Phone reminders" means that the portfolio manager sees the number and reminds the person. The app sends nothing to a phone, and the text now says so.
 - After signing in, a person lands on the page their email named, and only ever on a page of this app.
 - Recent changes shows the same change by one person to one record on one day as one line. The log itself keeps every entry.
+- Words nobody touched follow a colleague's change. Only two people who both typed are asked to choose between versions.
+- The wrap-up shows one action and lists the others from the session page. It never drops one.
+- Notes that can no longer be sent, because the session was cancelled or is no longer theirs, can be read and removed from the line at the top of any page.
+- One email may ask for five codes in 15 minutes from one address and 30 in all. One address may make 100 tries, because a whole cohort can share AIC's connection.
+- The sign-in page answers before the email goes out, so that neither the wait nor a fault shows who has an account. The cost: someone whose email failed is not told, and asks for a new code.
+- A second startup with the same name in the same cohort is refused, because it is nearly always the same one sent twice.
+- When a closed account is erased, the text of its data requests goes too, because people write new addresses and numbers there.
 - A copy of a former mentor's own data holds the notes they may still read, and names no startup. The copy an admin sends holds everything.
 
 ## ElevenLabs look (24 December 2026)

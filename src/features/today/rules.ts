@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
-import { istClock } from "@/lib/format";
+import { istClock, istDay } from "@/lib/format";
 
 /** An anchor mentor holds one session a month with each startup. Two is the target. */
 export const SESSIONS_TARGET = 2;
@@ -16,7 +16,8 @@ export function days(n: number, dict: Dictionary): string {
 }
 
 export function waited(since: Date, dict: Dictionary, now = new Date()): string {
-  const n = daysSince(since, now);
+  // Yesterday evening is not today, although fewer than 24 hours have passed.
+  const n = Math.max(daysSince(since, now), istDay(since) < istDay(now) ? 1 : 0);
   return n === 0 ? dict.today.waitedToday : fill(dict.today.waited, { days: days(n, dict) });
 }
 

@@ -124,7 +124,7 @@ describe("wrap-up reminders", () => {
     await daysPass(1);
     expect((await run()).summaries).toBe(1);
     const toAdmin = readLocalInbox().filter((email) => email.to === "admin@aic.test.invalid");
-    expect(toAdmin.map((email) => /two days: (\d+)/.exec(email.text)?.[1]).sort()).toEqual(["1", "2"]);
+    expect(toAdmin.map((email) => /last email: (\d+)/.exec(email.text)?.[1]).sort()).toEqual(["1", "2"]);
   });
 
   it("say that a note is due and link to it, with no startup details", async () => {

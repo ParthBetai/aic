@@ -43,7 +43,9 @@ const STEPS: ReadonlyArray<{ rule: string; name: string; sql: string }> = [
               AND p.closed_at + make_interval(days => $1::int) < now()
           ), i AS (DELETE FROM invitations WHERE email_normalized IN (SELECT email_normalized FROM due)),
           e AS (DELETE FROM contact_emails WHERE person_id IN (SELECT id FROM due)),
-          t AS (DELETE FROM contact_phones WHERE person_id IN (SELECT id FROM due))
+          t AS (DELETE FROM contact_phones WHERE person_id IN (SELECT id FROM due)),
+          -- People write a new address or number here, because this is how they ask for a change.
+          d AS (UPDATE data_requests SET detail = '${ERASED_NAME}', answer = '' WHERE person_id IN (SELECT id FROM due))
           UPDATE profiles SET full_name = '${ERASED_NAME}' WHERE id IN (SELECT id FROM due)`,
   },
   ...["consents", "data_requests"].map((table) => ({
