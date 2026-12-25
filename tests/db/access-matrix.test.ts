@@ -135,7 +135,8 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
       founder: { SELECT: true, INSERT: false, UPDATE: true, DELETE: false },
       mentor: { SELECT: true, INSERT: false, UPDATE: true, DELETE: false },
       portfolio_manager: { SELECT: true, INSERT: false, UPDATE: true, DELETE: false },
-      admin: FULL_ACCESS,
+      // An account is closed, never removed: the log would lose who did what.
+      admin: { SELECT: true, INSERT: true, UPDATE: true, DELETE: false },
     },
     selectSql: (actor) => `SELECT id FROM profiles WHERE id = '${ACTOR_USER_ID[actor] ?? IDS.admin}'`,
     insertSql: () => ({
@@ -239,8 +240,9 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
       signed_out: ALL_DENY,
       founder: READ_ONLY,
       mentor: READ_ONLY,
-      portfolio_manager: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
-      admin: FULL_ACCESS,
+      // Written by the database alone, so that nobody can add, change or remove what happened.
+      portfolio_manager: READ_ONLY,
+      admin: READ_ONLY,
     },
     selectSql: () => `SELECT id FROM startup_stage_history WHERE id = '${IDS.stageHist1}'`,
     insertSql: (actor) => ({
@@ -344,7 +346,8 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
           : actor === "portfolio_manager"
             ? `UPDATE specialist_requests SET status = 'mentor proposed', proposed_mentor_id = '${IDS.mentorSpec}' WHERE id = $1`
             : `UPDATE specialist_requests SET status = 'approved' WHERE id = $1`,
-      params: [actor === "founder" ? FIX.specReq : IDS.sr1],
+      // sr1 is accepted and running. Only an admin may still change that one.
+      params: [actor === "admin" ? IDS.sr1 : FIX.specReq],
     }),
     deleteSql: () => ({ sql: `DELETE FROM specialist_requests WHERE id = $1`, params: [FIX.specReq] }),
   },
@@ -384,15 +387,16 @@ const MATRIX: ReadonlyArray<TableCheckSpec> = [
     }),
     deleteSql: () => ({ sql: `DELETE FROM sessions WHERE id = $1`, params: [FIX.session] }),
   },
-  // 16. session_changes (move history: admin/PM insert; mentor/founder view)
+  // 16. session_changes (move history: everyone in the session views; the database writes)
   {
     table: "session_changes",
     expect: {
       signed_out: ALL_DENY,
       founder: READ_ONLY,
       mentor: READ_ONLY,
-      portfolio_manager: { SELECT: true, INSERT: true, UPDATE: false, DELETE: false },
-      admin: FULL_ACCESS,
+      // Written by the database alone, so that nobody can add, change or remove what happened.
+      portfolio_manager: READ_ONLY,
+      admin: READ_ONLY,
     },
     selectSql: () => `SELECT id FROM session_changes WHERE id = '${FIX.sesChange}'`,
     insertSql: (actor) => ({

@@ -121,7 +121,7 @@ A check of every line of the brief's access table against the pages found rights
 
 ## What independent reviews found (25 December 2026)
 
-Five reviews each compared one part of the brief with the code and proved on the test database what they found. They were cut short, so screens, accounts and texts were then reviewed again to the end, and each finding was checked by someone who tried to disprove it. What held up is fixed. Access and business rules were not reviewed a second time.
+Five reviews each compared one part of the brief with the code and proved on the test database what they found. They were cut short, so screens, accounts and texts were then reviewed again to the end, and each finding was checked by someone who tried to disprove it. What held up is fixed. Access and business rules were reviewed to the end last. Nobody could reach a startup that was not theirs. What was missing were fields, and a few cases in daily use.
 
 - An assignment's last day counts, so six months from 1 January end on 30 June. Before this, those dates asked for a written reason.
 - "How it is going" on Today speaks of the anchor mentor only, because the target of two sessions a month is theirs. The number beside it counts every session.
@@ -139,6 +139,11 @@ Five reviews each compared one part of the brief with the code and proved on the
 - The sign-in page answers before the email goes out, so that neither the wait nor a fault shows who has an account. The cost: someone whose email failed is not told, and asks for a new code.
 - A second startup with the same name in the same cohort is refused, because it is nearly always the same one sent twice.
 - When a closed account is erased, the text of its data requests goes too, because people write new addresses and numbers there.
+- The database holds the fields as well as the records. History comes from triggers alone, nobody can sign with another person's name, a decided request stays decided, and an ended sign-in stays ended. Profiles are never deleted, because the log would lose who did what.
+- A mentor who is assigned to the same startup again gets their own earlier sessions there back, and may change their notes.
+- The form for a startup's details sends only what was changed in it, so a form left open does not put back an old stage.
+- An answer that arrives a second time, after the portfolio manager has corrected it, changes nothing.
+- A declined request stays in the portfolio manager's list for 30 days, with the admin's reason. A specialist sees the need they agreed to help with, and mentors and founders see until when they work together.
 - A copy of a former mentor's own data holds the notes they may still read, and names no startup. The copy an admin sends holds everything.
 
 ## ElevenLabs look (24 December 2026)

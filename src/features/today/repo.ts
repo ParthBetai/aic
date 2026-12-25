@@ -40,7 +40,7 @@ export interface SuggestedTime {
 export async function listSuggestedTimes(client: PoolClient): Promise<SuggestedTime[]> {
   const result = await client.query<SuggestedTime>(
     `SELECT f.id, f.title, f.startup_name AS "startupName", p.full_name AS "mentorName",
-            f.suggested_starts_at AS "suggestedAt", s.updated_at AS since
+            f.suggested_starts_at AS "suggestedAt", s.suggested_at AS since
      FROM session_facts f JOIN sessions s ON s.id = f.id LEFT JOIN profiles p ON p.id = f.mentor_id
      WHERE f.suggested_starts_at IS NOT NULL AND f.status = 'planned'`
   );
