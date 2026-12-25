@@ -35,7 +35,7 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 
 `npm run db:prove-restore` takes a backup, restores it into a new database, and compares every table, access policy, trigger, function, view and permission. It then removes the copy and the file. It needs `pg_dump` and `pg_restore` on the PATH.
 
-Result on the test data, 2026-12-25: 31 tables, 148 policies, 64 triggers, 49 functions, 1 view and every permission identical. Backup in under half a second, restore in about a second. This was on one local server. The three database roles belong to the server, not to the backup, so a restore onto a new server must create them first with `npm run db:migrate` on an empty database there. Settings made with `ALTER DATABASE` are not in a backup either, and the app needs none. The hosted service has not been tested.
+Result on the test data, 2026-12-25: 31 tables, 148 policies, 64 triggers, 49 functions, 1 view and every permission identical. Backup in 0.9 seconds, restore in 2.3 seconds, while other work was running. This was on one local server. The three database roles belong to the server, not to the backup, so a restore onto a new server must create them first with `npm run db:migrate` on an empty database there. Settings made with `ALTER DATABASE` are not in a backup either, and the app needs none. The hosted service has not been tested.
 
 ## Speed
 
