@@ -34,11 +34,6 @@ const actionLineSchema = z.object({
   dueOn: isoDate,
 });
 export type ActionLine = z.infer<typeof actionLineSchema>;
-/** A line nobody wrote in counts as no line. */
-export const isBlank = (line: ActionLine): boolean => !line.action.trim() && !line.dueOn && !line.ownerId;
-/** The first part that still has to be filled in. */
-export const missingIn = (line: ActionLine): "action" | "ownerId" | "dueOn" | null =>
-  !line.action.trim() ? "action" : !line.ownerId ? "ownerId" : !line.dueOn ? "dueOn" : null;
 export const actionDetailsSchema = actionLineSchema.omit({ id: true });
 
 export const notePayloadSchema = z.object({

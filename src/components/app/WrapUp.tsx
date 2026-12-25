@@ -10,7 +10,7 @@ import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
-import { isBlank, missingIn } from "@/features/sessions/schemas";
+import { isBlank, missingIn } from "@/features/sessions/draft-store";
 import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";

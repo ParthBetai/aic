@@ -132,7 +132,7 @@ for (const path of PATHS) {
       await mentor.getByLabel("Who is doing it", { exact: true }).selectOption({ label: path.founderName });
       await mentor.getByLabel("Due date", { exact: true }).fill(istDay(new Date(Date.now() + 7 * 86_400_000)));
       await mentor.getByRole("button", { name: "Finish and share" }).click();
-      await expect(mentor.getByText("They will be shared when you are back online.", { exact: false })).toBeVisible();
+      await expect(mentor.getByText("They will be shared as soon as you are online.", { exact: false })).toBeVisible();
       await checkPage(mentor, "room offline", shot("4-room-offline"));
     }
     expect(await ownerQuery("SELECT status FROM sessions WHERE id = $1", [id])).toEqual([{ status: "planned" }]);

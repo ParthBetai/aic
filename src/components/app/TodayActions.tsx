@@ -36,13 +36,19 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
   const [error, setError] = useState<string | null>(null);
   const result = useRef<HTMLParagraphElement>(null);
 
-  // The pressed button is gone, so focus moves to what replaced it. The item stays until the person leaves, with its undo.
-  // Then the page is read again, or going back would show it as it was before.
+  // The pressed button is gone, so focus moves to what replaced it.
   useEffect(() => {
-    if (!done) return;
-    result.current?.focus();
-    return () => router.refresh();
-  }, [done, router]);
+    if (done) result.current?.focus();
+  }, [done]);
+  // The items stay, each with its undo, until the person leaves. Only then is the page read again, or going back would
+  // show it as it was before.
+  const acted = useRef(false);
+  useEffect(
+    () => () => {
+      if (acted.current) router.refresh();
+    },
+    [router]
+  );
 
   const send = async (url: string, body: Record<string, unknown>) => {
     setBusy(true);
@@ -55,7 +61,10 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
   const act = async (action: TodayAction) => {
     const answer = await send(action.url, { ...action.body, confirmed: asked?.action.url === action.url });
     if (answer.warnings) setAsked({ action, warnings: answer.warnings });
-    else if (!answer.error) setDone({ action, text: answer.notice ?? action.done });
+    else if (!answer.error) {
+      acted.current = true;
+      setDone({ action, text: answer.notice ?? action.done });
+    }
   };
   const takeBack = async (undo: NonNullable<TodayAction["undo"]>) => {
     if (!(await send(undo.url, undo.body)).error) {
