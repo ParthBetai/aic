@@ -58,6 +58,12 @@ Tests never touch the development database. The database tests clone `aic_test_t
 
 `db:seed` refuses any database host that is not local (`127.0.0.1`, `localhost`, `::1`, `postgres`) or when `NODE_ENV=production`.
 
+## Demo on Vercel
+
+`vercel.json` makes every Vercel deployment a demo: invented people only, sign-in codes shown on the page, no second step, no emails, and a line at the top that says so. It needs one thing. In the Vercel project open Storage, add Neon, connect it, and deploy again. `db/scripts/demo.ts` then prepares the database before each build and refuses one that holds other people. To start with fresh data, remove the database and connect a new one.
+
+The real installation does not go this way. Delete `vercel.json` when the demo is over.
+
 ## Git commit hook (Windows and POSIX)
 
 `npm run setup` turns the repository hook on. Never skip it with `--no-verify`.

@@ -12,11 +12,13 @@ export interface SignInFormProps {
   /** The page they were on the way to, and the second step on the way there. */
   next: string;
   secondStep: string;
+  /** Invented people to go in as. Empty except in a demo. */
+  demo: ReadonlyArray<{ email: string; label: string }>;
   labels: Dictionary["auth"];
   requiredText: string;
 }
 
-export function SignInForm({ next, secondStep, labels, requiredText }: SignInFormProps) {
+export function SignInForm({ next, secondStep, demo, labels, requiredText }: SignInFormProps) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -113,6 +115,26 @@ export function SignInForm({ next, secondStep, labels, requiredText }: SignInFor
               {labels.sendCodeButton}
             </Button>
           </div>
+          {demo.length > 0 ? (
+            <div className="stack-8">
+              <p>{labels.demoPick}</p>
+              <div className="row-wrap">
+                {demo.map((person) => (
+                  <Button
+                    key={person.email}
+                    variant="secondary"
+                    disabled={busy || !ready}
+                    onClick={() => {
+                      setEmail(person.email);
+                      void requestCode(person.email);
+                    }}
+                  >
+                    {person.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </form>
       ) : (
         <form method="post" onSubmit={handleVerifyOtp} className="stack-16" noValidate>

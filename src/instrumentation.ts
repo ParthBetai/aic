@@ -1,8 +1,8 @@
-import { getServerEnv } from "@/lib/env";
-
 /** Next.js runs this once, before the first request. Missing or unsafe settings stop the server here, with the reason. */
-export function register(): void {
+export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Loaded here: this file is also built for the Edge runtime, which has no Node.js modules.
+    const { getServerEnv } = await import("@/lib/env");
     try {
       getServerEnv();
     } catch (err) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { demoSettings, isDemo } from "@/lib/demo";
 
 /** Every name for this computer. Anything else is reached over a network. */
 export const LOCAL_HOSTS: ReadonlyArray<string> = ["127.0.0.1", "localhost", "::1", "[::1]"];
@@ -49,6 +50,8 @@ const serverEnvSchema = z.object({
   for (const name of ["DATABASE_URL", "DATABASE_AUTH_URL"] as const) {
     refuse(env[name].includes("local_dev_"), name, "still has the password from the example settings");
   }
+  // A demo sends no emails and holds nobody real.
+  if (isDemo) return;
   refuse(env.EMAIL_TRANSPORT !== "smtp", "EMAIL_TRANSPORT", "must be smtp, or nobody receives a code to sign in");
   refuse(LOCAL_HOSTS.includes(env.SMTP_HOST) && env.SMTP_PORT === 1025, "SMTP_HOST", "still has the test mail server from the example settings");
   refuse(env.EMAIL_FROM.startsWith("["), "EMAIL_FROM", "still has the placeholder");
@@ -62,7 +65,7 @@ let cachedEnv: ServerEnv | null = null;
 
 export function getServerEnv(): ServerEnv {
   if (cachedEnv) return cachedEnv;
-  const parsed = serverEnvSchema.safeParse(process.env);
+  const parsed = serverEnvSchema.safeParse(isDemo ? demoSettings() : process.env);
   if (!parsed.success) {
     const details = parsed.error.issues
       .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)

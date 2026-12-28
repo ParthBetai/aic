@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import nodemailer from "nodemailer";
 import { getDictionary, resolveLocale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
+import { isDemo } from "@/lib/demo";
 import { getServerEnv, LOCAL_HOSTS } from "@/lib/env";
 
 /** Every kind of email with a subject and a body in the language files. */
@@ -43,6 +44,8 @@ export function getLocalInboxDir(): string {
 export async function sendEmail(message: OutgoingEmail): Promise<{ id: string }> {
   const env = getServerEnv();
   const id = crypto.randomUUID();
+  // The line at the top of every page says so.
+  if (isDemo) return { id };
 
   if (env.EMAIL_TRANSPORT === "file") {
     fs.mkdirSync(/* turbopackIgnore: true */ INBOX_DIR, { recursive: true });

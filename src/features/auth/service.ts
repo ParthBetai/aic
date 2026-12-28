@@ -48,7 +48,7 @@ const PER_EMAIL_IN_ALL = 30;
 export async function requestSignInOtp(
   emailInput: string,
   clientIp = "direct-unproxied",
-  deliver: (send: () => Promise<unknown>) => unknown = (send) => send()
+  deliver: (send: () => Promise<unknown>, code: string) => unknown = (send) => send()
 ): Promise<{ ok: true } | { ok: false; rateLimited: true }> {
   const env = getServerEnv();
   const emailNormalized = normalizeEmail(emailInput);
@@ -110,8 +110,8 @@ export async function requestSignInOtp(
   if (allowed.sendPayload) {
     const text = getDictionary(resolveLocale(allowed.sendPayload.language)).emails;
     const values = { app: APP_CONFIG.productName, code: allowed.sendPayload.code, n: APP_CONFIG.otpExpiryMinutes };
-    const { to } = allowed.sendPayload;
-    await deliver(() => sendEmail({ to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) }));
+    const { to, code } = allowed.sendPayload;
+    await deliver(() => sendEmail({ to, subject: fill(text.codeSubject, values), text: fill(text.codeBody, values) }), code);
   }
 
   return { ok: true };

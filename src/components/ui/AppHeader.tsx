@@ -2,6 +2,7 @@ import Link from "next/link";
 import { APP_CONFIG, type AppLocale } from "@/config/app";
 import { getDictionary } from "@/i18n";
 import styles from "@/components/ui/ui.module.css";
+import { isDemo } from "@/lib/demo";
 
 export interface HeaderNavItem {
   href: string;
@@ -22,6 +23,7 @@ export function AppHeader({ title, locale, navItems = [], returnTo, accountLink 
 
   return (
     <header className={styles.header}>
+      {isDemo ? <p className={styles.offlineBanner}>{dict.common.demo}</p> : null}
       <title>{`${title} - ${APP_CONFIG.productName}`}</title>
       <div className={styles.headerInner}>
         <Link href="/" className={styles.headerBrand}>
