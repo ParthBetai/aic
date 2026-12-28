@@ -23,6 +23,8 @@ Done on 2026-12-24 by the people who built the product, by reading the code and 
 
 ## Before launch
 
+The demo on Vercel is not covered by this review. Anyone with its address can sign in as any invented person. Never put real details in it.
+
 1. Host in India with encrypted storage and `sslmode=verify-full` on every database connection.
 2. Set HTTPS at the proxy, limit request bodies to 6 MB, and set `TRUST_PROXY` and `TRUSTED_PROXY_SECRET`.
 3. Create new values for `AUTH_SECRET` and `MFA_ENCRYPTION_KEY`, and new passwords for the three database roles. The owner account must be a superuser or have `BYPASSRLS`. Run `npm run db:check-rls` on the real service.

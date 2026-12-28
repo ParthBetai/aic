@@ -10,6 +10,7 @@
     "setup": "node scripts/setup-and-start.mjs",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
+    "demo:build": "tsx db/scripts/demo.ts && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",

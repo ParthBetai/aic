@@ -10,6 +10,7 @@ export const en = {
     languageSwitch: "Language",
   },
   common: {
+    demo: "This is a demo. Everyone in it is invented, and it sends no emails. Do not enter real details.",
     loading: "Loading...",
     retry: "Try again",
     offline: "You are offline. Session notes are saved on this device until you reconnect.",
@@ -49,6 +50,8 @@ export const en = {
     emailLabel: "Email address",
     emailHint: "Use the address that received your invitation.",
     sendCodeButton: "Send sign-in code",
+    demoCode: "Your code is {code}. A demo shows it here, because it sends no emails.",
+    demoPick: "Or go in as one of these invented people:",
     codeSentNeutral:
       "If this email is registered, we have sent a six-digit code. It expires in 10 minutes.",
     codeLabel: "Six-digit code",

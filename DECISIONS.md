@@ -146,6 +146,12 @@ Five reviews each compared one part of the brief with the code and proved on the
 - A declined request stays in the portfolio manager's list for 30 days, with the admin's reason. A specialist sees the need they agreed to help with, and mentors and founders see until when they work together.
 - A copy of a former mentor's own data holds the notes they may still read, and names no startup. The copy an admin sends holds everything.
 
+## Demo (28 December 2026)
+
+- A demo is fixed when the app is built, never by a setting on a server, so a real installation cannot be turned into one.
+- It shows sign-in codes on the page and asks for no second step, because many people share the invented accounts. A code is shown only for an address ending in `.invalid`, which can belong to nobody.
+- The app still connects with its two limited accounts, so the access rules in a demo are the real ones.
+
 ## ElevenLabs look (24 December 2026)
 
 - The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.

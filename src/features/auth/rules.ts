@@ -1,9 +1,11 @@
 import { APP_CONFIG } from "@/config/app";
 import { hmacSha256Hex } from "@/lib/crypto";
+import { isDemo } from "@/lib/demo";
 import type { UserRole } from "@/features/auth/types";
 
 export function roleRequiresMfa(role: UserRole): boolean {
-  return role === "admin" || role === "portfolio_manager";
+  // Many people share the invented accounts of a demo, and only the first could set up an authenticator.
+  return !isDemo && (role === "admin" || role === "portfolio_manager");
 }
 
 export function isSessionActive(params: {
