@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { SPEECH_LOCALES, SPEECH_SERVICE_PLACEHOLDER, type SpeechLocale } from "@/config/app";
+import type { suggestAction } from "@/features/sessions/suggest-action";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { useDeviceValue, writeDevice } from "@/lib/device-store";
@@ -20,8 +21,8 @@ const LANGUAGES: Record<SpeechLocale, string> = { en: "English", hi: "हिन�
 export interface SpeakProps {
   /** Null when AIC has no speech service. Then there is nothing to show and typing is the only way. */
   speech: { allowed: boolean } | null;
-  /** Receives the words. They are not saved anywhere until the page puts them in front of the person. */
-  onWords: (words: string) => void;
+  /** Receives the words, and what can guess an action from them. Nothing is saved until the page puts it in front of the person. */
+  onWords: (words: string, suggest?: typeof suggestAction) => void;
   /** While true, leaving the page would lose what was said. */
   onBusy: (busy: boolean) => void;
   disabled?: boolean;
@@ -88,14 +89,14 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
     setState("working");
     setMessage(text.working);
     const encoded = await toBase64(audio).catch(() => "");
-    const result = await postJson<{ words?: string }>(
-      "/api/speech",
-      { audio: encoded, type: audio.type, language },
-      dict.errors.speechFailed
-    );
+    const [result, suggest] = await Promise.all([
+      postJson<{ words?: string }>("/api/speech", { audio: encoded, type: audio.type, language }, dict.errors.speechFailed),
+      // Fetched only for someone who speaks. Without it their words still arrive.
+      import("@/features/sessions/suggest-action").then((module) => module.suggestAction, () => undefined),
+    ]);
     if (gone.current) return;
     if (result.field === "speech_to_text") setAllowed(false);
-    if (result.words) deliver.current(result.words);
+    if (result.words) deliver.current(result.words, suggest);
     setMessage(result.words ? text.added : (result.error ?? dict.errors.speechFailed));
     setState("ready");
   };

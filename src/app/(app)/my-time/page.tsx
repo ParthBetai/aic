@@ -20,13 +20,16 @@ export default async function MyTimePage() {
       <div className="title-row">
         <h1>{text.myTimeTitle}</h1>
       </div>
-      <div className="pair">
-        <Panel id="times" title={text.times} about={text.myTimeIntro} showAbout>
-          <AvailabilityList slots={slots} dict={dict} editable empty={text.timesEmpty} />
-          <AddTimeForm dict={dict} />
-        </Panel>
-
-        <Panel id="profile" title={text.profileTitle} about={dict.panels.profile}>
+      <div className="split">
+        <div className="split-main">
+          <Panel id="times" title={text.times} about={text.myTimeIntro} showAbout>
+            <AvailabilityList slots={slots} dict={dict} editable empty={text.timesEmpty} />
+          </Panel>
+          <Panel id="add" title={dict.frame.newTime} about={dict.panels.addTime}>
+            <AddTimeForm dict={dict} />
+          </Panel>
+        </div>
+        <Panel id="profile" title={text.profileTitle} about={dict.panels.profile} className="split-side">
           <ProfileForm mentor={mentor} dict={dict} />
         </Panel>
       </div>

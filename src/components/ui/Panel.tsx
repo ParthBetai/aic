@@ -9,18 +9,26 @@ export interface PanelProps {
   about: string;
   /** Puts it under the title too: where there is no walkthrough, and where it says something people need while they act. */
   showAbout?: boolean;
+  /** Where the page has just said the same. A screen reader and the walkthrough still have it. */
+  hideTitle?: boolean;
   className?: string;
   children: ReactNode;
 }
 
 /** One part of a page: a white sheet with its name. */
-export function Panel({ id, title, about, showAbout = false, className, children }: PanelProps) {
+export function Panel({ id, title, about, showAbout = false, hideTitle = false, className, children }: PanelProps) {
   return (
     <section className={[styles.panel, className ?? ""].filter(Boolean).join(" ")} aria-labelledby={`${id}-heading`} data-guide={about}>
-      <div className="panel-head">
-        <h2 id={`${id}-heading`}>{title}</h2>
-        {showAbout ? <p className="muted-text">{about}</p> : null}
-      </div>
+      {hideTitle ? (
+        <h2 id={`${id}-heading`} className="visually-hidden">
+          {title}
+        </h2>
+      ) : (
+        <div className="panel-head">
+          <h2 id={`${id}-heading`}>{title}</h2>
+          {showAbout ? <p className="muted-text">{about}</p> : null}
+        </div>
+      )}
       {children}
     </section>
   );

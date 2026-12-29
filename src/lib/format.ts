@@ -10,7 +10,8 @@ function format(input: Date | string, dateLocale: string, options: Intl.DateTime
     formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: TIME_ZONE, ...options });
     formatters.set(key, formatter);
   }
-  return formatter.format(new Date(input));
+  // "12:30 am" and "दोपहर 3:55" stay together at the end of a line.
+  return formatter.format(new Date(input)).replace(/\s(?=[ap]m$|\d{1,2}:\d{2}$)/i, "\u00a0");
 }
 
 const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };

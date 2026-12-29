@@ -23,7 +23,7 @@ export default async function NewStartupPage() {
         <BackLink href="/startups">{dict.nav.startups}</BackLink>
         <h1>{dict.startups.addTitle}</h1>
       </div>
-      <Panel id="new" title={dict.panels.startupFormTitle} about={dict.panels.startupForm}>
+      <Panel id="new" title={dict.panels.startupFormTitle} about={dict.panels.startupForm} hideTitle>
         {cohorts.length > 0 ? (
           <ApiForm action="/api/startups" submitLabel={dict.startups.add} failedText={dict.errors.notSaved}>
             <StartupFields role={user.role} dict={dict} startup={null} cohorts={cohorts} managers={managers} />

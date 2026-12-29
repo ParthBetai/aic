@@ -48,7 +48,7 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
         <BackLink href={back}>{text.back}</BackLink>
         <h1 className={styles.userText}>{fill(text.listTitle, { count: text[count], scope })}</h1>
       </div>
-      <Panel id="list" title={dict.sessions.title} about={dict.panels.countList}>
+      <Panel id="list" title={dict.sessions.title} about={dict.panels.countList} hideTitle>
         {rows.length > 0 ? (
           <SessionTable
             id="report-list"

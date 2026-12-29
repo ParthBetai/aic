@@ -56,7 +56,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       })),
     ];
     return (
-      <Panel key={split ?? "total"} id={split ?? "total"} title={caption} about={dict.panels.counts}>
+      <Panel key={split ?? "total"} id={split ?? "total"} title={caption} about={split ? dict.panels.counts : text.note} showAbout={!split}>
         <DataTable
           id={`counts-${split ?? "total"}`}
           caption={caption}
@@ -79,24 +79,32 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <AppShell page={page} title={fill(text.monthTitle, { month: monthName })}>
       <div className="title-row">
         <h1>{fill(text.monthTitle, { month: monthName })}</h1>
-        <nav aria-label={text.title} className="row-wrap">
-          <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="ghost">
-            {text.earlier}
-          </ButtonLink>
-          <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="ghost">
-            {text.later}
-          </ButtonLink>
-        </nav>
+        <div className="row-wrap">
+          <nav aria-label={text.title} className="row-wrap">
+            <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="ghost">
+              {text.earlier}
+            </ButtonLink>
+            <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="ghost">
+              {text.later}
+            </ButtonLink>
+          </nav>
+          <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
+        </div>
       </div>
-      <Panel id="how" title={dict.panels.reportIntroTitle} about={text.note} showAbout>
-        <p className="print-only">
-          {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
-            name: user.fullName,
-            date: formatIstDate(new Date(), dict.brand.dateLocale),
-          })}
-        </p>
-        <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
-      </Panel>
+      <p className="print-only">
+        {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
+          name: user.fullName,
+          date: formatIstDate(new Date(), dict.brand.dateLocale),
+        })}
+      </p>
+      {isEmpty ? (
+        <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
+      ) : (
+        <>
+          {table(null, text.total, dict.sessions.title, counts.total)}
+          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], dict.startups[split], counts[split]))}
+        </>
+      )}
       <Panel id="notes" title={text.notesTitle} about={dict.panels.reportNotes}>
         {notes.length === 0 ? <p className="muted-text">{text.notesEmpty}</p> : null}
         {notes.map((note) => (
@@ -129,14 +137,6 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </Disclosure>
         </div>
       </Panel>
-      {isEmpty ? (
-        <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
-      ) : (
-        <>
-          {table(null, text.total, dict.sessions.title, counts.total)}
-          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], dict.startups[split], counts[split]))}
-        </>
-      )}
     </AppShell>
   );
 }

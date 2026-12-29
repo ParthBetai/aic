@@ -11,7 +11,6 @@ import styles from "@/components/ui/ui.module.css";
 import type { Participant } from "@/features/sessions/repo";
 import { isBlank, missingIn } from "@/features/sessions/draft-store";
 import type { ActionLine, RecordedOutcome } from "@/features/sessions/schemas";
-import { suggestAction } from "@/features/sessions/suggest-action";
 import { useNoteDraft, type SavedNote } from "@/features/sessions/use-note-draft";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
@@ -60,10 +59,10 @@ export function NoteEditor({
   const addLine = () =>
     note.edit({ lines: [...note.lines, { id: crypto.randomUUID(), action: "", ownerId: "", dueOn: "" }] });
 
-  const addWords = (words: string) => {
+  const addWords: SpeakProps["onWords"] = (words, suggest) => {
     note.append(words);
-    const suggested = suggestAction(words, people, istDay(new Date()));
-    if (!suggested.ownerId && !suggested.dueOn) return;
+    const suggested = suggest?.(words, people, istDay(new Date()));
+    if (!suggested?.ownerId && !suggested?.dueOn) return;
     note.edit({ lines: [...note.lines, { id: crypto.randomUUID(), ...suggested }], nothing: false });
     setFilledIn(true);
   };
@@ -152,7 +151,7 @@ export function NoteEditor({
                 </div>
                 <div>
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     onClick={() => note.edit({ lines: note.lines.filter((other) => other.id !== line.id) })}
                   >
                     {fill(text.removeAction, { n: index + 1 })}
@@ -179,7 +178,7 @@ export function NoteEditor({
           {note.finishing ? <Message tone="warning">{text.finishWaiting}</Message> : null}
           {note.notice ? <Message tone="warning">{note.notice}</Message> : null}
           {note.finished === "held" && !note.notice && !note.error ? <Message tone="success">{text.shared}</Message> : null}
-          <div>
+          <div className={styles.ending}>
             <Button variant={isEarly ? "secondary" : "primary"} onClick={finish} disabled={locked || speaking}>
               {alreadyShared ? text.finishMore : text.finish}
             </Button>

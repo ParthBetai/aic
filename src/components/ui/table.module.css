@@ -85,6 +85,30 @@
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
+/* A short value stays on one line, and only a long one is broken. */
+@container (width >= 856px) {
+  .rowHeader {
+    min-width: 10.5rem;
+  }
+
+  /* A circle and a name. */
+  .rowHeader:has(:global(.person)) {
+    min-width: 12.5rem;
+  }
+
+  .td:not(.tdNumeric) {
+    min-width: 7.25rem;
+  }
+}
+
+@container (600px <= width < 1000px) {
+  .th,
+  .rowHeader,
+  .td {
+    padding-inline-end: var(--space-16);
+  }
+}
+
 @container (600px <= width < 760px) {
   .th,
   .rowHeader,

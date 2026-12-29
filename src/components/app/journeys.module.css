@@ -1,4 +1,4 @@
-/* One sheet, read from left to right: a startup, who helps it, what comes next. */
+/* One sheet: the startups, and beside them who helps the chosen one and what comes next. */
 .board {
   position: relative;
   display: grid;
@@ -69,7 +69,7 @@
 }
 
 .on::before {
-  border: 6px solid var(--primary);
+  border: 6px solid var(--link);
 }
 
 .on > strong {
@@ -124,7 +124,7 @@
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-24);
+  gap: var(--space-8) var(--space-24);
 }
 
 .buttons:empty {
@@ -132,7 +132,7 @@
 }
 
 .row > .buttons {
-  margin-block-start: var(--space-8);
+  margin-block-start: var(--space-12);
 }
 
 /* It has to be on the page before it says anything, or a screen reader misses it. */
@@ -166,11 +166,23 @@
   }
 }
 
-/* Room for the three side by side, with a gap for the lines. */
+/* Room beside the startups, with a gap for the lines. What to do gets the width, so that a row is one line and its button. */
 @media (min-width: 1240px) {
   .board {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.75fr) minmax(0, 1.4fr);
-    gap: 64px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--panel-gap) 72px;
+  }
+
+  .board > :first-child {
+    grid-row: 1 / -1;
+  }
+
+  .board > :nth-child(3) {
+    grid-column: 2;
+    padding-block-start: var(--panel-gap);
+    border-block-start: var(--border-edge);
+    border-radius: 0;
   }
 
   .lines {

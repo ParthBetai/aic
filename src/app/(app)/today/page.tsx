@@ -13,7 +13,7 @@ import { greeting, howItIsGoing, waited } from "@/features/today/rules";
 import { loadToday } from "@/features/today/waiting";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
-import { formatIstDate, formatIstDateTime, formatIstTime, istDay } from "@/lib/format";
+import { formatIstDate, formatIstSoon, formatIstTime, istDay } from "@/lib/format";
 
 export default async function TodayPage() {
   const page = await requirePage({ roles: STAFF });
@@ -46,7 +46,7 @@ export default async function TodayPage() {
             {decisions.length > 0 ? (
               <ul className="plain-list">
                 {decisions.map((item, index) => (
-                  <li key={item.id} className="stack-8">
+                  <li key={item.id} className="stack-16">
                     <div className={styles.userText}>
                       <h3 className={styles.entryTitle}>{item.title}</h3>
                       <p className="muted-text">{fill(text.itemLine, { detail: item.detail, waited: waited(item.since, dict) })}</p>
@@ -67,7 +67,7 @@ export default async function TodayPage() {
                 {text.nothing}{" "}
                 {next ? (
                   <AppLink href={`/sessions/${next.id}`}>
-                    {fill(text.nextIs, { title: next.title, when: formatIstDateTime(next.startsAt, locale) })}
+                    {fill(text.nextIs, { title: next.title, when: formatIstSoon(next.startsAt, locale) })}
                   </AppLink>
                 ) : (
                   text.noNext
@@ -148,7 +148,7 @@ export default async function TodayPage() {
               {
                 key: "next",
                 header: dict.startups.nextSession,
-                render: (row) => (row.nextAt ? formatIstDateTime(row.nextAt, locale) : dict.startups.noneYet),
+                render: (row) => (row.nextAt ? formatIstSoon(row.nextAt, locale) : dict.startups.noneYet),
               },
               {
                 key: "going",

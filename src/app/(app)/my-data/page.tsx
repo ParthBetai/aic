@@ -39,11 +39,9 @@ export default async function MyDataPage() {
         <BackLink href="/me">{dict.nav.me}</BackLink>
         <h1>{text.myData}</h1>
       </div>
-      <Panel id="about" title={text.myData} about={text.intro} showAbout>
-        <p>
-          <AppLink href="/notice">{text.readNotice}</AppLink>
-        </p>
-      </Panel>
+      <p className="under-title">
+        {text.intro} <AppLink href="/notice">{text.readNotice}</AppLink>
+      </p>
       <div className="pair">
         <Panel id="details" title={text.details} about={dict.panels.ownDetails}>
           <dl className={`${styles.card} facts`}>
@@ -72,7 +70,7 @@ export default async function MyDataPage() {
         <Panel id="uses" title={text.optionalUses} about={dict.panels.uses}>
           <ul className="plain-list">
             {uses.map(({ purpose, on }) => (
-              <li key={purpose} className="stack-8">
+              <li key={purpose} className="stack-16">
                 <div>
                   <h3 className={styles.entryTitle}>{text.uses[purpose]}</h3>
                   <p>{on ? text.isOn : text.isOff}</p>

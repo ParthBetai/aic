@@ -15,7 +15,7 @@ import { greeting } from "@/features/today/rules";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
-import { formatIstDate, formatIstDateTime } from "@/lib/format";
+import { formatIstDate, formatIstDateTime, formatIstSoon } from "@/lib/format";
 
 const COMING_UP = 5;
 
@@ -33,9 +33,9 @@ function Coming({ sessions, who, dict }: { sessions: ReadonlyArray<SessionRow>; 
               {who === "mentor"
                 ? fill(dict.journeys.withOn, {
                     name: session.mentorName ?? dict.page.formerMentor,
-                    when: formatIstDateTime(session.startsAt, dict.brand.dateLocale),
+                    when: formatIstSoon(session.startsAt, dict.brand.dateLocale),
                   })
-                : `${session.startupName}, ${formatIstDateTime(session.startsAt, dict.brand.dateLocale)}`}
+                : `${session.startupName}, ${formatIstSoon(session.startsAt, dict.brand.dateLocale)}`}
             </p>
           </div>
         </li>
@@ -64,7 +64,7 @@ async function MentorHome({ page }: { page: PageContext }) {
           {toWrapUp.length > 0 ? (
             <ul className="plain-list">
               {toWrapUp.map((session, index) => (
-                <li key={session.id} className="stack-8">
+                <li key={session.id} className="stack-16">
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{session.title}</h3>
                     <p className="muted-text">
@@ -91,7 +91,7 @@ async function MentorHome({ page }: { page: PageContext }) {
           <Panel id="invitations" title={dict.requests.invitations} about={dict.requests.invitationsIntro} showAbout>
             <ul className="plain-list">
               {invitations.map((invitation, index) => (
-                <li key={invitation.id} className="stack-8">
+                <li key={invitation.id} className="stack-16">
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{invitation.need}</h3>
                     <p className="muted-text">
@@ -181,7 +181,7 @@ async function FounderHome({ page }: { page: PageContext }) {
             {actions.length > 0 ? (
               <ul className="plain-list">
                 {actions.map((action) => (
-                  <li key={action.id} className="stack-8">
+                  <li key={action.id} className="stack-16">
                     <div className={styles.userText}>
                       <h3 className={styles.entryTitle}>{action.action}</h3>
                       <p className="muted-text">

@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { isListed, listRequests } from "@/features/requests/repo";
+import { isListed, isOpen, listRequests } from "@/features/requests/repo";
 import { listEndedNotes, listSessions } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 import { fill } from "@/i18n/fill";
@@ -38,17 +38,25 @@ export default async function SessionsPage() {
         <Panel id="requests" title={dict.requests.open} about={dict.panels.helpRequests}>
           <ul className="plain-list">
             {requests.map((request) => (
-              <li key={request.id} className={styles.userText}>
-                <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
-                <p className="muted-text">
-                  {request.startupName}
-                  {dict.brand.stop}{" "}
-                  {fill(dict.requests.forStaff[request.state], {
-                    name: request.mentorName ?? dict.page.formerMentor,
-                    date: formatIstDate(request.since, dict.brand.dateLocale),
-                    reason: request.declineReason ?? "",
-                  })}
-                </p>
+              <li key={request.id} className="action-row">
+                <div className={styles.userText}>
+                  <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
+                  <p className="muted-text">
+                    {request.startupName}
+                    {dict.brand.stop}{" "}
+                    {fill(dict.requests.forStaff[request.state], {
+                      name: request.mentorName ?? dict.page.formerMentor,
+                      date: formatIstDate(request.since, dict.brand.dateLocale),
+                      reason: request.declineReason ?? "",
+                    })}
+                  </p>
+                </div>
+                {/* Not while a mentor has it to answer, and only an admin decides about a proposal. */}
+                {isOpen(request) && request.state !== "asked" && (request.state !== "approve" || user.role === "admin") ? (
+                  <ButtonLink href={`/requests/${request.id}`} variant="secondary" aria-label={`${dict.requests.choose}: ${request.need}`}>
+                    {dict.requests.choose}
+                  </ButtonLink>
+                ) : null}
               </li>
             ))}
           </ul>

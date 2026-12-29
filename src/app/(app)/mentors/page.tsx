@@ -60,7 +60,7 @@ export default async function MentorsPage() {
         <h1>{text.title}</h1>
       </div>
       {mentors.length > 0 ? (
-        <Panel id="all" title={text.caption} about={dict.panels.mentorList}>
+        <Panel id="all" title={text.caption} about={dict.panels.mentorList} hideTitle>
           <DataTable id="mentors" caption={text.caption} captionHidden columns={columns} rows={mentors} getRowKey={(row) => row.id} />
         </Panel>
       ) : (

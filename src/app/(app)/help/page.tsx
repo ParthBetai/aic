@@ -33,7 +33,7 @@ export default async function HelpPage() {
         <h1>{text.askTitle}</h1>
       </div>
       <div className="pair">
-        <Panel id="ask" title={dict.panels.askHelpTitle} about={dict.panels.askHelp}>
+        <Panel id="ask" title={dict.panels.askHelpTitle} about={dict.panels.askHelp} hideTitle>
           {startups.length > 0 ? (
             <ApiForm action="/api/requests" submitLabel={text.askButton} failedText={dict.errors.notSaved} reset>
               {startups.length === 1 ? (
@@ -64,7 +64,7 @@ export default async function HelpPage() {
           {requests.length > 0 ? (
             <ul className="plain-list">
               {requests.map((request) => (
-                <li key={request.id} className="stack-8">
+                <li key={request.id} className="stack-16">
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{request.need}</h3>
                     <p>{progress(request, dict)}</p>

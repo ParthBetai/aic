@@ -98,10 +98,10 @@ export default async function StartupPage({
         <h1 className={styles.userText}>{startup.name}</h1>
         {user.role === "mentor" ? null : (
           <div className="row-wrap">
+            {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
             <ButtonLink href={`${path}/edit`} variant="ghost">
               {text.edit}
             </ButtonLink>
-            {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
           </div>
         )}
       </div>

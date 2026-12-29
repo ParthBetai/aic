@@ -22,7 +22,7 @@ After a reminder the item rests for two days. It comes back if nobody answers.
 
 1. Choose a startup on the left. What is late comes first.
 2. Beside it you see who helps it. A plus means that a mentor is still missing.
-3. Then comes what to do next, the most urgent first, with a button for each.
+3. Under that is what to do next, the most urgent first, with a button for each.
 
 Below are this month's sessions and the people who are late.
 

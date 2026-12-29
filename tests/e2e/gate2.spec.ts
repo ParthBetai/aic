@@ -78,7 +78,8 @@ for (const path of PATHS) {
     // Schedule
     await pm.goto("/startups");
     await pm.getByRole("link", { name: path.startup, exact: true }).click();
-    await pm.getByRole("link", { name: "Schedule a session" }).click();
+    // The side bar has the same words. The button on the page brings the startup with it.
+    await pm.getByRole("main").getByRole("link", { name: "Schedule a session" }).click();
     await pm.getByLabel("Startup and mentor").selectOption({ label: await optionLike(pm, path.mentorName) });
     await pm.locator("#title").fill(title);
     await pm.locator("#date").fill(istDay(start));
@@ -370,6 +371,7 @@ test("startup filters stay when you come back, and never reach the address", asy
   const { page } = await openAs(browser, ADMIN, phone);
   await page.goto("/startups");
   await page.getByLabel("Search by name").fill("a");
+  await page.getByText("Choose by cohort, stage or field").click();
   await page.getByLabel("Stage").selectOption("acceleration");
   await expect(page.getByRole("link", { name: "Deccan Folklore Studio", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Kaveri Soil Sensors", exact: true })).toHaveCount(0);
@@ -378,6 +380,10 @@ test("startup filters stay when you come back, and never reach the address", asy
   await page.goBack();
   await expect(page.getByLabel("Search by name")).toHaveValue("a");
   await expect(page.getByLabel("Stage")).toHaveValue("acceleration");
+  // What was chosen is in sight, and stays so while the choice is taken back.
+  await expect(page.getByLabel("Stage")).toBeVisible();
+  await page.getByLabel("Stage").selectOption("");
+  await expect(page.getByLabel("Stage")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
 });
 

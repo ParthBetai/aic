@@ -32,7 +32,7 @@ interface Line {
   isLate: boolean;
 }
 
-/** Three boxes read from left to right: a startup, the people who help it, and what to do next. */
+/** The startups on the left. Beside them, for the chosen one, the people who help it and under those what to do next. */
 export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, failedText }: JourneyBoardProps) {
   const router = useRouter();
   const area = useRef<HTMLDivElement>(null);
@@ -125,7 +125,8 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
       </div>
       <div className={styles.buttons}>
         {deedsOf(row).map(([task, deed], index) =>
-          buttonFor(task, row, deed, index > 0 ? "ghost" : row.id === urgent ? "primary" : "secondary")
+          // What only leads somewhere is an underlined word. What does something has a box.
+          buttonFor(task, row, deed, index > 0 && "href" in deed ? "ghost" : index === 0 && row.id === urgent ? "primary" : "secondary")
         )}
       </div>
     </li>

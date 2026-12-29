@@ -6,7 +6,7 @@ export interface TableColumn<T> {
   header: string;
   numeric?: boolean;
   isRowHeader?: boolean;
-  /** How the record is, in a word or two. On a narrow screen it stands right under the name. */
+  /** What the record is or how it is, in a word or two. On a narrow screen it stands right under the name. */
   state?: boolean;
   /** For dates: never broken over two lines. */
   nowrap?: boolean;

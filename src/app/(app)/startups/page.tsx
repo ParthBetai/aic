@@ -6,7 +6,7 @@ import { requirePage } from "@/features/auth/guard";
 import { plannedByStartup } from "@/features/reports/counts";
 import { listStartups, nextSessionByStartup } from "@/features/startups/repo";
 import { withUserDb } from "@/lib/db";
-import { formatIstDateTime, istDay } from "@/lib/format";
+import { formatIstSoon, istDay } from "@/lib/format";
 
 export default async function StartupsPage() {
   const page = await requirePage();
@@ -21,7 +21,7 @@ export default async function StartupsPage() {
       return {
         ...startup,
         sessionsThisMonth: planned.get(startup.id) ?? 0,
-        nextSession: at ? formatIstDateTime(at, dict.brand.dateLocale) : null,
+        nextSession: at ? formatIstSoon(at, dict.brand.dateLocale) : null,
       };
     });
   });
@@ -32,10 +32,10 @@ export default async function StartupsPage() {
         <h1>{dict.startups.title}</h1>
         {user.role === "admin" ? (
           <div className="row-wrap">
+            <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>
             <ButtonLink href="/cohorts" variant="ghost">
               {dict.startups.cohorts}
             </ButtonLink>
-            <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>
           </div>
         ) : null}
       </div>

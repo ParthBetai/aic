@@ -16,7 +16,7 @@ import type { Dictionary } from "@/i18n/en";
 function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem[] {
   const journeys = { href: "/journeys", label: nav.journeys, about: items.journeys };
   const startups = { href: "/startups", label: nav.startups, about: items.startups, also: ["/cohorts"] };
-  const sessions = { href: "/sessions", label: nav.sessions, about: items.sessions };
+  const sessions = { href: "/sessions", label: nav.sessions, about: items.sessions, also: ["/requests"] };
   const home = { href: "/home", label: nav.home, about: items.home };
   const me = { href: "/me", label: nav.me, about: items.me, also: ["/my-data"] };
   if (role === "founder") return [home, journeys, sessions, { href: "/help", label: nav.help, about: items.help }, me];
@@ -25,7 +25,7 @@ function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem
     { href: "/today", label: nav.today, about: items.today },
     journeys,
     startups,
-    { href: "/mentors", label: nav.mentors, about: items.mentors, also: ["/requests"] },
+    { href: "/mentors", label: nav.mentors, about: items.mentors },
     sessions,
     ...(role === "admin" ? [{ href: "/people", label: nav.people, about: items.people, also: ["/data-requests"] }] : []),
     { href: "/reports", label: nav.reports, about: items.reports },
@@ -33,11 +33,11 @@ function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem
   ];
 }
 
-function linksFor(role: UserRole, { frame, guide: { items } }: Dictionary): RailProps["links"] {
+function linksFor(role: UserRole, { frame, sessions, guide: { items } }: Dictionary): RailProps["links"] {
   if (role === "founder") return [{ icon: "plus", href: "/help", label: frame.newRequest, about: items.help }];
-  if (role === "mentor") return [{ icon: "calendar", href: "/my-time", label: frame.newTime, about: items.myTime }];
+  if (role === "mentor") return [{ icon: "calendar", href: "/my-time#add-heading", label: frame.newTime, about: items.myTime }];
   return [
-    { icon: "plus", href: "/sessions/new", label: frame.newSession, about: items.newSession },
+    { icon: "plus", href: "/sessions/new", label: sessions.schedule, about: items.newSession },
     ...(role === "admin" ? [{ icon: "send" as const, href: "/people#invite-heading", label: frame.invite, about: items.invite }] : []),
   ];
 }
@@ -62,7 +62,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               <Initials name={user.fullName} />
               <span>{user.fullName}</span>
             </Link>
-            <MenuButton open={dict.frame.menu} close={dict.frame.close} guide={dict.guide.menuButton} />
+            <MenuButton open={dict.frame.menu} close={dict.frame.close} waiting={dict.today.decisions} guide={dict.guide.menuButton} />
           </>
         }
       />

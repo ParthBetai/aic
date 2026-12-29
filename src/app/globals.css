@@ -162,6 +162,7 @@ a {
   color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 4px;
 }
 
@@ -381,6 +382,13 @@ body > .shell-main {
 
 .under-title {
   margin-block-start: calc(var(--space-8) - var(--panel-gap));
+}
+
+/* As high to press as anything else, without pushing the lines apart. */
+.under-title a {
+  display: inline-block;
+  margin-block: -10px;
+  padding-block: 10px;
 }
 
 /* A white bar across the top with AIC's red on it, and words down the side. Each ends in a thin line. */
@@ -712,7 +720,7 @@ a.filter-link {
 }
 
 a.filter-link[aria-current] {
-  border-color: var(--primary);
+  border-color: var(--link);
   color: var(--link);
   font-weight: 500;
 }
@@ -776,9 +784,15 @@ a.filter-link[aria-current] {
 
 .action-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-12);
+  gap: var(--space-12) var(--space-24);
+}
+
+.action-row > :first-child {
+  flex: 1 1 190px;
+  min-width: 0;
 }
 
 .action-row button {
@@ -833,7 +847,7 @@ a.filter-link[aria-current] {
 
 .nav-link-on,
 .nav-link-on:hover {
-  border-color: var(--primary);
+  border-color: var(--link);
   color: var(--link);
   font-weight: 500;
 }
@@ -862,7 +876,7 @@ a.filter-link[aria-current] {
 
   .header-bar {
     min-height: 76px;
-    padding: 0 40px 0 36px;
+    padding: 12px 40px 0 36px;
   }
 
   .nav-phone {
@@ -897,6 +911,7 @@ a.filter-link[aria-current] {
 @media (min-width: 1180px) {
   .header-bar {
     column-gap: 40px;
+    padding-block-start: 0;
   }
 
   .header-nav {
@@ -931,9 +946,19 @@ dialog::backdrop {
 
 @media (max-width: 767px) {
   /* The screen is the sheet: no box around a part, only a line between two of them. */
-  :root {
+  :root,
+  :root[data-theme="dark"] {
     --panel-pad: 0px;
     --page: var(--panel);
+  }
+
+  /* What stands under the name of a page keeps clear of it. The way back stays close. */
+  .title-row {
+    row-gap: var(--space-12);
+  }
+
+  .title-row > .back-row {
+    margin-block-end: calc(-1 * var(--space-8));
   }
 
   h1 {
@@ -957,7 +982,10 @@ dialog::backdrop {
     justify-content: space-between;
     gap: 0 var(--space-12);
   }
+}
 
+/* Only on a screen: whoever prints with the menu open wants the page. */
+@media screen and (max-width: 767px) {
   .frame:not(.frame-short) .menu-button {
     display: inline-flex;
   }
@@ -979,7 +1007,7 @@ dialog::backdrop {
 
   .frame:not(.frame-short) .nav-list {
     display: grid;
-    padding-block-end: var(--space-12);
+    padding-block: var(--space-12);
   }
 
   .frame:not(.frame-short) .nav-link {
@@ -990,7 +1018,7 @@ dialog::backdrop {
   }
 
   .frame:not(.frame-short) .nav-link-on {
-    border-color: var(--primary);
+    border-color: var(--link);
   }
 }
 

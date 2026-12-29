@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { TextField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
@@ -41,6 +43,10 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
   const key = `aic-startup-filters:${userId}`;
   const filters: Filters = { ...NONE, ...(JSON.parse(useDeviceValue(key) ?? "{}") as Partial<Filters>) };
   const set = (patch: Partial<Filters>) => writeDevice(key, JSON.stringify({ ...filters, ...patch }));
+  const isShortened = Object.values(filters).some(Boolean);
+  // Once something was chosen there it stays open. Otherwise it would fold away under the hand that chooses "All" again.
+  const [isUnfolded, setIsUnfolded] = useState(false);
+  if (!isUnfolded && (filters.cohort || filters.stage || filters.vertical)) setIsUnfolded(true);
 
   const shown = rows.filter(
     (row) =>
@@ -82,44 +88,50 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
   ];
 
   return (
-    <Panel id="list" title={labels.caption} about={about}>
-      <div className={styles.formGrid}>
-        <TextField
-          id="startup-search"
-          type="search"
-          label={labels.searchLabel}
-          value={filters.search}
-          onChange={(event) => set({ search: event.target.value })}
-        />
-        <SelectField
-          id="startup-cohort"
-          label={labels.cohort}
-          options={withAll(cohorts)}
-          value={filters.cohort}
-          onChange={(event) => set({ cohort: event.target.value })}
-        />
-        <SelectField
-          id="startup-stage"
-          label={labels.stage}
-          options={withAll(Object.entries(values.stage).map(([value, label]) => ({ value, label })))}
-          value={filters.stage}
-          onChange={(event) => set({ stage: event.target.value })}
-        />
-        <SelectField
-          id="startup-vertical"
-          label={labels.vertical}
-          options={withAll(Object.entries(values.vertical).map(([value, label]) => ({ value, label })))}
-          value={filters.vertical}
-          onChange={(event) => set({ vertical: event.target.value })}
-        />
-      </div>
-      <div className="row-wrap">
-        <p role="status">{fill(labels.showing, { shown: shown.length, total: rows.length })}</p>
-        {Object.values(filters).some(Boolean) ? (
-          <Button variant="ghost" onClick={() => writeDevice(key, null)}>
-            {labels.clearFilters}
-          </Button>
-        ) : null}
+    <Panel id="list" title={labels.caption} about={about} hideTitle>
+      <div className="stack-8 screen-only">
+        <div className={styles.search}>
+          <TextField
+            id="startup-search"
+            type="search"
+            label={labels.searchLabel}
+            value={filters.search}
+            onChange={(event) => set({ search: event.target.value })}
+          />
+        </div>
+        <Disclosure summary={labels.moreFilters} open={isUnfolded}>
+          <div className={styles.formGrid}>
+            <SelectField
+              id="startup-cohort"
+              label={labels.cohort}
+              options={withAll(cohorts)}
+              value={filters.cohort}
+              onChange={(event) => set({ cohort: event.target.value })}
+            />
+            <SelectField
+              id="startup-stage"
+              label={labels.stage}
+              options={withAll(Object.entries(values.stage).map(([value, label]) => ({ value, label })))}
+              value={filters.stage}
+              onChange={(event) => set({ stage: event.target.value })}
+            />
+            <SelectField
+              id="startup-vertical"
+              label={labels.vertical}
+              options={withAll(Object.entries(values.vertical).map(([value, label]) => ({ value, label })))}
+              value={filters.vertical}
+              onChange={(event) => set({ vertical: event.target.value })}
+            />
+          </div>
+        </Disclosure>
+        <div className="row-wrap">
+          <p role="status">{isShortened ? fill(labels.showing, { shown: shown.length, total: rows.length }) : null}</p>
+          {isShortened ? (
+            <Button variant="ghost" onClick={() => writeDevice(key, null)}>
+              {labels.clearFilters}
+            </Button>
+          ) : null}
+        </div>
       </div>
       {shown.length > 0 ? (
         <DataTable id="startups" caption={labels.caption} captionHidden columns={columns} rows={shown} getRowKey={(row) => row.id} />

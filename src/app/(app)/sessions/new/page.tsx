@@ -24,7 +24,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
         <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
         <h1>{text.schedule}</h1>
       </div>
-      <Panel id="new" title={dict.panels.newSessionTitle} about={dict.panels.newSession}>
+      <Panel id="new" title={dict.panels.newSessionTitle} about={dict.panels.newSession} hideTitle>
         {choices.length > 0 ? (
           <ApiForm action="/api/sessions" submitLabel={text.schedule} confirmLabel={text.scheduleAnyway} failedText={dict.errors.notSaved}>
             <SelectField

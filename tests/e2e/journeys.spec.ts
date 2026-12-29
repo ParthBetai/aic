@@ -230,7 +230,9 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     await expect(card).toHaveCount(0);
     if (view === phone) await page.locator("#menu-button").click();
     await page.getByRole("button", { name: lang === "en" ? "Show me around" : "मुझे सब दिखाएं" }).click();
-    await expect(card).toBeVisible();
+    // From the open menu too, it goes round the page and not only round the menu.
+    const parts = await page.locator("main section h2").count();
+    await expect(card.locator("#guide-step")).toContainText(String(parts + (view === phone ? 4 : 6)));
     // Written down with the press itself: on a busy computer the browser tells of the closing too late for someone who moves on.
     const stop = card.getByRole("button", { name: lang === "en" ? "Stop the tour" : "दिखाना बंद करें" });
     await context.clearCookies({ name: guideCookie(person(1)) });
@@ -255,10 +257,19 @@ test("on a phone the menu opens in place of the page, and every page stays withi
   await menu.click();
   await expect(links).toHaveText(["Today", "Progress", "Startups", "Mentors", "Sessions", "People", "Reports", "Me"]);
   await expect(page.locator("main h1")).toBeHidden();
+  await expect(links.first()).toBeFocused();
   await checkOpen(page);
   await page.keyboard.press("Escape");
   await expect(page.locator("main h1")).toBeVisible();
+  await expect(menu).toBeFocused();
+  // A word that leads to this same page gives the page back.
   await menu.click();
+  await links.getByText("Today", { exact: true }).click();
+  await expect(page.locator("main h1")).toBeVisible();
+  await menu.click();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("main h1")).toBeVisible();
+  await page.emulateMedia({ media: null });
   await links.getByText("Me", { exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
