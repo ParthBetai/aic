@@ -93,7 +93,7 @@ export const en = {
     menuButton: "Press Menu to see your pages and what else you can do. A red number says how many things wait for you.",
     finishMenu: "You can start now. Every page explains its parts the first time you open it. To see that again, press Menu, then Show me around.",
   },
-  /** What each part of a page is for. Shown under its name, and read out by the walkthrough. */
+  /** What each part of a page is for. The walkthrough says it. It stands under the name only where people need it while they act. */
   panels: {
     decisions: "These things need you now, the most urgent first. Press a button under one to deal with it.",
     resting: "You have reminded these mentors. You need not do anything until they answer.",
