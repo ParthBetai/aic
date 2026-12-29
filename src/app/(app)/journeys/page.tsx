@@ -42,7 +42,7 @@ export default async function JourneysPage() {
       isRowHeader: true,
       render: (row) => <AppLink href={`/sessions/${row.id}`}>{row.title}</AppLink>,
     },
-    { key: "status", header: dict.common.status, render: (row) => <OutcomeTag outcome={row.outcome} dict={dict} /> },
+    { key: "status", state: true, header: dict.common.status, render: (row) => <OutcomeTag outcome={row.outcome} dict={dict} /> },
     { key: "starts", header: text.starts, nowrap: true, render: (row) => formatIstSoon(row.startsAt, dict.brand.dateLocale) },
     { key: "mentor", header: dict.sessions.mentor, render: (row) => row.mentorName ?? dict.page.formerMentor },
   ];

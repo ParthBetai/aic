@@ -18,6 +18,7 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 const NEXT_LIMIT = 5;
 const SHOW = ["all", "sessions", "stages"] as const;
@@ -91,10 +92,13 @@ export default async function StartupPage({
   return (
     <AppShell page={page} title={startup.name}>
       <div className="title-row">
+        <BackLink href={user.role === "founder" ? "/home" : "/startups"}>
+          {user.role === "founder" ? dict.nav.home : dict.nav.startups}
+        </BackLink>
         <h1 className={styles.userText}>{startup.name}</h1>
         {user.role === "mentor" ? null : (
           <div className="row-wrap">
-            <ButtonLink href={`${path}/edit`} variant="secondary">
+            <ButtonLink href={`${path}/edit`} variant="ghost">
               {text.edit}
             </ButtonLink>
             {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
@@ -103,46 +107,104 @@ export default async function StartupPage({
       </div>
       <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.startupFacts}>
         <p className={styles.userText}>{startup.synopsis || text.noSynopsis}</p>
-        <div className="row-wrap">
-          <Tag>{dict.values.stage[startup.stage]}</Tag>
-          <Tag>{dict.values.vertical[startup.vertical]}</Tag>
-          <Tag>{startup.cohortName}</Tag>
-          <Tag>{dict.values.productStatus[startup.productStatus]}</Tag>
+        <p className="traits">
+          {[
+            dict.values.stage[startup.stage],
+            dict.values.vertical[startup.vertical],
+            startup.cohortName,
+            dict.values.productStatus[startup.productStatus],
+          ].map((trait) => (
+            <span key={trait}>{trait}</span>
+          ))}
           {startup.status === "active" ? null : <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>}
-        </div>
+        </p>
       </Panel>
 
       <div className="split">
-        <Panel id="timeline" title={text.timeline} about={dict.panels.timeline} className="split-main">
-          <nav aria-label={text.timeline} className="row-wrap">
-            {SHOW.map((value) => (
-              <AppLink
-                key={value}
-                href={value === "all" ? path : `${path}?show=${value}`}
-                scroll={false}
-                className="filter-link"
-                {...(value === showing ? { "aria-current": "true" as const } : {})}
-              >
-                {filterLabel[value]}
-              </AppLink>
-            ))}
-          </nav>
-          {timeline.length > 0 ? (
-            <ol className="plain-list">
-              {timeline.map((entry) => (
-                <li key={entry.id} className="stack-4">
-                  <p className="muted-text">{formatIstDate(entry.at, dict.brand.dateLocale)}</p>
-                  <h3 className={styles.entryTitle}>
-                    {entry.kind === "session" ? <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink> : stageTitle(entry, dict)}
-                  </h3>
-                  <p className="one-line">{timelineLine(entry, dict)}</p>
-                </li>
+        <div className="split-main">
+          <Panel id="timeline" title={text.timeline} about={dict.panels.timeline}>
+            <nav aria-label={text.timeline} className="tabs">
+              {SHOW.map((value) => (
+                <AppLink
+                  key={value}
+                  href={value === "all" ? path : `${path}?show=${value}`}
+                  scroll={false}
+                  className="filter-link"
+                  {...(value === showing ? { "aria-current": "true" as const } : {})}
+                >
+                  {filterLabel[value]}
+                </AppLink>
               ))}
-            </ol>
-          ) : (
-            <p className="muted-text">{text.timelineEmpty}</p>
-          )}
-        </Panel>
+            </nav>
+            {timeline.length > 0 ? (
+              <ol className="plain-list">
+                {timeline.map((entry) => (
+                  <li key={entry.id} className="stack-4">
+                    <p className="muted-text">{formatIstDate(entry.at, dict.brand.dateLocale)}</p>
+                    <h3 className={styles.entryTitle}>
+                      {entry.kind === "session" ? <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink> : stageTitle(entry, dict)}
+                    </h3>
+                    <p className="one-line">{timelineLine(entry, dict)}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="muted-text">{text.timelineEmpty}</p>
+            )}
+          </Panel>
+          {seesFigures ? (
+            <Panel id="figures" title={text.figures} about={dict.panels.figures}>
+              {figures.length > 0 ? (
+                <ul className="plain-list">
+                  {figures.map((row) => (
+                    <li key={row.year}>
+                      <h3 className={styles.entryTitle}>{row.year}</h3>
+                      <dl className="facts facts-numbers">
+                        <dt>{text.revenue}</dt>
+                        <dd className="numeric">{formatInr(BigInt(row.revenue))}</dd>
+                        <dt>{text.funding}</dt>
+                        <dd className="numeric">{formatInr(BigInt(row.funding))}</dd>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{text.figuresEmpty}</p>
+              )}
+              <p className="muted-text">{text.figuresWho}</p>
+              {user.role === "mentor" ? null : (
+                <Disclosure summary={text.editFigures}>
+                  <ApiForm
+                    action={`/api/startups/${id}/figures`}
+                    submitLabel={text.saveFigures}
+                    failedText={dict.errors.notSaved}
+                    variant="secondary"
+                  >
+                    <TextField id="year" name="year" label={text.year} placeholder="2026-27" required requiredText={dict.common.required} />
+                    <TextField
+                      id="revenue"
+                      name="revenue"
+                      inputMode="numeric"
+                      label={text.revenue}
+                      hint={text.rupeesHint}
+                      required
+                      requiredText={dict.common.required}
+                    />
+                    <TextField
+                      id="funding"
+                      name="funding"
+                      inputMode="numeric"
+                      label={text.funding}
+                      hint={text.rupeesHint}
+                      required
+                      requiredText={dict.common.required}
+                    />
+                  </ApiForm>
+                </Disclosure>
+              )}
+            </Panel>
+          ) : null}
+        </div>
 
         <div className="split-side">
           <Panel id="next" title={text.next} about={dict.panels.next}>
@@ -248,59 +310,6 @@ export default async function StartupPage({
               </Disclosure>
             ) : null}
           </Panel>
-
-          {seesFigures ? (
-            <Panel id="figures" title={text.figures} about={dict.panels.figures}>
-              {figures.length > 0 ? (
-                <ul className="plain-list">
-                  {figures.map((row) => (
-                    <li key={row.year}>
-                      <h3 className={styles.entryTitle}>{row.year}</h3>
-                      <dl className="facts facts-numbers">
-                        <dt>{text.revenue}</dt>
-                        <dd className="numeric">{formatInr(BigInt(row.revenue))}</dd>
-                        <dt>{text.funding}</dt>
-                        <dd className="numeric">{formatInr(BigInt(row.funding))}</dd>
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>{text.figuresEmpty}</p>
-              )}
-              <p className="muted-text">{text.figuresWho}</p>
-              {user.role === "mentor" ? null : (
-                <Disclosure summary={text.editFigures}>
-                  <ApiForm
-                    action={`/api/startups/${id}/figures`}
-                    submitLabel={text.saveFigures}
-                    failedText={dict.errors.notSaved}
-                    variant="secondary"
-                  >
-                    <TextField id="year" name="year" label={text.year} placeholder="2026-27" required requiredText={dict.common.required} />
-                    <TextField
-                      id="revenue"
-                      name="revenue"
-                      inputMode="numeric"
-                      label={text.revenue}
-                      hint={text.rupeesHint}
-                      required
-                      requiredText={dict.common.required}
-                    />
-                    <TextField
-                      id="funding"
-                      name="funding"
-                      inputMode="numeric"
-                      label={text.funding}
-                      hint={text.rupeesHint}
-                      required
-                      requiredText={dict.common.required}
-                    />
-                  </ApiForm>
-                </Disclosure>
-              )}
-            </Panel>
-          ) : null}
         </div>
       </div>
     </AppShell>

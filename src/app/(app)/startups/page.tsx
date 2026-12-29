@@ -32,7 +32,7 @@ export default async function StartupsPage() {
         <h1>{dict.startups.title}</h1>
         {user.role === "admin" ? (
           <div className="row-wrap">
-            <ButtonLink href="/cohorts" variant="secondary">
+            <ButtonLink href="/cohorts" variant="ghost">
               {dict.startups.cohorts}
             </ButtonLink>
             <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>

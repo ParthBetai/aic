@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
@@ -42,11 +41,6 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
   const key = `aic-startup-filters:${userId}`;
   const filters: Filters = { ...NONE, ...(JSON.parse(useDeviceValue(key) ?? "{}") as Partial<Filters>) };
   const set = (patch: Partial<Filters>) => writeDevice(key, JSON.stringify({ ...filters, ...patch }));
-
-  // The search button at the top leads here, and people expect to type at once.
-  useEffect(() => {
-    if (window.location.hash === "#startup-search") document.getElementById("startup-search")?.focus();
-  }, []);
 
   const shown = rows.filter(
     (row) =>

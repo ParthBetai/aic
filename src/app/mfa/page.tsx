@@ -34,6 +34,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
           id="second"
           title={enrollment.alreadyEnrolled ? dict.auth.mfaCodeTitle : dict.auth.mfaEnrollTitle}
           about={enrollment.alreadyEnrolled ? dict.auth.mfaWhy : dict.auth.mfaEnrollIntro}
+          showAbout
         >
           <MfaForm
             next={next}

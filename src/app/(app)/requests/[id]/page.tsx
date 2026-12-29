@@ -17,6 +17,7 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 const FREE_TIMES_SHOWN = 3;
 
@@ -52,6 +53,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   return (
     <AppShell page={page} title={text.findTitle}>
       <div className="title-row">
+        <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
         <h1>{text.findTitle}</h1>
       </div>
       <Panel id="request" title={dict.panels.requestTitle} about={dict.panels.request}>

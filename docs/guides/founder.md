@@ -4,7 +4,7 @@ See your sessions, what you agreed to do, and ask for help.
 
 **Signing in.** Enter your email and the six-digit code we send you. There is no password.
 
-**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around in the bar at the side. On a phone, that bar is at the end of the page.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, it is at the end of the page.
 
 **Home** shows your next session, your next actions and your mentors. Press Mark done when an action is finished.
 
@@ -22,4 +22,4 @@ See your sessions, what you agreed to do, and ask for help.
 
 **Your data.** Me, My data: see it, correct it, download it, or ask us to delete it. We answer within 30 days. You can turn phone reminders and speech to text on or off there, and it takes effect at once. While phone reminders are on, your portfolio manager sees your number.
 
-**Language and colours.** Switch between English and Hindi at the top of any page. Dark colours is in the bar at the side, or at the end of the page on a phone.
+**Language and colours.** Switch between English and Hindi at the top of any page. Dark colours are on the page Me.

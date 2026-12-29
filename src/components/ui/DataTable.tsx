@@ -6,6 +6,8 @@ export interface TableColumn<T> {
   header: string;
   numeric?: boolean;
   isRowHeader?: boolean;
+  /** How the record is, in a word or two. On a narrow screen it stands right under the name. */
+  state?: boolean;
   /** For dates: never broken over two lines. */
   nowrap?: boolean;
   render: (row: T) => ReactNode;
@@ -19,7 +21,6 @@ export interface DataTableProps<T> {
   columns: ReadonlyArray<TableColumn<T>>;
   rows: ReadonlyArray<T>;
   getRowKey: (row: T) => string;
-  isRowAttention?: (row: T) => boolean;
 }
 
 export function DataTable<T>({
@@ -29,7 +30,6 @@ export function DataTable<T>({
   columns,
   rows,
   getRowKey,
-  isRowAttention,
 }: DataTableProps<T>) {
   const captionId = `${id}-caption`;
   return (
@@ -55,9 +55,8 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const attention = isRowAttention ? isRowAttention(row) : false;
             return (
-              <tr key={getRowKey(row)} className={attention ? styles.attention : undefined}>
+              <tr key={getRowKey(row)}>
                 {columns.map((col) =>
                   col.isRowHeader ? (
                     <th key={col.key} scope="row" className={styles.rowHeader}>
@@ -67,7 +66,7 @@ export function DataTable<T>({
                     <td
                       key={col.key}
                       data-label={col.header}
-                      className={[styles.td, col.numeric ? styles.tdNumeric : "", col.nowrap ? styles.tdNowrap : ""]
+                      className={[styles.td, col.numeric ? styles.tdNumeric : "", col.nowrap ? styles.tdNowrap : "", col.state ? styles.state : ""]
                         .filter(Boolean)
                         .join(" ")}
                     >

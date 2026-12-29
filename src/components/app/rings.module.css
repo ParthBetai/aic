@@ -1,38 +1,32 @@
 .rings {
   list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-16);
+  gap: var(--space-24);
+  margin: 0;
+  padding: 0;
 }
 
 .rings a {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-12);
-  height: 100%;
-  padding: var(--space-16) var(--space-8);
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
   color: var(--ink);
-  text-align: center;
   text-decoration: none;
 }
 
-.rings a:hover {
-  background: var(--surface-subtle);
+.rings a:hover > :last-child {
+  text-decoration: underline;
 }
 
 .rings a > :last-child > strong {
   display: block;
-  font-size: var(--text-20);
 }
 
 .ring {
   position: relative;
-  width: 100%;
-  max-width: 180px;
+  flex: none;
+  width: 96px;
 }
 
 .ring svg {
@@ -43,7 +37,7 @@
 .ring circle {
   fill: none;
   stroke: var(--track);
-  stroke-width: 30;
+  stroke-width: 14;
 }
 
 .ring .part {
@@ -55,5 +49,12 @@
   inset: 0;
   display: grid;
   place-content: center;
-  font-size: var(--text-32);
+  font-size: var(--text-24);
+}
+
+@media (max-width: 479px) {
+  .rings a {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

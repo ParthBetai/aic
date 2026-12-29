@@ -90,6 +90,7 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
 
   return (
     <Panel
+      showAbout
       id="step"
       title={step === "code" ? labels.stepCode : isDemo ? labels.demoPick : labels.stepEmail}
       about={step === "code" ? (isDemo ? labels.demoCodeHint : labels.codeHint) : isDemo ? labels.demoIntro : labels.signInIntro}

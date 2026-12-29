@@ -9,6 +9,7 @@ import { listCohorts, type CohortRow } from "@/features/startups/repo";
 import type { Dictionary } from "@/i18n/en";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 function CohortForm({ dict, cohort }: { dict: Dictionary; cohort: CohortRow | null }) {
   const id = cohort?.id ?? "new";
@@ -46,6 +47,7 @@ export default async function CohortsPage() {
   return (
     <AppShell page={page} title={dict.startups.cohorts}>
       <div className="title-row">
+        <BackLink href="/startups">{dict.nav.startups}</BackLink>
         <h1>{dict.startups.cohorts}</h1>
       </div>
       <div className="pair">

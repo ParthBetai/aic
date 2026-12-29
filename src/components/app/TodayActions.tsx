@@ -109,7 +109,7 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
           return (
             <Button
               key={action.label}
-              variant={index === 0 && mainFirst ? "primary" : "secondary"}
+              variant={index > 0 ? "ghost" : mainFirst ? "primary" : "secondary"}
               disabled={busy}
               aria-label={`${label}: ${about}`}
               onClick={() => act(action)}
@@ -122,7 +122,7 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
           <ButtonLink
             key={link.href}
             href={link.href}
-            variant={actions.length === 0 && index === 0 && mainFirst ? "primary" : "secondary"}
+            variant={actions.length > 0 || index > 0 ? "ghost" : mainFirst ? "primary" : "secondary"}
             aria-label={`${link.label}: ${about}`}
           >
             {link.label}

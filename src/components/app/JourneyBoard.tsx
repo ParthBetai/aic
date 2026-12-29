@@ -51,25 +51,22 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
     if (said) told.current?.focus();
   }, [said]);
 
-  // The lines say in a picture what the order of the boxes says already, so they are drawn once the rows have their places.
+  // Lines from the startup to those who help it. They say in a picture what the headings say, so they come once the rows have their places.
   useEffect(() => {
     const box = area.current;
     if (!box) return;
     const draw = () => {
       const home = box.getBoundingClientRect();
-      const place = (id: string | null) => box.querySelector(`[data-row="${id}"]`)?.getBoundingClientRect();
+      const at = (id: string, part = "") => box.querySelector(`[data-row="${id}"]${part}`)?.getBoundingClientRect();
       setLines(
-        [...board.mentors, ...board.steps].flatMap((row): Line[] => {
-          const [from, to] = [place(row.from), place(row.id)];
+        board.mentors.flatMap((row): Line[] => {
+          const [from, to] = [row.from ? at(row.from) : undefined, at(row.id, " > :first-child")];
           // Under each other on a narrow screen: no lines there.
           if (!from || !to || to.left <= from.right) return [];
-          const [x1, y1, x2, y2] = [
-            from.right - home.left,
-            from.top + from.height / 2 - home.top,
-            to.left - home.left,
-            to.top + to.height / 2 - home.top,
-          ];
-          return [{ id: row.id, isLate: row.late, path: `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}` }];
+          const [x1, y1] = [from.right - home.left + 8, from.top + from.height / 2 - home.top];
+          const [x2, y2] = [to.left - home.left - 8, to.top + to.height / 2 - home.top];
+          const path = Math.abs(y1 - y2) < 3 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`;
+          return [{ id: row.id, isLate: row.late, path }];
         })
       );
     };
@@ -88,16 +85,16 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
     // After a refusal too: someone else may have been quicker.
     router.refresh();
   };
-  const buttonFor = (task: Task, row: BoardRow, deed: Deed) => {
+  const buttonFor = (task: Task, row: BoardRow, deed: Deed, variant: "primary" | "secondary" | "ghost") => {
     const label = fill(labels.pair, { task: names[task], title: row.title });
     return "href" in deed ? (
-      <ButtonLink key={task} href={deed.href} variant="secondary" aria-label={label}>
+      <ButtonLink key={task} href={deed.href} variant={variant} aria-label={label}>
         {names[task]}
       </ButtonLink>
     ) : (
       <Button
         key={task}
-        variant="secondary"
+        variant={variant}
         disabled={busy}
         aria-label={label}
         onClick={() => void send(deed, { text: deed.said, ...(deed.undo ? { undo: deed.undo } : {}) })}
@@ -106,6 +103,9 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
       </Button>
     );
   };
+  const deedsOf = (row: BoardRow) => tasks.flatMap((task): [Task, Deed][] => (row.deeds[task] ? [[task, row.deeds[task]]] : []));
+  // One strong button: the first thing there is to do.
+  const urgent = steps.find((row) => deedsOf(row).length > 0)?.id;
   const rowOf = (row: BoardRow) => (
     <li key={row.id} data-row={row.id} className={styles.row}>
       {row.person ? (
@@ -117,15 +117,16 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
       )}
       <div className={styles.words}>
         <p>{row.href ? <AppLink href={row.href}>{row.title}</AppLink> : row.title}</p>
-        <p>
-          {row.detail} {row.late ? <Tag tone="attention">{labels.late}</Tag> : null}
-        </p>
-        <div className={styles.buttons}>
-          {tasks.map((task) => {
-            const deed = row.deeds[task];
-            return deed ? buttonFor(task, row, deed) : null;
-          })}
-        </div>
+        {row.late || row.detail ? (
+          <p>
+            {row.late ? <Tag tone="attention">{labels.late}</Tag> : null} {row.detail}
+          </p>
+        ) : null}
+      </div>
+      <div className={styles.buttons}>
+        {deedsOf(row).map(([task, deed], index) =>
+          buttonFor(task, row, deed, index > 0 ? "ghost" : row.id === urgent ? "primary" : "secondary")
+        )}
       </div>
     </li>
   );
@@ -149,7 +150,7 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
   return (
     <div ref={area} className={styles.board}>
       <Panel id="choose" title={isOnly ? labels.only : labels.choose} about={isOnly ? about.only : about.choose}>
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${styles.choices}`}>
           {board.startups.map((row) => (
             <li key={row.id}>
               {isOnly ? (
@@ -175,12 +176,7 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
       </Panel>
       <Panel id="mentors" title={fill(labels.mentorsOf, { startup: startup.title })} about={about.mentorsOf}>
         {mentors.length > 0 ? <ul className={styles.list}>{mentors.map(rowOf)}</ul> : <p>{labels.noMentors}</p>}
-        <div className={styles.buttons}>
-          {tasks.map((task) => {
-            const deed = startup.deeds[task];
-            return deed ? buttonFor(task, startup, deed) : null;
-          })}
-        </div>
+        <div className={styles.buttons}>{deedsOf(startup).map(([task, deed]) => buttonFor(task, startup, deed, "ghost"))}</div>
       </Panel>
       <Panel id="steps" title={fill(labels.steps, { startup: startup.title })} about={about.steps}>
         <div className={said ? styles.told : styles.silent}>
@@ -196,7 +192,7 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
         {steps.length > 0 ? <ul className={styles.list}>{steps.map(rowOf)}</ul> : <p>{labels.noSteps}</p>}
         {isOnly ? null : (
           <div className={styles.buttons}>
-            <ButtonLink href={`/startups/${startup.id}`} variant="secondary">
+            <ButtonLink href={`/startups/${startup.id}`} variant="ghost">
               {fill(labels.open, { startup: startup.title })}
             </ButtonLink>
           </div>

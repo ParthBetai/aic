@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import { AppShell } from "@/components/app/AppShell";
+import { ThemeButton } from "@/components/app/ThemeButton";
 import { SessionControls } from "@/components/auth/SessionControls";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
@@ -8,11 +10,13 @@ import { Panel } from "@/components/ui/Panel";
 import { requirePage } from "@/features/auth/guard";
 import { listOwnSessions } from "@/features/auth/repo";
 import { ROLE_RULE_KEYS } from "@/features/auth/types";
+import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 
 export default async function MePage() {
   const page = await requirePage();
   const { user, dict } = page;
   const sessions = await listOwnSessions(user.id);
+  const theme = resolveTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
     <AppShell page={page} title={dict.auth.roleHomeTitle}>
@@ -31,7 +35,13 @@ export default async function MePage() {
         </div>
       </Panel>
 
-      <Panel id="devices" title={dict.auth.sessionsHeading} about={dict.auth.sessionsIntro}>
+      <Panel id="colours" title={dict.panels.coloursTitle} about={dict.panels.colours} showAbout>
+        <div>
+          <ThemeButton theme={theme} labels={dict.frame} />
+        </div>
+      </Panel>
+
+      <Panel id="devices" title={dict.auth.sessionsHeading} about={dict.auth.sessionsIntro} showAbout>
         <SessionControls
           userId={user.id}
           sessions={sessions}

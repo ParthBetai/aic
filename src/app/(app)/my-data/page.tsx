@@ -14,6 +14,7 @@ import { hasConsent } from "@/features/speech/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function MyDataPage() {
   const page = await requirePage();
@@ -35,9 +36,10 @@ export default async function MyDataPage() {
   return (
     <AppShell page={page} title={text.myData}>
       <div className="title-row">
+        <BackLink href="/me">{dict.nav.me}</BackLink>
         <h1>{text.myData}</h1>
       </div>
-      <Panel id="about" title={text.myData} about={text.intro}>
+      <Panel id="about" title={text.myData} about={text.intro} showAbout>
         <p>
           <AppLink href="/notice">{text.readNotice}</AppLink>
         </p>
@@ -87,11 +89,11 @@ export default async function MyDataPage() {
           </ul>
         </Panel>
 
-        <Panel id="download" title={text.download} about={text.downloadIntro}>
+        <Panel id="download" title={text.download} about={text.downloadIntro} showAbout>
           <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.noAnswer} />
         </Panel>
 
-        <Panel id="ask" title={text.ask} about={text.askIntro}>
+        <Panel id="ask" title={text.ask} about={text.askIntro} showAbout>
           <ApiForm action="/api/data-requests" submitLabel={text.askButton} variant="secondary" failedText={dict.errors.notSaved} reset>
             <SelectField
               id="type"
@@ -104,7 +106,7 @@ export default async function MyDataPage() {
         </Panel>
 
         {kept ? (
-          <Panel id="kept" title={text.ifDeleted} about={text.ifDeletedIntro}>
+          <Panel id="kept" title={text.ifDeleted} about={text.ifDeletedIntro} showAbout>
             <KeptList kept={kept} dict={dict} />
           </Panel>
         ) : null}

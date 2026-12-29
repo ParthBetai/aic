@@ -6,6 +6,7 @@ export function Disclosure({
   summary,
   about,
   open,
+  isChange = false,
   children,
 }: {
   id?: string;
@@ -13,10 +14,12 @@ export function Disclosure({
   about?: string;
   /** Open from the start, for someone who has already said what they want. */
   open?: boolean;
+  /** Changes what is there, and adds nothing: without a plus. */
+  isChange?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details id={id} open={open} className="disclosure">
+    <details id={id} open={open} className={isChange ? "disclosure disclosure-change" : "disclosure"}>
       <summary className="disclosure-summary" aria-label={about ? `${summary}: ${about}` : undefined}>{summary}</summary>
       <div className="stack-16 disclosure-body">{children}</div>
     </details>

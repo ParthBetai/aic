@@ -12,6 +12,7 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatIstDateTime, istDay } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function DataRequestsPage() {
   const page = await requirePage({ roles: ["admin"] });
@@ -34,6 +35,7 @@ export default async function DataRequestsPage() {
   return (
     <AppShell page={page} title={dict.nav.dataRequests}>
       <div className="title-row">
+        <BackLink href="/people">{dict.nav.people}</BackLink>
         <h1>{dict.nav.dataRequests}</h1>
       </div>
       <Panel id="queue" title={text.queueCaption} about={dict.panels.queue}>
@@ -43,7 +45,6 @@ export default async function DataRequestsPage() {
             id="data-requests"
             caption={text.queueCaption}
             captionHidden
-            isRowAttention={(row) => row.closedAt === null && row.dueOn < today}
             columns={[
               {
                 key: "type",
@@ -73,7 +74,7 @@ export default async function DataRequestsPage() {
         ) : null}
       </Panel>
 
-      <Panel id="retention" title={text.retention} about={text.retentionIntro}>
+      <Panel id="retention" title={text.retention} about={text.retentionIntro} showAbout>
         <div>
           {retention.rules.map((rule) => (
             <Disclosure key={rule.id} summary={fill(nameOf(text.retentionRules, rule.recordType), { n: rule.days })}>

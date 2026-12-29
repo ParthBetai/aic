@@ -1,4 +1,4 @@
-export type IconName = "back" | "print" | "plus" | "calendar" | "send" | "help" | "moon" | "sun" | "search" | "bell" | "mic";
+export type IconName = "back" | "plus" | "calendar" | "send" | "help" | "moon" | "sun" | "bell" | "mic" | "menu";
 
 /** Refers to a drawing in IconSet, which the root layout puts on every page. */
 export function Icon({ name }: { name: IconName }) {
@@ -8,7 +8,7 @@ export function Icon({ name }: { name: IconName }) {
       height="24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

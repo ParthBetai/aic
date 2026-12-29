@@ -125,7 +125,6 @@ export default async function TodayPage() {
             captionHidden
             rows={data.startups}
             getRowKey={(row) => row.id}
-            isRowAttention={(row) => howItIsGoing(row, dict).attention}
             columns={[
               {
                 key: "name",
@@ -153,13 +152,18 @@ export default async function TodayPage() {
               },
               {
                 key: "going",
+                state: true,
                 header: text.going,
                 render: (row) => {
                   const going = howItIsGoing(row, dict);
-                  return (
-                    <span>
-                      {going.attention ? <Tag tone="attention">{text.attention}</Tag> : null} {going.text}
-                    </span>
+                  // What is wrong on one line, and why on the next.
+                  return going.attention ? (
+                    <div>
+                      <Tag tone="attention">{text.attention}</Tag>
+                      <p className="muted-text">{going.text}</p>
+                    </div>
+                  ) : (
+                    going.text
                   );
                 },
               },

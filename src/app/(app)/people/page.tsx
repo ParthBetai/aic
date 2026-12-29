@@ -33,7 +33,7 @@ export default async function PeoplePage() {
     <AppShell page={page} title={dict.nav.peopleAndAccess}>
       <div className="title-row">
         <h1>{dict.nav.peopleAndAccess}</h1>
-        <ButtonLink href="/data-requests" variant="secondary">
+        <ButtonLink href="/data-requests" variant="ghost">
           {dict.nav.dataRequests}
         </ButtonLink>
       </div>
@@ -59,10 +59,9 @@ export default async function PeoplePage() {
             { key: "joined", header: text.joined, nowrap: true, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
             {
               key: "account",
+              state: true,
               header: text.account,
-              render: (row) => (
-                <Tag>{row.status === "closed" ? text.closedState : text.active}</Tag>
-              ),
+              render: (row) => <Tag>{row.status === "closed" ? text.closedState : text.active}</Tag>,
             },
           ]}
           rows={people}
@@ -70,7 +69,7 @@ export default async function PeoplePage() {
         />
       </Panel>
       <div className="pair">
-        <Panel id="invite" title={dict.auth.inviteHeading} about={dict.auth.inviteIntro}>
+        <Panel id="invite" title={dict.auth.inviteHeading} about={dict.auth.inviteIntro} showAbout>
           <ApiForm action="/api/auth/invitations" submitLabel={dict.auth.inviteButton} failedText={dict.auth.inviteFailed} reset>
             <TextField
               id="invite-email"
@@ -93,7 +92,7 @@ export default async function PeoplePage() {
           </ApiForm>
         </Panel>
         {staff.length > 0 ? (
-          <Panel id="second-step" title={dict.auth.mfaResetHeading} about={dict.auth.mfaResetIntro}>
+          <Panel id="second-step" title={dict.auth.mfaResetHeading} about={dict.auth.mfaResetIntro} showAbout>
             <ApiForm
               action="/api/admin/mfa/reset"
               submitLabel={dict.auth.mfaResetButton}
@@ -114,7 +113,7 @@ export default async function PeoplePage() {
         ) : null}
       </div>
       {invitations.length > 0 ? (
-        <Panel id="waiting" title={text.waiting} about={text.waitingIntro}>
+        <Panel id="waiting" title={text.waiting} about={text.waitingIntro} showAbout>
           <DataTable
             id="invitations"
             caption={text.waiting}
@@ -170,7 +169,7 @@ export default async function PeoplePage() {
           />
         </Disclosure>
       </Panel>
-      <Panel id="changes" title={text.changes} about={text.changesIntro}>
+      <Panel id="changes" title={text.changes} about={text.changesIntro} showAbout>
         <Disclosure summary={text.changesCaption}>
           <DataTable
             id="changes"

@@ -5,26 +5,28 @@ export interface PanelProps {
   /** Unique on the page. The heading gets `${id}-heading`, so a link can lead straight to it. */
   id: string;
   title: string;
-  /** What this part is for and what to do here, in a sentence or two. The walkthrough reads out the same words. */
+  /** What this part is for and what to do here, in a sentence or two. The walkthrough reads it out. */
   about: string;
+  /** Puts it under the title too: where there is no walkthrough, and where it says something people need while they act. */
+  showAbout?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-/** One part of a page: a bar with its name and what it is for, and a line around it. */
-export function Panel({ id, title, about, className, children }: PanelProps) {
+/** One part of a page: a white sheet with its name. */
+export function Panel({ id, title, about, showAbout = false, className, children }: PanelProps) {
   return (
     <section className={[styles.panel, className ?? ""].filter(Boolean).join(" ")} aria-labelledby={`${id}-heading`} data-guide={about}>
       <div className="panel-head">
         <h2 id={`${id}-heading`}>{title}</h2>
-        <p>{about}</p>
+        {showAbout ? <p className="muted-text">{about}</p> : null}
       </div>
       {children}
     </section>
   );
 }
 
-/** A smaller box inside a panel, or alone. */
+/** Things that belong together inside a sheet, or alone. */
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={[styles.card, className ?? ""].filter(Boolean).join(" ")}>{children}</div>;
 }

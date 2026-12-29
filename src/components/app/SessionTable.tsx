@@ -31,6 +31,7 @@ export function SessionTable({ id, caption, captionHidden = false, rows, dict }:
     { key: "mentor", header: text.mentor, render: (row) => row.mentorName ?? dict.page.formerMentor },
     {
       key: "status",
+      state: true,
       header: dict.common.status,
       render: (row) =>
         row.suggestedStartsAt ? <Tag tone="attention">{text.timeSuggested}</Tag> : <OutcomeTag outcome={row.outcome} dict={dict} />,

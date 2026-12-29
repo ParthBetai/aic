@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
 import { DownloadButton } from "@/components/app/DownloadButton";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { AppLink } from "@/components/ui/AppLink";
 import { TextAreaField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
@@ -12,6 +11,7 @@ import { getDataRequest } from "@/features/privacy/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function DataRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const page = await requirePage({ roles: ["admin"] });
@@ -38,10 +38,8 @@ export default async function DataRequestPage({ params }: { params: Promise<{ id
   return (
     <AppShell page={page} title={text.types[request.type]}>
       <div className="title-row">
+        <BackLink href="/data-requests">{text.backToQueue}</BackLink>
         <h1>{text.types[request.type]}</h1>
-        <ButtonLink href="/data-requests" variant="secondary">
-          {text.backToQueue}
-        </ButtonLink>
       </div>
       <Panel id="asked" title={dict.panels.dataRequestTitle} about={dict.panels.dataRequest}>
         <p>

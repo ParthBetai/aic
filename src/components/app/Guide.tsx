@@ -22,25 +22,30 @@ const ABOVE = 24;
 
 function stopsOnPage(labels: Dictionary["guide"], welcome: boolean): Stop[] {
   const parts = [...document.querySelectorAll<HTMLElement>(welcome ? "[data-guide]" : "main [data-guide]")];
-  const stops = parts
-    .filter((part) => part.offsetParent !== null || part.getClientRects().length > 0)
-    .map((part) => {
-      const named = document.getElementById(part.getAttribute("aria-labelledby") ?? "");
-      // The link to the account has no label of its own: its name is the last thing in it.
-      const title = named?.textContent ?? part.getAttribute("aria-label") ?? part.lastElementChild?.textContent;
-      const words = [...part.querySelectorAll<HTMLElement>("[data-about]")].map((word) => ({
+  const isSeen = (part: HTMLElement) => part.getClientRects().length > 0;
+  const stops = parts.filter(isSeen).map((part) => {
+    const named = document.getElementById(part.getAttribute("aria-labelledby") ?? "");
+    // The account and the menu button have no label of their own: they are called what is written in them.
+    const title = named?.textContent ?? part.getAttribute("aria-label") ?? part.querySelector("span:not([aria-hidden])")?.textContent;
+    // The menu button of a phone explains what it opens.
+    const opens = (part.getAttribute("aria-controls") ?? "").split(" ").flatMap((id) => document.getElementById(id) ?? []);
+    const from = opens.length > 0 ? opens : [part];
+    const found = from.flatMap((place) => [...place.querySelectorAll<HTMLElement>("[data-about]")]);
+    const words = found
+      .filter((word) => opens.length > 0 || isSeen(word))
+      .map((word) => ({
         name: word.textContent ?? "",
         about: word.dataset.about ?? "",
       }));
-      return { part, title: title ?? "", text: part.dataset.guide ?? "", words };
-    });
-  return welcome
-    ? [
-        { title: labels.welcome, text: labels.welcomeText, part: null },
-        ...stops,
-        { title: labels.finish, text: labels.finishText, part: document.getElementById("guide-start") },
-      ]
-    : stops;
+    return { part, title: title ?? "", text: part.dataset.guide ?? "", words };
+  });
+  if (!welcome) return stops;
+  const again = document.getElementById("guide-start");
+  const end =
+    again && isSeen(again)
+      ? { text: labels.finishText, part: again }
+      : { text: labels.finishMenu, part: document.getElementById("menu-button") };
+  return [{ title: labels.welcome, text: labels.welcomeText, part: null }, ...stops, { title: labels.finish, ...end }];
 }
 
 export interface GuideProps {

@@ -1,8 +1,6 @@
 .wrapper {
   overflow: auto;
   max-inline-size: 100%;
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
   container-type: inline-size;
 }
 
@@ -13,39 +11,37 @@
 }
 
 .caption {
+  padding-block-end: var(--space-16);
   text-align: left;
-  font-weight: 600;
-  padding: var(--space-12) var(--space-16);
-  border-block-end: var(--border-edge);
+  font-weight: 500;
 }
 
+/* Rows are parted by a line and by air. The head is quiet, because the page names the table already. */
 .th {
-  text-align: left;
-  font-weight: 600;
-  font-size: var(--text-16);
-  color: var(--ink);
-  padding: var(--space-12) var(--space-16);
+  padding: 0 var(--space-24) var(--space-12) 0;
   border-bottom: var(--border-edge);
-  background: var(--bar);
+  color: var(--muted);
+  font-size: var(--text-16);
+  font-weight: 400;
+  text-align: left;
   white-space: nowrap;
-}
-
-.thNumeric {
-  text-align: right;
 }
 
 .rowHeader,
 .td {
-  text-align: left;
-  font-weight: 400;
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-16) var(--space-24) var(--space-16) 0;
   color: var(--ink);
+  font-weight: 400;
+  text-align: left;
   vertical-align: middle;
+}
+
+.table tr > :last-child {
+  padding-inline-end: 0;
 }
 
 .rowHeader {
   min-width: 9.5rem;
-  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -53,60 +49,61 @@
   border-top: var(--border-edge);
 }
 
+.thNumeric,
 .tdNumeric {
   text-align: right;
+}
+
+.tdNumeric {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.thNumeric:not(:last-child),
+.tdNumeric:not(:last-child) {
+  padding-inline-end: 48px;
 }
 
 .tdNowrap {
   white-space: nowrap;
 }
 
-/* These words are short and fixed, and would only break in an awkward place. */
+/* Short and fixed, and would only break in an awkward place. */
 .td :global(.tag) {
   white-space: nowrap;
-}
-
-.attention > * {
-  background: var(--attention);
 }
 
 /* A 44px target around the names without making the rows taller. */
 .td a,
 .rowHeader a {
   display: inline-block;
-  min-width: var(--control-min-h);
+  min-width: 44px;
   max-width: 100%;
-  padding-block: 10px;
   margin-block: -10px;
+  padding-block: 10px;
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 @container (600px <= width < 760px) {
-  .table {
-    font-size: var(--text-16);
-  }
-
   .th,
   .rowHeader,
   .td {
-    padding-inline: var(--space-8);
+    padding-inline-end: var(--space-12);
+  }
+
+  .thNumeric:not(:last-child),
+  .tdNumeric:not(:last-child) {
+    padding-inline-end: var(--space-24);
   }
 }
 
-/* A name that opens its record: told by its place and a faint line, not by colour. */
-.rowHeader a {
-  color: var(--ink);
-  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
-}
-
-/* Too narrow for columns: each record becomes a bar with its name, and a line for each fact. */
+/* Too narrow for columns: each record is a name, how it is, and a line for each fact. */
 @container (width < 600px) {
   .table,
   .caption,
   .table thead,
   .table tbody,
-  .table tr,
   .rowHeader,
   .td {
     display: block;
@@ -116,8 +113,14 @@
     display: none;
   }
 
-  .table tbody tr {
-    padding-block-end: var(--space-8);
+  .table tr {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-16);
+  }
+
+  .table tbody tr:first-child {
+    padding-block-start: 0;
   }
 
   .table tbody tr + tr {
@@ -129,30 +132,44 @@
   }
 
   .rowHeader {
+    order: -2;
     min-width: 0;
-    margin-block-end: var(--space-8);
-    border-bottom: var(--border-edge);
-    background: var(--bar);
-  }
-
-  .attention {
-    background: var(--attention);
+    padding: var(--space-4) 0;
+    font-weight: 500;
   }
 
   .td {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--space-12);
-    min-height: 44px;
-    padding: var(--space-4) var(--space-16);
+    gap: var(--space-16);
+    min-height: 36px;
+    padding: 0;
     text-align: right;
   }
 
   .td::before {
     content: attr(data-label);
-    font-size: var(--text-16);
+    flex: none;
     color: var(--muted);
+    font-size: var(--text-16);
     text-align: left;
+  }
+
+  /* How it is needs no name, and stands right under whose it is. */
+  .state {
+    order: -1;
+    justify-content: flex-start;
+    padding-block-end: var(--space-4);
+    text-align: left;
+  }
+
+  .state::before {
+    content: none;
+  }
+
+  .thNumeric:not(:last-child),
+  .tdNumeric:not(:last-child) {
+    padding-inline-end: 0;
   }
 }

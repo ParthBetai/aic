@@ -8,6 +8,7 @@ import { getStartup, listCohorts, listManagers } from "@/features/startups/repo"
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { Panel } from "@/components/ui/Panel";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function EditStartupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,6 +25,7 @@ export default async function EditStartupPage({ params }: { params: Promise<{ id
   return (
     <AppShell page={page} title={fill(dict.startups.editTitle, { name: startup.name })}>
       <div className="title-row">
+        <BackLink href={`/startups/${id}`}>{startup.name}</BackLink>
         <h1 className={styles.userText}>{fill(dict.startups.editTitle, { name: startup.name })}</h1>
       </div>
       <Panel id="edit" title={dict.panels.startupFormTitle} about={dict.panels.startupForm}>

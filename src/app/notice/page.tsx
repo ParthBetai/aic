@@ -24,7 +24,7 @@ export default async function NoticePage() {
       <main id="main-content" className={`shell-main lone lone-wide ${styles.userText}`}>
         <h1>{dict.auth.noticeHeading}</h1>
         {current ? (
-          <Panel id="current" title={dict.panels.noticeReadTitle} about={dict.panels.noticeRead}>
+          <Panel id="current" title={dict.panels.noticeReadTitle} about={dict.panels.noticeRead} showAbout>
             <p>{current[locale]}</p>
             <p className="muted-text">{about(current.version, current.publishedAt)}</p>
           </Panel>

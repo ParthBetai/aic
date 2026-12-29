@@ -14,6 +14,7 @@ import type { Vertical } from "@/features/startups/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function MentorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,6 +39,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
   return (
     <AppShell page={page} title={dict.mentors.title}>
       <div className="title-row">
+        <BackLink href="/mentors">{dict.nav.mentors}</BackLink>
         <h1 className={styles.userText}>{mentor.name}</h1>
       </div>
       <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.mentorFacts}>

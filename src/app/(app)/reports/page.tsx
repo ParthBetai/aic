@@ -80,15 +80,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <div className="title-row">
         <h1>{fill(text.monthTitle, { month: monthName })}</h1>
         <nav aria-label={text.title} className="row-wrap">
-          <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="secondary">
+          <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="ghost">
             {text.earlier}
           </ButtonLink>
-          <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="secondary">
+          <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="ghost">
             {text.later}
           </ButtonLink>
         </nav>
       </div>
-      <Panel id="how" title={dict.panels.reportIntroTitle} about={text.note}>
+      <Panel id="how" title={dict.panels.reportIntroTitle} about={text.note} showAbout>
         <p className="print-only">
           {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
             name: user.fullName,

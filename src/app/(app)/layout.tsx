@@ -1,16 +1,17 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PrintPage } from "@/components/app/PrintPage";
 import { Rail, type RailProps } from "@/components/app/Rail";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Initials } from "@/components/ui/Initials";
+import { MenuButton } from "@/components/ui/MenuButton";
 import type { NavItem } from "@/components/ui/NavLinks";
 import { STAFF } from "@/features/auth/guard";
 import { getCurrentSessionUser } from "@/features/auth/service";
 import type { UserRole } from "@/features/auth/types";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
-import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 
 function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem[] {
   const journeys = { href: "/journeys", label: nav.journeys, about: items.journeys };
@@ -28,16 +29,15 @@ function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem
     sessions,
     ...(role === "admin" ? [{ href: "/people", label: nav.people, about: items.people, also: ["/data-requests"] }] : []),
     { href: "/reports", label: nav.reports, about: items.reports },
+    { ...me, phoneOnly: true },
   ];
 }
 
 function linksFor(role: UserRole, { frame, guide: { items } }: Dictionary): RailProps["links"] {
-  const find = { icon: "search" as const, href: "/startups#startup-search", label: frame.search, about: items.search };
   if (role === "founder") return [{ icon: "plus", href: "/help", label: frame.newRequest, about: items.help }];
-  if (role === "mentor") return [{ icon: "calendar", href: "/my-time", label: frame.newTime, about: items.myTime }, find];
+  if (role === "mentor") return [{ icon: "calendar", href: "/my-time", label: frame.newTime, about: items.myTime }];
   return [
     { icon: "plus", href: "/sessions/new", label: frame.newSession, about: items.newSession },
-    find,
     ...(role === "admin" ? [{ icon: "send" as const, href: "/people#invite-heading", label: frame.invite, about: items.invite }] : []),
   ];
 }
@@ -51,31 +51,31 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const locale = resolveLocale(jar.get(LOCALE_COOKIE_NAME)?.value ?? user.language);
   const dict = getDictionary(locale);
   const isStaff = STAFF.includes(user.role);
-  const [firstName, ...otherNames] = user.fullName.split(" ");
   return (
-    <div className="frame">
+    <div className={user.role === "founder" ? "frame frame-short" : "frame"}>
       <AppHeader
         locale={locale}
         navItems={menuFor(user.role, dict)}
         account={
-          <Link href="/me" className={isStaff ? "account" : "account account-wide"} data-guide={dict.guide.account}>
-            <Initials name={user.fullName} />
-            <span>
-              {firstName}
-              <span className="account-rest"> {otherNames.join(" ")}</span>
-            </span>
-          </Link>
+          <>
+            <Link href="/me" className="account" data-guide={dict.guide.account}>
+              <Initials name={user.fullName} />
+              <span>{user.fullName}</span>
+            </Link>
+            <MenuButton open={dict.frame.menu} close={dict.frame.close} guide={dict.guide.menuButton} />
+          </>
         }
       />
       {/* The page comes before the side bar, as it does on a phone. A wide screen puts the bar beside it. */}
-      <div className="content">{children}</div>
+      <div className="content">
+        {children}
+        <PrintPage label={dict.frame.print} writesReports={isStaff} failedText={dict.errors.noAnswer} />
+      </div>
       <Rail
         userId={user.id}
         links={linksFor(user.role, dict)}
         waiting={{ href: isStaff ? "/today" : "/home", label: dict.today.decisions, about: dict.guide.items.waiting }}
-        writesReports={isStaff}
-        theme={resolveTheme(jar.get(THEME_COOKIE)?.value)}
-        labels={dict.frame}
+        label={dict.frame.sideBar}
         guideLabels={dict.guide}
         failedText={dict.errors.noAnswer}
       />

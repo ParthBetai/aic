@@ -1,42 +1,14 @@
+/* The letters tell people apart. A colour for each would only add noise. */
 .initials {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: var(--initials, 44px);
-  height: var(--initials, 44px);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  font-size: var(--text-18);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--text-16);
   font-weight: 500;
   line-height: 1;
-}
-
-/* A person keeps one colour everywhere. The letters tell people apart, the colour only helps. */
-.initials0 {
-  background: #6e1a24;
-  color: #ffffff;
-}
-
-.initials1 {
-  background: #f0cfcf;
-  color: #4a1018;
-}
-
-.initials2 {
-  background: var(--night);
-  color: var(--on-night);
-}
-
-.initials3 {
-  background: #d9cccd;
-  color: #2d2527;
-}
-
-.initials4 {
-  background: #b42424;
-  color: #ffffff;
-}
-
-.initials5 {
-  background: #f7e6da;
-  color: #5a2a12;
 }

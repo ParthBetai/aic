@@ -163,14 +163,7 @@ export default async function UiShowcasePage() {
         </Panel>
 
         <Panel id="tables" title={t.tableHeading} about={t.pageIntro}>
-          <DataTable
-            id="demo-startups"
-            caption={t.tableCaption}
-            columns={columns}
-            rows={rows}
-            getRowKey={(row) => row.id}
-            isRowAttention={(row) => row.attention}
-          />
+          <DataTable id="demo-startups" caption={t.tableCaption} columns={columns} rows={rows} getRowKey={(row) => row.id} />
         </Panel>
 
         <Panel id="messages" title={t.messagesHeading} about={t.pageIntro}>

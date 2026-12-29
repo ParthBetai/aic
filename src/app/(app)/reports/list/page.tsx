@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
 import { SessionTable } from "@/components/app/SessionTable";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
 import { isFilter, isMeasure, isMonth, whereFor } from "@/features/reports/counts";
@@ -11,6 +10,7 @@ import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatMonth } from "@/lib/format";
 import { Panel } from "@/components/ui/Panel";
+import { BackLink } from "@/components/ui/BackLink";
 
 interface Query {
   month?: string;
@@ -45,10 +45,8 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
   return (
     <AppShell page={page} title={fill(text.listTitle, { count: text[count], scope })}>
       <div className="title-row">
+        <BackLink href={back}>{text.back}</BackLink>
         <h1 className={styles.userText}>{fill(text.listTitle, { count: text[count], scope })}</h1>
-        <ButtonLink href={back} variant="secondary">
-          {text.back}
-        </ButtonLink>
       </div>
       <Panel id="list" title={dict.sessions.title} about={dict.panels.countList}>
         {rows.length > 0 ? (

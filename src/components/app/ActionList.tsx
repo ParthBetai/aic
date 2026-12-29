@@ -52,13 +52,8 @@ export function ActionList({
             ) : null}
           </div>
           {user.role === "founder" || action.done ? null : (
-            <Disclosure summary={text.change} about={action.action}>
-              <ApiForm
-                {...form}
-                action={`/api/actions/${action.id}/details`}
-                submitLabel={dict.page.saveChanges}
-                about={action.action}
-              >
+            <Disclosure summary={text.change} about={action.action} isChange>
+              <ApiForm {...form} action={`/api/actions/${action.id}/details`} submitLabel={dict.page.saveChanges} about={action.action}>
                 {/* The key brings in what someone else saved meanwhile, so that an old value is not saved over it. */}
                 <Fragment key={`${action.action}|${action.ownerId}|${action.dueOn}`}>
                   <TextField

@@ -21,7 +21,7 @@ export default async function MyTimePage() {
         <h1>{text.myTimeTitle}</h1>
       </div>
       <div className="pair">
-        <Panel id="times" title={text.times} about={text.myTimeIntro}>
+        <Panel id="times" title={text.times} about={text.myTimeIntro} showAbout>
           <AvailabilityList slots={slots} dict={dict} editable empty={text.timesEmpty} />
           <AddTimeForm dict={dict} />
         </Panel>

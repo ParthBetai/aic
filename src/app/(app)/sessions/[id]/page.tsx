@@ -20,6 +20,7 @@ import { speechFor } from "@/features/speech/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime, istClock, istDay } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -46,22 +47,29 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const canWrite = user.role !== "founder" && session.outcome !== "cancelled";
   const mentorName = session.mentorName ?? dict.page.formerMentor;
   const isWebLink = /^https?:\/\//i.test(session.place);
-  const isToCome = session.outcome === "to_come";
   const isEarly = session.startsAt > new Date();
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
 
   return (
     <AppShell page={page} title={session.title} canSend={canWrite}>
       <div className="title-row">
+        <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
         <h1 className={styles.userText}>{session.title}</h1>
         <OutcomeTag outcome={session.outcome} dict={dict} />
+        {isWebLink && session.outcome === "to_come" ? (
+          <a href={session.place} target="_blank" rel="noreferrer" className={`${styles.button} ${styles.buttonPrimary}`}>
+            {text.join}
+          </a>
+        ) : null}
       </div>
       <Panel id="facts" title={dict.panels.sessionFactsTitle} about={dict.panels.sessionFacts}>
         <dl className="strip">
           <div>
             <dt>{text.when}</dt>
             <dd>
-              {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {fill(text.lengthValue, { n: session.durationMinutes })}
+              {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
+              <br />
+              <span className="muted-text">{fill(text.lengthValue, { n: session.durationMinutes })}</span>
             </dd>
           </div>
           <div>
@@ -75,19 +83,20 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             <dd>{mentorName}</dd>
           </div>
           <div>
-            <dt>{dict.values.mode[session.mode]}</dt>
+            <dt>{text.where}</dt>
             <dd className={styles.userText}>
-              {isWebLink ? (
-                <a
-                  href={session.place}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={isToCome ? `${styles.button} ${styles.buttonPrimary}` : undefined}
-                >
-                  {isToCome ? text.join : text.joinLink}
-                </a>
-              ) : (
-                session.place
+              {dict.values.mode[session.mode]}
+              {isWebLink && session.outcome === "to_come" ? null : (
+                <>
+                  ,{" "}
+                  {isWebLink ? (
+                    <a href={session.place} target="_blank" rel="noreferrer">
+                      {text.joinLink}
+                    </a>
+                  ) : (
+                    session.place
+                  )}
+                </>
               )}
             </dd>
           </div>

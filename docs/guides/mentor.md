@@ -4,7 +4,7 @@ After each session we ask you three short questions. It takes about a minute.
 
 **Signing in.** Enter your email and the six-digit code we send you. There is no password.
 
-**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around in the bar at the side. On a phone, that bar is at the end of the page.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, press Menu first.
 
 **Writing the notes after a session**
 
@@ -31,4 +31,4 @@ That sends the founders and AIC a link. They can read the notes while you write 
 
 **Your data.** Me, My data: see it, correct it, download it, or ask us to delete it.
 
-**Language and colours.** Switch between English and Hindi at the top of any page. Dark colours is in the bar at the side, or at the end of the page on a phone.
+**Language and colours.** Switch between English and Hindi at the top of any page. Dark colours are on the page Me.

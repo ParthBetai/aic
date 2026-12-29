@@ -1,93 +1,92 @@
 :root {
   color-scheme: light;
 
-  /* AIC's logo: red, maroon and black. Flat colours, and a line around everything that belongs together. */
+  /* AIC's logo: red, maroon and black. White sheets on a pale page, thin lines, and much room. */
   --red: #b3202a;
   --maroon: #8c1a22;
   --logo-top: #c1272d;
   --logo-low: #5e1620;
   --ink: #1a1415;
-  --muted: #4f4547;
-  --page: #f1eeee;
+  --muted: #5f5456;
+  --page: #f7f5f4;
   --panel: #ffffff;
-  --bar: #f6efef;
-  --edge: #bfb3b4;
+  --edge: #e6dfde;
   --surface: #ffffff;
-  --surface-subtle: #f6f1f1;
+  --surface-subtle: #faf6f5;
+  --soft: #f5eaeb;
   --primary: #8c1a22;
   --primary-hover: #6b1219;
   --on-primary: #ffffff;
   --link: #8c1a22;
   --control-line: #766b6d;
   --error: #a3161d;
-  --error-surface: #fbe9e9;
-  --attention: #fdecec;
+  --error-surface: #fdf1f1;
+  --attention: #fdf3f2;
   --attention-line: #c9676c;
-  --track: #e6dadb;
-  --night: #2d2527;
-  --on-night: #ffffff;
+  --track: #efe6e5;
 
   /* Typography */
   /* Each has a stand-in: without one, a missing font would undo the whole line. */
   --font-body: var(--font-outfit, system-ui), var(--font-inter-ext, system-ui), var(--font-devanagari, system-ui), var(--font-bengali, system-ui), system-ui, -apple-system, sans-serif;
 
-  /* The only sizes, on a base of 18 pixels: 16 is the smallest and 18 the usual one. */
-  --text-32: 1.75rem;
+  /* The only sizes, on a base of 18 pixels: 16 is the smallest and 17 the usual one. */
+  --text-36: 2rem;
+  --text-30: 1.65rem;
   --text-24: 1.35rem;
-  --text-20: 1.125rem;
+  --text-21: 1.165rem;
   --text-18: 1rem;
+  --text-17: 0.945rem;
   --text-16: 0.89rem;
 
   /* Line heights */
   --leading-heading: 1.25;
   --leading-body: 1.5;
 
-  /* Spacing scale: steps of 4px */
+  /* Spacing: close within a part, generous between parts */
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
   --space-16: 16px;
   --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
 
-  /* Corners: slightly rounded, never round. Only a person's initials are a circle. */
   --radius-panel: 12px;
   --radius-control: 8px;
 
-  /* Borders and layout */
+  /* Borders and layout. An edge only parts things. A control line says that something can be used. */
   --border-edge: 1px solid var(--edge);
-  --border-control: 2px solid var(--control-line);
-  --control-min-h: 52px;
-  --panel-pad: 20px;
-  --panel-gap: 20px;
+  --border-control: 1px solid var(--control-line);
+  --control-min-h: 48px;
+  --panel-pad: 32px;
+  --panel-gap: 32px;
   --motion-confirm: 140ms;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --red: #c8363c;
-  --maroon: #a32f39;
+  --maroon: #c04650;
   --logo-top: #ea5f64;
   --logo-low: #c23f4c;
   --ink: #f6f1f1;
   --muted: #cbbfc1;
   --page: #151213;
   --panel: #221c1d;
-  --bar: #2e2627;
-  --edge: #6a5c5e;
+  --edge: #3b3233;
   --surface: #221c1d;
-  --surface-subtle: #302829;
+  --surface-subtle: #2b2324;
+  --soft: #4d2326;
   --primary: #b2323a;
   --primary-hover: #cc454d;
   --on-primary: #ffffff;
   --link: #f3a9ab;
   --control-line: #a09496;
   --error: #ffb1b1;
-  --error-surface: #4a1d20;
-  --attention: #47201f;
+  --error-surface: #3a1c1e;
+  --attention: #3a2322;
   --attention-line: #b8606a;
-  --track: #4a3f41;
-  --night: #efe3e4;
-  --on-night: #2d2527;
+  --track: #3b3233;
 }
 
 *,
@@ -112,7 +111,7 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--ink);
-  font-size: var(--text-16);
+  font-size: var(--text-17);
   line-height: var(--leading-body);
   overflow-x: hidden;
   overflow-wrap: break-word;
@@ -128,24 +127,30 @@ h4 {
 }
 
 h1 {
-  font-size: var(--text-32);
+  font-size: var(--text-36);
   font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Joined letters must stay together. */
+h1:lang(hi) {
+  letter-spacing: 0;
 }
 
 h2 {
-  font-size: var(--text-20);
+  font-size: var(--text-21);
   font-weight: 600;
 }
 
 h3,
 h4 {
-  font-size: var(--text-18);
-  font-weight: 600;
+  font-size: inherit;
+  font-weight: 500;
 }
 
 strong,
 b {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 p {
@@ -156,7 +161,8 @@ p {
 a {
   color: var(--link);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 /* No stronger than the rule above, so a link that looks like a button keeps its own colour. */
@@ -270,7 +276,7 @@ body > .shell-main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-12) var(--space-24);
 }
 
 .muted-text {
@@ -293,20 +299,20 @@ body > .shell-main {
 
 .content {
   min-width: 0;
-  padding: var(--space-16) var(--space-12) var(--space-24);
+  padding: var(--space-24) 20px var(--space-32);
 }
 
 .header-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8) var(--space-16);
-  padding: var(--space-8) var(--space-12);
+  gap: 0 var(--space-24);
+  padding: 10px 20px;
 }
 
 /* Pages for people who are not signed in: the same bar, and one column in the middle. */
 .lone-page > main {
-  padding: var(--space-24) var(--space-12);
+  padding: var(--space-32) 20px;
 }
 
 .brand {
@@ -319,62 +325,81 @@ body > .shell-main {
 .brand svg {
   display: block;
   width: auto;
-  height: 48px;
+  height: 42px;
 }
 
 .header-tools {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-16);
   margin-inline-start: auto;
 }
 
 .language {
   min-height: 48px;
-  padding: 0 var(--space-16);
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: 0 var(--space-8);
+  border: 0;
+  background: none;
   color: var(--ink);
-  font-weight: 500;
   cursor: pointer;
 }
 
-.language:hover {
-  background: var(--surface-subtle);
+.language:hover,
+.account:hover {
+  color: var(--link);
+  text-decoration: underline;
 }
 
+/* The way back, the name of the page, and what can be done with the whole of it at the far end. */
 .title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-12) var(--space-24);
+  gap: var(--space-4) var(--space-24);
+  min-height: 48px;
 }
 
-/* A white bar across the top with AIC's red on it, and a white bar down the side. Each ends in a line. */
+@media (min-width: 768px) {
+  .title-row > :last-child:not(h1, .tag) {
+    margin-inline-start: auto;
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.title-row > .back-row {
+  flex-basis: 100%;
+  margin-block: calc(-1 * var(--space-12)) 0;
+}
+
+.under-title {
+  margin-block-start: calc(var(--space-8) - var(--panel-gap));
+}
+
+/* A white bar across the top with AIC's red on it, and words down the side. Each ends in a thin line. */
 .header {
-  border-block-start: 6px solid var(--red);
+  border-block-start: 3px solid var(--red);
   border-block-end: var(--border-edge);
   background: var(--panel);
 }
 
 .rail-inside {
   display: grid;
-  gap: var(--space-16);
-  padding: var(--space-16) var(--space-12);
-}
-
-.rail-inside h2 {
-  padding-block-end: var(--space-8);
-  color: var(--muted);
-  font-size: var(--text-16);
+  gap: var(--space-24);
+  padding: var(--space-16) 20px;
 }
 
 .rail-inside ul {
   list-style: none;
   display: grid;
-  gap: 6px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
 }
@@ -385,13 +410,11 @@ body > .shell-main {
   gap: var(--space-12);
   width: 100%;
   min-height: 48px;
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--control-line);
+  padding: 0 var(--space-12);
+  border: 0;
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: none;
   color: var(--ink);
-  font-size: var(--text-18);
-  font-weight: 500;
   line-height: 1.3;
   text-align: start;
   text-decoration: none;
@@ -399,49 +422,70 @@ body > .shell-main {
 }
 
 .rail-item:hover {
-  background: var(--surface-subtle);
+  background: var(--panel);
   color: var(--ink);
 }
 
 .rail-item svg {
   flex: none;
+  color: var(--muted);
 }
 
 .rail-count {
-  margin-inline-start: auto;
-  min-width: 32px;
-  padding: 2px 8px;
+  min-width: 26px;
+  padding: 0 6px;
   border-radius: 6px;
   background: var(--red);
   color: #ffffff;
+  font-size: var(--text-16);
+  font-weight: 500;
+  line-height: 26px;
   text-align: center;
 }
 
 .account {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-12);
   min-height: 48px;
-  padding: 3px var(--space-12) 3px 3px;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-control);
   color: var(--ink);
-  font-weight: 500;
   text-decoration: none;
 }
 
-.account:hover {
-  background: var(--surface-subtle);
+/* On a phone the menu waits behind a button. A founder has so few words that they stay in sight. */
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--border-control);
+  border-radius: var(--radius-control);
+  background: none;
   color: var(--ink);
+  cursor: pointer;
+}
+
+.page-foot {
+  margin-block-start: var(--space-48);
+}
+
+.page-foot button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 .panel-head {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-12) var(--panel-pad);
-  border-block-end: var(--border-edge);
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-  background: var(--bar);
+  gap: var(--space-8);
+  padding: var(--panel-pad) var(--panel-pad) 0;
 }
 
 .panel-head > h2 {
@@ -468,7 +512,7 @@ body > .shell-main {
   min-width: 0;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1240px) {
   .pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -504,31 +548,18 @@ body > .shell-main {
 }
 
 .skeleton-line {
-  height: 20px;
+  height: 16px;
   border-radius: 4px;
   background: var(--track);
 }
 
-.disclosure {
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-}
-
-.disclosure + .disclosure {
-  margin-block-start: var(--space-12);
-}
-
+/* Something that opens: a line of words with a plus before it, which turns into a minus. */
 .disclosure-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-12);
-  min-height: 56px;
-  padding: var(--space-8) var(--space-8) var(--space-8) 20px;
-  border-radius: var(--radius-control);
-  font-weight: 500;
-  font-size: var(--text-18);
+  min-height: 48px;
+  color: var(--link);
   list-style: none;
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -538,43 +569,61 @@ body > .shell-main {
   display: none;
 }
 
-/* A plus that turns into a minus. */
-.disclosure-summary::after {
+.disclosure-summary::before {
   content: "";
   flex: none;
-  width: 36px;
-  height: 36px;
-  border: 2px solid var(--control-line);
-  border-radius: 6px;
+  width: 14px;
+  height: 14px;
   background:
-    linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
+    linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
 }
 
-.disclosure[open] > .disclosure-summary::after {
-  background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat;
+.disclosure[open] > .disclosure-summary::before {
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat;
+}
+
+/* It changes what is there and adds nothing, so it has no plus. */
+.disclosure-change > .disclosure-summary {
+  width: fit-content;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.disclosure-change > .disclosure-summary::before {
+  display: none;
 }
 
 .disclosure-body {
-  padding: var(--space-4) 20px 20px;
+  padding: var(--space-8) 0 var(--space-24);
 }
 
 .plain-list {
   list-style: none;
   margin: 0;
-  padding: 0 var(--space-16);
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: 0;
 }
 
 .plain-list > li {
-  padding-block: var(--space-16);
+  padding-block: 20px;
   border-block-end: var(--border-edge);
 }
 
+.plain-list > li:first-child {
+  padding-block-start: 0;
+}
+
 .plain-list > li:last-child {
+  padding-block-end: 0;
   border-block-end: 0;
+}
+
+/* People need no line between them. */
+.plain-list > .person {
+  align-items: flex-start;
+  padding-block: var(--space-12);
+  border: 0;
 }
 
 .side-by-side {
@@ -594,10 +643,17 @@ body > .shell-main {
   margin-block-start: auto;
 }
 
+@media (min-width: 1240px) {
+  .side-by-side > li + li {
+    padding-inline-start: var(--space-32);
+    border-inline-start: var(--border-edge);
+  }
+}
+
 .quote {
   margin: 0;
   max-width: 65ch;
-  font-size: var(--text-20);
+  font-size: var(--text-21);
 }
 
 .quote::before {
@@ -632,49 +688,61 @@ body > .shell-main {
 .person {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-16);
   overflow-wrap: anywhere;
+}
+
+/* Words on a line, and a bar under the one that is chosen. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  border-block-end: var(--border-edge);
 }
 
 a.filter-link {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
-  padding: 0 var(--space-16);
-  border: 2px solid var(--control-line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  margin-block-end: -1px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
   color: var(--ink);
   text-decoration: none;
 }
 
 a.filter-link[aria-current] {
-  background: var(--primary);
   border-color: var(--primary);
-  color: var(--on-primary);
+  color: var(--link);
+  font-weight: 500;
 }
 
-/* Pale and thin-lined, so that nobody takes it for a button. */
+/* How something is, in a word. Red, with a dot, only when it needs somebody. */
 .tag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 30px;
-  padding: 2px 10px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: var(--surface-subtle);
-  color: var(--ink);
-  font-size: var(--text-16);
-  font-weight: 600;
-  line-height: 1.3;
-  max-width: 100%;
   overflow-wrap: anywhere;
 }
 
 .tag-attention {
-  border-color: currentColor;
-  background: var(--error-surface);
   color: var(--error);
+  font-weight: 500;
+}
+
+.tag-attention::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--space-8);
+  border-radius: 50%;
+  background: var(--red);
+}
+
+/* What a startup is, side by side. */
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-32);
+  color: var(--muted);
 }
 
 /* The main facts of one record, side by side. */
@@ -686,6 +754,7 @@ a.filter-link[aria-current] {
 }
 
 .strip dt {
+  margin-block-end: var(--space-4);
   color: var(--muted);
   font-size: var(--text-16);
 }
@@ -739,65 +808,52 @@ a.filter-link[aria-current] {
 
 .nav-list {
   list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: 0 28px;
+  margin: 0;
+  padding: 0;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  padding: var(--space-8) 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  min-height: 52px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
   color: var(--ink);
-  text-decoration: none;
   font-size: var(--text-18);
-  font-weight: 500;
+  text-decoration: none;
 }
 
 .nav-link:hover {
-  border-color: var(--edge);
-  background: var(--surface-subtle);
+  border-color: var(--control-line);
   color: var(--ink);
 }
 
 .nav-link-on,
 .nav-link-on:hover {
   border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
+  color: var(--link);
+  font-weight: 500;
 }
 
 .rail {
   border-block-start: var(--border-edge);
-  background: var(--panel);
 }
 
 .banner {
   max-width: none;
-  padding: var(--space-8) var(--space-16);
-  border-block-end: 1px solid var(--attention-line);
+  padding: var(--space-8) 20px;
+  border-block-end: var(--border-edge);
   background: var(--attention);
   color: var(--ink);
   font-size: var(--text-16);
-  font-weight: 500;
-}
-
-@media (max-width: 479px) {
-  /* The first name is enough. Someone whose menu has "Me" needs no second way there. */
-  .account-rest,
-  .account-wide {
-    display: none;
-  }
 }
 
 @media (min-width: 768px) {
   .frame {
-    grid-template-columns: 268px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
 
   .header {
@@ -805,7 +861,12 @@ a.filter-link[aria-current] {
   }
 
   .header-bar {
-    padding-inline: var(--space-24);
+    min-height: 76px;
+    padding: 0 40px 0 36px;
+  }
+
+  .nav-phone {
+    display: none;
   }
 
   .rail {
@@ -818,20 +879,33 @@ a.filter-link[aria-current] {
     position: sticky;
     inset-block-start: 0;
     max-height: 100vh;
+    padding: 40px var(--space-12) var(--space-32) var(--space-24);
     overflow-y: auto;
   }
 
   .content {
     grid-area: 2 / 2;
-    max-width: 1500px;
-    padding: var(--space-24) var(--space-24) 48px;
+    max-width: 1320px;
+    padding: 40px 40px 64px;
+  }
+
+  .lone-page > main {
+    padding-block: 64px;
   }
 }
 
 @media (min-width: 1180px) {
+  .header-bar {
+    column-gap: 40px;
+  }
+
   .header-nav {
     order: 0;
     flex-basis: auto;
+  }
+
+  .nav-link {
+    min-height: 76px;
   }
 }
 
@@ -856,8 +930,14 @@ dialog::backdrop {
 }
 
 @media (max-width: 767px) {
+  /* The screen is the sheet: no box around a part, only a line between two of them. */
+  :root {
+    --panel-pad: 0px;
+    --page: var(--panel);
+  }
+
   h1 {
-    font-size: var(--text-24);
+    font-size: var(--text-30);
   }
 
   /* Here the side bar stands under the page, so it waits for it. Under the loading screen it would jump away from a thumb. */
@@ -865,30 +945,65 @@ dialog::backdrop {
     display: none;
   }
 
-  /* Three to a row, each in its own box, so that a thumb finds them. */
-  .nav-list {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-8);
+  .account {
+    display: none;
   }
 
-  .nav-link {
-    justify-content: center;
-    width: 100%;
-    padding-inline: var(--space-4);
-    border-color: var(--control-line);
-    text-align: center;
+  .frame-short .header-bar {
+    padding-block-end: 0;
   }
+
+  .frame-short .nav-list {
+    justify-content: space-between;
+    gap: 0 var(--space-12);
+  }
+
+  .frame:not(.frame-short) .menu-button {
+    display: inline-flex;
+  }
+
+  .frame:not(.frame-short) .header-nav,
+  .frame:not(.frame-short) > .rail {
+    display: none;
+  }
+
+  /* The open menu takes the place of the page. */
+  .frame:has(.menu-button[aria-expanded="true"]) .header-nav,
+  .frame:has(.menu-button[aria-expanded="true"]) > .rail {
+    display: block;
+  }
+
+  .frame:has(.menu-button[aria-expanded="true"]) > .content {
+    display: none;
+  }
+
+  .frame:not(.frame-short) .nav-list {
+    display: grid;
+    padding-block-end: var(--space-12);
+  }
+
+  .frame:not(.frame-short) .nav-link {
+    width: 100%;
+    padding: 0 0 0 13px;
+    border-block-end: 0;
+    border-inline-start: 3px solid transparent;
+  }
+
+  .frame:not(.frame-short) .nav-link-on {
+    border-color: var(--primary);
+  }
+}
+
+/* Nothing under a page that is not there yet. */
+.content:has([aria-busy="true"]) .page-foot {
+  display: none;
 }
 
 /* Windows' high contrast takes our red away, so what is chosen gets the system's own colour for that. */
 @media (forced-colors: active) {
   .nav-link-on,
   a.filter-link[aria-current] {
-    forced-color-adjust: none;
     border-color: Highlight;
-    background: Highlight;
-    color: HighlightText;
   }
 }
 
@@ -909,10 +1024,10 @@ dialog::backdrop {
     --muted: #52484a;
     --link: #141011;
     --panel: none;
-    --bar: none;
     --surface: none;
     --attention: none;
-    --panel-pad: 0;
+    --soft: none;
+    --panel-pad: 0px;
     color-scheme: light;
   }
 

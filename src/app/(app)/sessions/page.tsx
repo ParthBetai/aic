@@ -58,7 +58,7 @@ export default async function SessionsPage() {
         <EmptyState title={text.emptyTitle} body={isStaff ? text.emptyBodyStaff : text.emptyBody} />
       ) : null}
       {needsUpdate.length > 0 ? (
-        <Panel id="needs" title={text.needsUpdate} about={text.needsUpdateIntro}>
+        <Panel id="needs" title={text.needsUpdate} about={text.needsUpdateIntro} showAbout>
           <SessionTable id="needs" caption={text.needsUpdate} captionHidden rows={needsUpdate} dict={dict} />
         </Panel>
       ) : null}
@@ -74,7 +74,7 @@ export default async function SessionsPage() {
         </Panel>
       ) : null}
       {endedNotes.length > 0 ? (
-        <Panel id="ended" title={text.endedNotes} about={text.endedNotesIntro}>
+        <Panel id="ended" title={text.endedNotes} about={text.endedNotesIntro} showAbout>
           <ul className="plain-list">
             {endedNotes.map((note) => (
               <li key={note.id} className="stack-4">

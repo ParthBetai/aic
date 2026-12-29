@@ -8,6 +8,7 @@ import { speechFor } from "@/features/speech/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime } from "@/lib/format";
 import { Panel } from "@/components/ui/Panel";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function WrapUpPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -29,6 +30,9 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
 
   return (
     <AppShell page={page} title={session.title}>
+      <div className="title-row">
+        <BackLink href="/home">{dict.nav.home}</BackLink>
+      </div>
       <Panel id="after" title={dict.today.writeNotes} about={dict.panels.wrapUpSteps} className="step-main">
         <p className={styles.userText}>
           {session.title}, {session.startupName}

@@ -7,6 +7,7 @@ import { requirePage, STAFF } from "@/features/auth/guard";
 import { listLiveAssignments } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 import { Panel } from "@/components/ui/Panel";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function NewSessionPage({ searchParams }: { searchParams: Promise<{ startup?: string; with?: string }> }) {
   const page = await requirePage({ roles: STAFF });
@@ -20,6 +21,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
   return (
     <AppShell page={page} title={text.schedule}>
       <div className="title-row">
+        <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
         <h1>{text.schedule}</h1>
       </div>
       <Panel id="new" title={dict.panels.newSessionTitle} about={dict.panels.newSession}>

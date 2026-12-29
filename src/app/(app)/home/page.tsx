@@ -19,17 +19,23 @@ import { formatIstDate, formatIstDateTime } from "@/lib/format";
 
 const COMING_UP = 5;
 
-function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict: Dictionary }) {
+/** `who` is the other side of the session, whom the reader wants to know. */
+function Coming({ sessions, who, dict }: { sessions: ReadonlyArray<SessionRow>; who: "mentor" | "startup"; dict: Dictionary }) {
   if (sessions.length === 0) return <p className="muted-text">{dict.today.noNext}</p>;
   return (
     <ul className="plain-list">
       {sessions.map((session) => (
         <li key={session.id} className="person">
-          <Initials name={session.mentorName ?? dict.page.formerMentor} />
+          <Initials name={who === "mentor" ? (session.mentorName ?? dict.page.formerMentor) : session.startupName} />
           <div>
             <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
             <p className="muted-text">
-              {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {session.startupName}
+              {who === "mentor"
+                ? fill(dict.journeys.withOn, {
+                    name: session.mentorName ?? dict.page.formerMentor,
+                    when: formatIstDateTime(session.startsAt, dict.brand.dateLocale),
+                  })
+                : `${session.startupName}, ${formatIstDateTime(session.startsAt, dict.brand.dateLocale)}`}
             </p>
           </div>
         </li>
@@ -82,7 +88,7 @@ async function MentorHome({ page }: { page: PageContext }) {
           )}
         </Panel>
         {invitations.length > 0 ? (
-          <Panel id="invitations" title={dict.requests.invitations} about={dict.requests.invitationsIntro}>
+          <Panel id="invitations" title={dict.requests.invitations} about={dict.requests.invitationsIntro} showAbout>
             <ul className="plain-list">
               {invitations.map((invitation, index) => (
                 <li key={invitation.id} className="stack-8">
@@ -121,7 +127,7 @@ async function MentorHome({ page }: { page: PageContext }) {
       </div>
       <div className="split-side">
         <Panel id="coming" title={dict.sessions.upcoming} about={dict.panels.coming}>
-          <Coming sessions={coming} dict={dict} />
+          <Coming sessions={coming} who="startup" dict={dict} />
         </Panel>
         <Panel id="startups" title={text.startups} about={dict.panels.homeStartups}>
           {assignments.length > 0 ? (
@@ -161,78 +167,84 @@ async function FounderHome({ page }: { page: PageContext }) {
     mentors: (await listAssignments(client, {})).filter((assignment) => assignment.live),
   }));
   return (
-    <div className="split">
-      <Panel id="actions" title={text.actions} about={dict.panels.ownActions} className="split-main">
-        {actions.length > 0 ? (
-          <ul className="plain-list">
-            {actions.map((action) => (
-              <li key={action.id} className="stack-8">
-                <div className={styles.userText}>
-                  <h3 className={styles.entryTitle}>{action.action}</h3>
-                  <p className="muted-text">
-                    {fill(text.due, { date: formatIstDate(action.dueOn, dict.brand.dateLocale) })}{" "}
-                    <AppLink href={`/sessions/${action.sessionId}`}>{action.sessionTitle}</AppLink>
-                  </p>
-                </div>
-                <TodayActions
-                  actions={[
-                    {
-                      label: dict.room.markDone,
-                      url: `/api/actions/${action.id}`,
-                      body: { done: true },
-                      done: dict.room.done,
-                      undo: { url: `/api/actions/${action.id}`, body: { done: false } },
-                    },
-                  ]}
-                  about={action.action}
-                  undoLabel={dict.common.undo}
-                  failedText={dict.errors.noAnswer}
-                  mainFirst={false}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>{text.actionsNone}</p>
-        )}
-      </Panel>
-      <div className="split-side">
-        <Panel id="coming" title={text.nextSession} about={dict.panels.nextSession}>
-          <Coming sessions={coming} dict={dict} />
-        </Panel>
-        <Panel id="mentors" title={text.mentors} about={dict.panels.homeMentors}>
-          {mentors.length > 0 ? (
-            <ul className="plain-list">
-              {mentors.map((mentor) => (
-                <li key={mentor.id} className="person">
-                  <Initials name={mentor.mentorName ?? dict.page.formerMentor} />
-                  <div>
-                    <p>{mentor.mentorName ?? dict.page.formerMentor}</p>
-                    <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
-                    <p className="muted-text">
-                      {dict.values.kind[mentor.kind]}
-                      {dict.brand.stop} {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted-text">{text.mentorsNone}</p>
-          )}
-          <div>
-            <ButtonLink href="/help">{dict.requests.askButton}</ButtonLink>
-          </div>
-        </Panel>
-        <Panel id="startup" title={dict.startups.startup} about={dict.panels.homeStartup}>
-          {startups.map((startup) => (
-            <p key={startup.id} className={styles.userText}>
-              <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>
-            </p>
-          ))}
-        </Panel>
+    <>
+      <p className={`under-title row-wrap ${styles.userText}`}>
+        {startups.map((startup) => (
+          <AppLink key={startup.id} href={`/startups/${startup.id}`}>
+            {startup.name}
+          </AppLink>
+        ))}
+      </p>
+      <div className="split">
+        <div className="split-main">
+          <Panel id="actions" title={text.actions} about={dict.panels.ownActions}>
+            {actions.length > 0 ? (
+              <ul className="plain-list">
+                {actions.map((action) => (
+                  <li key={action.id} className="stack-8">
+                    <div className={styles.userText}>
+                      <h3 className={styles.entryTitle}>{action.action}</h3>
+                      <p className="muted-text">
+                        {fill(text.due, { date: formatIstDate(action.dueOn, dict.brand.dateLocale) })}{" "}
+                        <AppLink href={`/sessions/${action.sessionId}`}>{action.sessionTitle}</AppLink>
+                      </p>
+                    </div>
+                    <TodayActions
+                      actions={[
+                        {
+                          label: dict.room.markDone,
+                          url: `/api/actions/${action.id}`,
+                          body: { done: true },
+                          done: dict.room.done,
+                          undo: { url: `/api/actions/${action.id}`, body: { done: false } },
+                        },
+                      ]}
+                      about={action.action}
+                      undoLabel={dict.common.undo}
+                      failedText={dict.errors.noAnswer}
+                      mainFirst={false}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{text.actionsNone}</p>
+            )}
+          </Panel>
+          <Panel id="coming" title={text.nextSession} about={dict.panels.nextSession}>
+            <Coming sessions={coming} who="mentor" dict={dict} />
+          </Panel>
+        </div>
+        <div className="split-side">
+          <Panel id="mentors" title={text.mentors} about={dict.panels.homeMentors} showAbout>
+            {mentors.length > 0 ? (
+              <ul className="plain-list">
+                {mentors.map((mentor) => (
+                  <li key={mentor.id} className="person">
+                    <Initials name={mentor.mentorName ?? dict.page.formerMentor} />
+                    <div>
+                      <p>{mentor.mentorName ?? dict.page.formerMentor}</p>
+                      <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
+                      <p className="muted-text">
+                        {dict.values.kind[mentor.kind]}
+                        {dict.brand.stop} {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted-text">{text.mentorsNone}</p>
+            )}
+            <div>
+              <ButtonLink href="/help" variant="secondary">
+                {dict.requests.askButton}
+              </ButtonLink>
+            </div>
+          </Panel>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

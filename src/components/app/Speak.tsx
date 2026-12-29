@@ -43,8 +43,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
   const [state, setState] = useState<"ready" | "asking" | "opening" | "listening" | "working">("ready");
   const [message, setMessage] = useState("");
   const chosen = useDeviceValue(LANGUAGE_KEY);
-  const language =
-    SPEECH_LOCALES.find((locale) => locale === chosen) ?? (dict.brand.dateLocale.startsWith("hi") ? "hi" : "en");
+  const language = SPEECH_LOCALES.find((locale) => locale === chosen) ?? (dict.brand.dateLocale.startsWith("hi") ? "hi" : "en");
   const bar = useRef<HTMLDivElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -198,6 +197,13 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </section>
       ) : (
         <div className={styles.speakRow}>
+          <SelectField
+            id="speech-language"
+            label={text.language}
+            options={SPEECH_LOCALES.map((locale) => ({ value: locale, label: LANGUAGES[locale] }))}
+            value={language}
+            onChange={(event) => writeDevice(LANGUAGE_KEY, event.target.value)}
+          />
           <Button
             ref={speak}
             variant="secondary"
@@ -214,13 +220,6 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
             <Icon name="mic" />
             {text.speak}
           </Button>
-          <SelectField
-            id="speech-language"
-            label={text.language}
-            options={SPEECH_LOCALES.map((locale) => ({ value: locale, label: LANGUAGES[locale] }))}
-            value={language}
-            onChange={(event) => writeDevice(LANGUAGE_KEY, event.target.value)}
-          />
         </div>
       )}
       {message ? (

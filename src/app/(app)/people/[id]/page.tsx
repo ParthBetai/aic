@@ -12,6 +12,7 @@ import { getKeptUntil, getPerson, listStartupChoices } from "@/features/people/r
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
+import { BackLink } from "@/components/ui/BackLink";
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const page = await requirePage({ roles: ["admin"] });
@@ -35,14 +36,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   return (
     <AppShell page={page} title={dict.nav.peopleAndAccess}>
       <div className="title-row">
+        <BackLink href="/people">{text.back}</BackLink>
         <h1 className={styles.userText}>{person.name}</h1>
-        <p>
+        <p className="muted-text">
           {dict.roles[person.role]}
           {dict.brand.stop}{" "}
           {person.closedAt
             ? fill(text.closedOn, { date: formatIstDate(person.closedAt, dict.brand.dateLocale) })
-            : fill(text.joinedOn, { date: formatIstDate(person.createdAt, dict.brand.dateLocale) })}{" "}
-          <AppLink href="/people">{text.back}</AppLink>
+            : fill(text.joinedOn, { date: formatIstDate(person.createdAt, dict.brand.dateLocale) })}
         </p>
       </div>
       {person.status === "active" ? (

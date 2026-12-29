@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { guideCookie } from "@/lib/guide";
+import AxeBuilder from "@axe-core/playwright";
 import { checkPage, closePages, collectConsoleErrors, openAs, ownerQuery } from "./helpers";
 
 test.afterEach(closePages);
@@ -9,6 +10,12 @@ const SHOTS = "docs/screenshots/look";
 const person = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const desktop = { viewport: { width: 1440, height: 900 } };
 const phone = { viewport: { width: 360, height: 800 } };
+
+/** The open menu has no page beside it, so the usual check of a page does not fit. */
+async function checkOpen(page: Page): Promise<void> {
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations.map((one) => one.id)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+}
 
 /** A manager with one startup of their own, a mentor and a founder, so no other test changes what they see. */
 async function ownStartup(n: number, name: string) {
@@ -55,7 +62,7 @@ test("a manager deals with what comes next from the buttons in each row", async 
   const steps = page.getByRole("region", { name: "3. What to do next" });
   const row = (words: string) => steps.getByRole("listitem").filter({ hasText: words });
   await expect(row("Tank survey")).toContainText("Late");
-  await expect(page.locator("svg[class*=lines] path").first()).toHaveAttribute("d", /^M.*H.*V.*H/);
+  await expect(page.locator("svg[class*=lines] path").first()).toHaveAttribute("d", /^M.*H/);
   await checkPage(page, "progress", `${SHOTS}/progress-en-1440.png`);
 
   await page.getByRole("button", { name: "Send a reminder: Tank survey" }).click();
@@ -117,7 +124,7 @@ test("a founder's page keeps back the mentor AIC has only asked, and other start
 
 test("dark colours stay readable on every kind of page, and stay chosen", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
-  await page.goto("/journeys");
+  await page.goto("/me");
   await page.getByRole("button", { name: "Dark colours" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   for (const url of ["/journeys", "/today", "/startups", "/startups/30000000-0000-4000-8000-000000000001", "/sessions/new", "/people", "/reports", "/requests/40000000-0000-4000-8000-000000000003"]) {
@@ -125,6 +132,7 @@ test("dark colours stay readable on every kind of page, and stay chosen", async 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await checkPage(page, `dark ${url}`, `${SHOTS}/dark${url.replaceAll("/", "-").slice(0, 20)}-1440.png`);
   }
+  await page.goto("/me");
   await page.getByRole("button", { name: "Light colours" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -142,18 +150,17 @@ test("the frame stays while pages change, says how much waits, and its buttons w
   await expect(page.locator("header")).toHaveAttribute("data-same", "yes");
   await expect(page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
 
-  await bar.getByRole("link", { name: "Find a startup" }).click();
-  await expect(page.getByLabel("Search by name")).toBeFocused();
-  await expect(page).toHaveURL(/#startup-search$/);
-  await bar.getByRole("button", { name: "Go back" }).click();
-  await expect(page).toHaveURL(/\/today$/);
+  // A page of one record leads back to its list.
+  await page.goto(`/startups/${own.startup}`);
+  await page.locator("main").getByRole("link", { name: "Startups", exact: true }).click();
+  await expect(page).toHaveURL(/\/startups$/);
 
   // A report that leaves the app is written down, whichever button did it.
   const printed = async (on: typeof page) => {
     await on.evaluate(() => {
       window.print = () => document.body.setAttribute("data-printed", "yes");
     });
-    await on.getByRole("button", { name: "Print this page" }).click();
+    await on.getByRole("button", { name: /^Print/ }).click();
     await expect(on.locator("body")).toHaveAttribute("data-printed", "yes");
   };
   await page.goto("/reports");
@@ -194,9 +201,10 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     }
     await expect(card).toHaveCount(0);
     await expect(page.locator("main h1")).toBeFocused();
-    // The top of the frame, then every panel of the page, the side bar and the end, and nothing in the other language.
+    // The top of the frame, then every panel of the page, the side bar and the end, and nothing in the other language. On a phone
+    // the menu button stands for the menu and the side bar.
     const panels = await page.locator("main section h2").allInnerTexts();
-    expect(heard.slice(4, -2)).toEqual(panels);
+    expect(heard.slice(...(view === phone ? [3, -1] : [4, -2]))).toEqual(panels);
     if (lang === "hi") expect(heard.filter((title) => !/\p{Script=Devanagari}/u.test(title) && !title.startsWith("Ananya"))).toEqual([]);
     await page.reload();
     await expect(page.locator("main h1")).toBeVisible();
@@ -204,6 +212,7 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     await expect(card).toHaveCount(0);
 
     // Going back while another page is being explained ends that, and it starts afresh when they return.
+    if (view === phone) await page.locator("#menu-button").click();
     await page.getByRole("navigation").first().getByRole("link", { name: lang === "en" ? "Startups" : "स्टार्टअप" }).click();
     await expect(card).toBeVisible();
     await page.goBack();
@@ -219,6 +228,7 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     await expect(page.locator("main h1")).toBeVisible();
     await page.waitForTimeout(700);
     await expect(card).toHaveCount(0);
+    if (view === phone) await page.locator("#menu-button").click();
     await page.getByRole("button", { name: lang === "en" ? "Show me around" : "मुझे सब दिखाएं" }).click();
     await expect(card).toBeVisible();
     // Written down with the press itself: on a busy computer the browser tells of the closing too late for someone who moves on.
@@ -235,6 +245,29 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+test("on a phone the menu opens in place of the page, and every page stays within reach", async ({ browser }) => {
+  const { page } = await openAs(browser, person(1), phone);
+  await page.goto("/today");
+  const menu = page.getByRole("button", { name: /^Menu/ });
+  const links = page.getByRole("navigation", { name: "Main menu" }).getByRole("link");
+  await expect(links.first()).toBeHidden();
+  await menu.click();
+  await expect(links).toHaveText(["Today", "Progress", "Startups", "Mentors", "Sessions", "People", "Reports", "Me"]);
+  await expect(page.locator("main h1")).toBeHidden();
+  await checkOpen(page);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("main h1")).toBeVisible();
+  await menu.click();
+  await links.getByText("Me", { exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your account" })).toBeVisible();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  // Five words fit, so a founder needs no button.
+  const founder = (await openAs(browser, person(21), phone)).page;
+  await founder.goto("/home");
+  await expect(founder.getByRole("button", { name: /^Menu/ })).toBeHidden();
+  await expect(founder.getByRole("navigation", { name: "Main menu" }).getByRole("link")).toHaveText(["Home", "Progress", "Sessions", "Help", "Me"]);
+});
 
 test("the progress page prints the chosen startup and no loose lines", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);

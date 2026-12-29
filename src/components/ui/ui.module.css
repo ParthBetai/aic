@@ -1,8 +1,8 @@
-/* Panels hold the parts of a page. Cards are the white surfaces inside them. */
+/* One sheet for each part of a page, and nothing boxed inside it. */
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-24);
   min-width: 0;
   padding-block-end: var(--panel-pad);
   scroll-margin-block-start: var(--space-16);
@@ -21,10 +21,25 @@
 
 .card {
   min-width: 0;
-  padding: var(--space-16);
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+}
+
+@media (max-width: 767px) {
+  .panel {
+    gap: 20px;
+    padding-block-start: var(--space-32);
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  /* The title of the page is line enough. */
+  :global(.title-row) + .panel,
+  :global(.title-row) + :global(.under-title) + * > :first-child > .panel:first-child,
+  :global(.title-row) + * > .panel:first-child,
+  :global(.title-row) + * > :first-child > .panel:first-child {
+    padding-block-start: 0;
+    border: 0;
+  }
 }
 
 .button {
@@ -34,9 +49,9 @@
   gap: var(--space-8);
   min-height: var(--control-min-h);
   padding: var(--space-8) 20px;
-  border: 2px solid var(--primary);
+  border: 1px solid var(--primary);
   border-radius: var(--radius-control);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   cursor: pointer;
   text-decoration: none;
@@ -45,7 +60,7 @@
 .buttonLarge {
   min-height: 60px;
   padding: var(--space-12) var(--space-24);
-  font-size: var(--text-20);
+  font-size: var(--text-21);
 }
 
 .buttonPrimary {
@@ -86,13 +101,20 @@
   color: #ffffff;
 }
 
+/* A lesser action is a word with a line under it, as high to press as the others. */
 .buttonGhost {
-  background: transparent;
+  padding-inline: 0;
+  background: none;
   border-color: transparent;
   color: var(--link);
   text-decoration: underline;
-  text-underline-offset: 2px;
-  padding-inline: var(--space-8);
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 5px;
+}
+
+.buttonGhost:hover:not(:disabled) {
+  text-decoration-color: currentColor;
 }
 
 .button:disabled {
@@ -102,10 +124,10 @@
 
 .link {
   color: var(--link);
-  font-weight: 500;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
   transition: text-decoration-color var(--motion-confirm) ease;
 }
 
@@ -113,23 +135,23 @@
   text-decoration-color: currentColor;
 }
 
-/* A name that opens its record: told by its place and a faint line, not by colour. */
+/* A name that opens its record is black. Red is kept for what is done, and for what is late. */
 :global(.plain-list) .link,
 :global(.person) .link {
   color: var(--ink);
-  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .field {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: var(--space-4);
+  gap: var(--space-8);
   min-width: 0;
 }
 
 .label {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -220,17 +242,16 @@
 .fieldset {
   margin: 0;
   min-width: 0;
-  padding: var(--space-16);
-  border: var(--border-edge);
-  border-radius: var(--radius-control);
+  padding: 0;
+  border: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-12);
 }
 
 .legend {
-  font-weight: 600;
-  padding-inline: var(--space-8);
+  padding: 0 0 var(--space-8);
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -241,10 +262,8 @@
   justify-content: space-between;
   gap: var(--space-12);
   padding: var(--space-12) var(--space-16);
-  border: var(--border-edge);
-  /* A bar down the side tells it from a box to type in. */
-  border-inline-start: 6px solid var(--control-line);
-  border-radius: var(--radius-control);
+  /* A bar down the side, and no box: it is not a field to type in. */
+  border-inline-start: 3px solid var(--control-line);
   background: var(--surface-subtle);
   color: var(--ink);
 }
@@ -282,13 +301,6 @@
   margin-block: -10px;
 }
 
-/* A list inside a card needs no box of its own. */
-.card :global(.plain-list) {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
 .userText {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -299,7 +311,7 @@
 .formGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: var(--space-16);
+  gap: var(--space-24);
   align-items: end;
 }
 
@@ -315,8 +327,6 @@
 }
 
 .entryTitle {
-  font-size: var(--text-16);
-  font-weight: 500;
   overflow-wrap: anywhere;
 }
 

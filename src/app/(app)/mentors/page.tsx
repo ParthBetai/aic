@@ -67,7 +67,7 @@ export default async function MentorsPage() {
         <EmptyState title={text.emptyTitle} body={text.emptyBody} />
       )}
       {isAdmin && mentors.length > 0 && startups.length > 0 ? (
-        <Panel id="assign" title={text.assignTitle} about={text.assignIntro}>
+        <Panel id="assign" title={text.assignTitle} about={text.assignIntro} showAbout>
           <ApiForm action="/api/assignments" submitLabel={text.assign} failedText={dict.errors.notSaved} reset>
             <SelectField
               id="mentorId"
