@@ -8,7 +8,8 @@ const ROLES = [["admin", person(1)], ["portfolio manager", person(2)], ["mentor"
 const AT_ONCE = 6;
 /** Other tests add hundreds of sessions, and "Earlier month" never ends. */
 const OF_EACH_KIND = 12;
-const kindOf = (link: string) => link.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ":id").replace(/month=[\d-]+/, "month");
+/** A number in a report is one kind, whichever month, cohort, stage or field it is for. */
+const kindOf = (link: string) => link.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ":id").replace(/month=[\d-]+/, "month").replace(/value=[^&]+/, "value");
 
 for (const [role, id] of ROLES) {
   test(`every link leads somewhere for the ${role}`, async ({ browser }) => {

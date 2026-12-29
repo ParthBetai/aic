@@ -34,12 +34,12 @@ export function GuideButton({ userId, labels, onFail }: GuideButtonProps) {
 
   useEffect(() => {
     here.current = page;
-    const before = seenPages(cookie);
-    if (before.includes(GUIDE_OFF) || before.includes(page)) return () => setOpen(null);
     // Once the page can be seen. Until then its parts may be on the way in, and hidden.
     const timer = setInterval(() => {
       if (!document.querySelector<HTMLElement>("main [data-guide]")?.offsetParent) return;
       clearInterval(timer);
+      const before = seenPages(cookie);
+      if (before.includes(GUIDE_OFF) || before.includes(page)) return;
       // When it cannot be fetched, the page works without it, and the next visit tries again.
       start(before.length === 0).catch(() => undefined);
     }, 250);

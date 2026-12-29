@@ -57,8 +57,6 @@ export interface GuideProps {
 export function Guide({ labels, welcome, page, cookie, onClose }: GuideProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  /** Escape stops the tour as well. */
-  const isDone = useRef(false);
   const [stops] = useState(() => stopsOnPage(labels, welcome));
   const [at, setAt] = useState(0);
   const [frame, setFrame] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
@@ -92,9 +90,12 @@ export function Guide({ labels, welcome, page, cookie, onClose }: GuideProps) {
 
   if (!stop) return null;
   const isLast = at === stops.length - 1;
-  const end = () => {
-    const pages = isDone.current ? [...new Set([...seenPages(cookie), page])].join("|") : GUIDE_OFF;
+  // At once. The browser tells of the closing a frame later, and the person may be on another page by then.
+  const remember = (isDone: boolean) => {
+    const pages = isDone ? [...new Set([...seenPages(cookie), page])].join("|") : GUIDE_OFF;
     document.cookie = `${cookie}=${pages}; path=/; max-age=31536000; samesite=lax`;
+  };
+  const end = () => {
     onClose();
     // Back to where the page starts, or to the part of it that was asked for.
     const part = document.getElementById(window.location.hash.slice(1));
@@ -105,12 +106,12 @@ export function Guide({ labels, welcome, page, cookie, onClose }: GuideProps) {
     target?.focus({ preventScroll: true });
   };
   // Closed and not only taken away, so that the page behind it can be reached again at once.
-  const close = (done: boolean) => {
-    isDone.current = done;
+  const close = (isDone: boolean) => {
+    remember(isDone);
     dialog.current?.close();
   };
   return (
-    <dialog ref={dialog} className={styles.guide} aria-labelledby="guide-heading" onClose={end}>
+    <dialog ref={dialog} className={styles.guide} aria-labelledby="guide-heading" onCancel={() => remember(false)} onClose={end}>
       {frame ? <div className={styles.frame} style={frame} /> : null}
       <div className={`${styles.card} ${frame ? "" : styles.middle}`}>
         <p id="guide-step">{fill(labels.step, { n: at + 1, total: stops.length })}</p>

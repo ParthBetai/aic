@@ -221,7 +221,10 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     await expect(card).toHaveCount(0);
     await page.getByRole("button", { name: lang === "en" ? "Show me around" : "मुझे सब दिखाएं" }).click();
     await expect(card).toBeVisible();
-    await card.getByRole("button", { name: lang === "en" ? "Stop the tour" : "दिखाना बंद करें" }).click();
+    // Written down with the press itself: on a busy computer the browser tells of the closing too late for someone who moves on.
+    const stop = card.getByRole("button", { name: lang === "en" ? "Stop the tour" : "दिखाना बंद करें" });
+    await context.clearCookies({ name: guideCookie(person(1)) });
+    expect(await stop.evaluate((button: HTMLElement) => (button.click(), document.cookie))).toContain(`${guideCookie(person(1))}=off`);
     await expect(card).toHaveCount(0);
 
     // The next person at the same computer is new here, and sees it from the beginning.
