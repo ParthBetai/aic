@@ -860,6 +860,11 @@ dialog::backdrop {
     font-size: var(--text-24);
   }
 
+  /* Here the side bar stands under the page, so it waits for it. Under the loading screen it would jump away from a thumb. */
+  .frame:has([aria-busy="true"]) > .rail {
+    display: none;
+  }
+
   /* Three to a row, each in its own box, so that a thumb finds them. */
   .nav-list {
     display: grid;

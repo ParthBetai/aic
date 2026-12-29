@@ -11,7 +11,7 @@ export default async function Loading() {
         <p role="status">{dict.common.loading}</p>
       </div>
       {["45%", "60%"].map((width) => (
-        <div key={width} className={`${styles.panel} skeleton`}>
+        <div key={width} className={styles.panel}>
           <div className="skeleton-line" style={{ width: "24%" }} />
           <div className="skeleton-line" style={{ width }} />
           <div className="skeleton-line" style={{ width: "80%" }} />
