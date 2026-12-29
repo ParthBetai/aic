@@ -67,7 +67,7 @@ export default async function JourneysPage() {
       ) : (
         <EmptyState title={dict.startups.emptyTitle} body={text.empty} />
       )}
-      <div className="pair">
+      <div className="pair table-first">
         <Panel id="month" title={fill(text.month, { month: monthName })} tools={tools}>
           {total > 0 ? (
             <MonthSessions

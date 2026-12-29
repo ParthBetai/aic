@@ -78,6 +78,16 @@ test("a manager gives tasks to rows by clicking, by dragging and from a row's ow
   await expect(page.getByText("Marked as missed.")).toBeVisible();
   await expect(row("Tank survey")).toHaveCount(0);
 
+  // The buttons on a startup's card, by mouse: its own link lies over the whole card.
+  await page.getByRole("button", { name: "Schedule a session", exact: true }).click();
+  await page.getByRole("link", { name: "Schedule a session: Millet Test" }).click();
+  await expect(page).toHaveURL(`/sessions/new?startup=${own.startup}`);
+  await page.goBack();
+  const board = (await openAs(browser, own.manager, { ...phone, isMobile: true, hasTouch: true })).page;
+  await board.goto("/journeys");
+  await board.getByRole("button", { name: "Schedule a session", exact: true }).tap();
+  await expect(board.getByRole("link", { name: "Schedule a session: Millet Test" })).toBeInViewport();
+
   await page.getByRole("button", { name: "Schedule a session", exact: true }).click();
   await page.getByRole("link", { name: "Schedule a session: Test Mentor" }).click();
   await expect(page.getByLabel("Startup and mentor")).not.toHaveValue("");
@@ -100,6 +110,7 @@ test("work that is folded away can be found, by unfolding it and by its person, 
   await expect(startups).toHaveCount(1);
   await page.getByRole("button", { name: "2 more" }).click();
   await expect(hidden).toBeVisible();
+  await expect(page.locator("a:focus")).toHaveCount(1);
   await page.getByRole("button", { name: "What you can do: Paint the shed" }).click();
   await page.getByRole("listitem").filter({ hasText: "Paint the shed" }).getByRole("button", { name: "Mark done", exact: true }).click();
   // That was all Zed had to do. The board goes back to everyone instead of standing empty.

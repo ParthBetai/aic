@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import styles from "@/components/app/journeys.module.css";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -39,6 +40,8 @@ interface Fold {
   id: string;
   startup: BoardRow;
   count: number;
+  /** The first of them, which gets the focus once they are out. */
+  next: string;
 }
 
 function Lines({ from, to, height }: { from: ReadonlyArray<BoardRow | Fold>; to: ReadonlyArray<BoardRow | Fold>; height: number }) {
@@ -90,6 +93,11 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
 
   // Someone whose last task was just finished is no longer among the people, and then everyone is shown again.
   const who = board.people.some((person) => person.id === picked) ? picked : null;
+  // On a phone the tasks are below the rows, so the first row that fits comes into view.
+  useEffect(() => {
+    if (task) area.current?.querySelector(`.${styles.target}`)?.scrollIntoView({ block: "nearest" });
+  }, [task]);
+
   const everyRow = [...board.mentors, ...board.steps];
   const wanted = who
     ? board.startups.filter((row) => everyRow.some((one) => one.startupId === row.id && one.personId === who))
@@ -100,7 +108,10 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
     startups.flatMap((startup): (BoardRow | Fold)[] => {
       const own = rows.filter((row) => row.startupId === startup.id);
       if (own.length <= ROWS_SHOWN || unfolded.includes(startup.id)) return own;
-      return [...own.slice(0, ROWS_SHOWN - 1), { id: `fold-${startup.id}`, startup, count: own.length - ROWS_SHOWN + 1 }];
+      return [
+        ...own.slice(0, ROWS_SHOWN - 1),
+        { id: `fold-${startup.id}`, startup, count: own.length - ROWS_SHOWN + 1, next: own[ROWS_SHOWN - 1]?.id ?? "" },
+      ];
     });
   const columns = [startups, foldOf(board.mentors), foldOf(board.steps)] as const;
   const height = Math.max(FEWEST_ROWS, ...columns.map((rows) => rows.length)) * ROW_HEIGHT;
@@ -219,7 +230,9 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
           </span>
         )}
         <p className={styles.words}>
-          <Link href={row.href}>{row.title}</Link>
+          <Link id={`row-${row.id}`} href={row.href}>
+            {row.title}
+          </Link>
           <span>{row.detail}</span>
           {isStartup ? null : <span className={styles.of}>{row.startupName}</span>}
         </p>
@@ -228,22 +241,26 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
     );
   };
 
-  const foldRow = ({ id, startup, count }: Fold) => (
-    <li key={id} className={styles.row}>
+  const unfold = ({ startup, next }: Fold) => {
+    flushSync(() => setUnfolded([...unfolded, startup.id]));
+    document.getElementById(`row-${next}`)?.focus();
+  };
+  const foldRow = (fold: Fold) => (
+    <li key={fold.id} className={styles.row}>
       <span className={styles.missing}>
         <Icon name="more" />
       </span>
       <p className={styles.words}>
-        <button type="button" onClick={() => setUnfolded([...unfolded, startup.id])}>
-          {fill(labels.others, { n: count })}
+        <button type="button" onClick={() => unfold(fold)}>
+          {fill(labels.others, { n: fold.count })}
         </button>
-        <span>{startup.title}</span>
+        <span>{fold.startup.title}</span>
       </p>
     </li>
   );
 
   const column = (id: string, heading: ReactNode, rows: ReadonlyArray<BoardRow | Fold>, before?: ReadonlyArray<BoardRow | Fold>) => (
-    <section className={styles.column} aria-labelledby={`${id}-heading`}>
+    <section className={`${styles.column} ${id === "steps" ? styles.tight : ""}`} aria-labelledby={`${id}-heading`}>
       <div className={styles.heading}>{heading}</div>
       <div className={styles.sheet} style={{ "--height": `${height / 16}rem` } as CSSProperties}>
         {before ? <Lines from={before} to={rows} height={height} /> : null}
@@ -305,8 +322,8 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
                 icon="back"
                 line
                 label={labels.earlier}
-                disabled={start === 0}
-                onClick={() => setFirst(start - STARTUPS_SHOWN)}
+                aria-disabled={start === 0}
+                onClick={() => setFirst(Math.max(0, start - STARTUPS_SHOWN))}
               />
             ) : null}
             <h3 id="startups-heading">
@@ -320,8 +337,8 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
                 icon="forward"
                 line
                 label={labels.later}
-                disabled={start + STARTUPS_SHOWN >= wanted.length}
-                onClick={() => setFirst(start + STARTUPS_SHOWN)}
+                aria-disabled={start + STARTUPS_SHOWN >= wanted.length}
+                onClick={() => start + STARTUPS_SHOWN < wanted.length && setFirst(start + STARTUPS_SHOWN)}
               />
             ) : null}
           </>,

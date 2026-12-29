@@ -172,6 +172,7 @@
   align-items: center;
   gap: 10px;
   min-height: 68px;
+  padding-block: 6px;
   border-radius: 24px;
 
   --initials: 46px;
@@ -227,9 +228,6 @@
 
 .words > span {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .todo .words > a,
@@ -249,8 +247,10 @@
   color: var(--ink);
 }
 
+/* Above the link that covers the row, wherever the row puts them. */
 .buttons {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -327,6 +327,7 @@
 }
 
 .target {
+  scroll-margin: 96px;
   background: var(--attention);
 }
 
@@ -337,6 +338,10 @@
   padding: var(--space-8);
   border: 1px solid var(--panel-edge);
   border-radius: 40px;
+}
+
+.chips > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .chip {
@@ -420,7 +425,14 @@
   .row {
     flex: 1 1 0;
     min-height: 0;
-    border-radius: 24px;
+    padding-block: 0;
+  }
+
+  /* Here the rows are as low as in the picture, so the second line gets one line and no more. */
+  .tight .words > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .big {
@@ -434,7 +446,7 @@
 
   .big + .big {
     border-block-start: var(--border-1);
-    border-radius: 0;
+    border-radius: 0 0 24px 24px;
   }
 
   .big > .words {

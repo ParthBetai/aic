@@ -105,8 +105,7 @@
 
 @media (min-width: 1024px) {
   /* The last panel in a column reaches the bottom, so the two sides end on one line. */
-  :global(.split-main):not(.panel) > :last-child,
-  :global(.split-side):not(.panel) > :last-child {
+  :global(.split-main):not(.panel) > :last-child {
     flex-grow: 1;
   }
 }
@@ -186,7 +185,8 @@
 }
 
 .button:disabled,
-.round:disabled {
+.round:disabled,
+.round[aria-disabled="true"] {
   opacity: 0.6;
   cursor: not-allowed;
 }
