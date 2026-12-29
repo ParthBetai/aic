@@ -24,7 +24,13 @@
   font-size: var(--text-16);
   font-weight: 400;
   text-align: left;
+  vertical-align: bottom;
   white-space: nowrap;
+}
+
+/* The name of a number is wider than the number. Where room is short it breaks, so that the names of the rows need not. */
+.thNumeric {
+  white-space: normal;
 }
 
 .rowHeader,
@@ -43,6 +49,11 @@
 .rowHeader {
   min-width: 9.5rem;
   overflow-wrap: anywhere;
+}
+
+/* What belongs to a name stands under it, in grey, and takes no column of its own. */
+.rowHeader p {
+  font-weight: 400;
 }
 
 .table tbody tr + tr > * {
@@ -87,16 +98,19 @@
 
 /* A short value stays on one line, and only a long one is broken. */
 @container (width >= 856px) {
-  .rowHeader {
-    min-width: 10.5rem;
-  }
-
   /* A circle and a name. */
   .rowHeader:has(:global(.person)) {
     min-width: 12.5rem;
   }
 
   .td:not(.tdNumeric) {
+    min-width: 7.5rem;
+  }
+}
+
+/* In a table of numbers it is the numbers that need the room. */
+@container (600px <= width < 856px) {
+  .rowHeader:has(+ .tdNumeric) {
     min-width: 7.25rem;
   }
 }

@@ -39,7 +39,7 @@ export default async function SessionsPage() {
           <ul className="plain-list">
             {requests.map((request) => (
               <li key={request.id} className="action-row">
-                <div className={styles.userText}>
+                <div className={`long ${styles.userText}`}>
                   <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
                   <p className="muted-text">
                     {request.startupName}

@@ -66,12 +66,16 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
       key: "name",
       header: labels.startup,
       isRowHeader: true,
-      render: (row) => <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>,
+      render: (row) => (
+        <>
+          <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>
+          <p className="muted-text">
+            {values.stage[row.stage]}, {values.vertical[row.vertical]}, {row.cohortName}
+          </p>
+        </>
+      ),
     },
-    { key: "cohort", header: labels.cohort, render: (row) => row.cohortName },
-    { key: "stage", header: labels.stage, render: (row) => values.stage[row.stage] },
-    { key: "vertical", header: labels.vertical, render: (row) => values.vertical[row.vertical] },
-    { key: "next", header: labels.nextSession, render: (row) => row.nextSession ?? labels.noneYet },
+    { key: "next", header: labels.nextSession, nowrap: true, render: (row) => row.nextSession ?? labels.noneYet },
     {
       key: "count",
       header: labels.sessionsThisMonth,

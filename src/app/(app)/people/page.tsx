@@ -48,14 +48,16 @@ export default async function PeoplePage() {
               header: text.name,
               isRowHeader: true,
               render: (row) => (
-                <span className="person">
+                <div className="person">
                   <Initials name={row.name} />
-                  <AppLink href={`/people/${row.id}`}>{row.name}</AppLink>
-                </span>
+                  <div>
+                    <AppLink href={`/people/${row.id}`}>{row.name}</AppLink>
+                    <p className="muted-text">{row.email ?? dict.common.none}</p>
+                  </div>
+                </div>
               ),
             },
             { key: "role", state: true, header: dict.auth.inviteRoleLabel, render: (row) => dict.roles[row.role] },
-            { key: "email", header: dict.privacy.email, render: (row) => row.email ?? dict.common.none },
             { key: "joined", header: text.joined, nowrap: true, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
             {
               key: "account",

@@ -795,6 +795,11 @@ a.filter-link[aria-current] {
   min-width: 0;
 }
 
+/* Several lines of words need the whole width of a phone. */
+.action-row > .long {
+  flex-basis: 260px;
+}
+
 .action-row button {
   white-space: nowrap;
 }
