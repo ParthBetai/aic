@@ -35,14 +35,15 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
   const [asked, setAsked] = useState<{ action: TodayAction; warnings: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const result = useRef<HTMLParagraphElement>(null);
-
-  // The pressed button is gone, so focus moves to what replaced it.
-  useEffect(() => {
-    if (done) result.current?.focus();
-  }, [done]);
+  const buttons = useRef<HTMLDivElement>(null);
   // The items stay, each with its undo, until the person leaves. Only then is the page read again, or going back would
   // show it as it was before.
   const acted = useRef(false);
+  // The pressed button is gone, so focus moves to what replaced it. After an undo that is the first button again.
+  useEffect(() => {
+    if (done) result.current?.focus();
+    else if (acted.current) buttons.current?.querySelector("button")?.focus();
+  }, [done]);
   useEffect(
     () => () => {
       if (acted.current) router.refresh();
@@ -102,7 +103,7 @@ export function TodayActions({ actions, links = [], about, undoLabel, failedText
         </Message>
       ) : null}
       {problem}
-      <div className="row-wrap">
+      <div ref={buttons} className="row-wrap">
         {actions.map((action, index) => {
           const label = (asked?.action.url === action.url && action.confirmLabel) || action.label;
           return (

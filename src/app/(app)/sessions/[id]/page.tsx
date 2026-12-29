@@ -46,6 +46,8 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const canWrite = user.role !== "founder" && session.outcome !== "cancelled";
   const mentorName = session.mentorName ?? dict.page.formerMentor;
   const isWebLink = /^https?:\/\//i.test(session.place);
+  const isToCome = session.outcome === "to_come";
+  const isEarly = session.startsAt > new Date();
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
 
   return (
@@ -54,7 +56,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
         <h1 className={styles.userText}>{session.title}</h1>
         <OutcomeTag outcome={session.outcome} dict={dict} />
       </div>
-      <div className={styles.panel}>
+      <Panel id="facts" title={dict.panels.sessionFactsTitle} about={dict.panels.sessionFacts}>
         <dl className="strip">
           <div>
             <dt>{text.when}</dt>
@@ -76,8 +78,13 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             <dt>{dict.values.mode[session.mode]}</dt>
             <dd className={styles.userText}>
               {isWebLink ? (
-                <a href={session.place} target="_blank" rel="noreferrer">
-                  {text.joinLink}
+                <a
+                  href={session.place}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={isToCome ? `${styles.button} ${styles.buttonPrimary}` : undefined}
+                >
+                  {isToCome ? text.join : text.joinLink}
                 </a>
               ) : (
                 session.place
@@ -114,23 +121,23 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             <ButtonLink href={`/sessions/${id}/wrap-up`}>{dict.room.wrapUp}</ButtonLink>
           </div>
         ) : null}
-      </div>
+      </Panel>
 
       <div className="split">
         {/* First in the page, so on a phone last time's actions come before the notes. */}
         <div className="split-side">
-          <Panel id="last" title={dict.room.lastTime}>
+          <Panel id="last" title={dict.room.lastTime} about={dict.panels.lastTime}>
             {unfinished.length > 0 ? (
               <ActionList actions={unfinished} people={people} user={user} dict={dict} />
             ) : (
               <p className="muted-text">{dict.room.lastTimeEmpty}</p>
             )}
           </Panel>
-          <Panel id="plan" title={text.plan}>
+          <Panel id="plan" title={text.plan} about={dict.panels.plan}>
             <p className={session.plan ? styles.userText : "muted-text"}>{session.plan || text.planEmpty}</p>
           </Panel>
           {moves.length > 0 ? (
-            <Panel id="moves" title={text.history}>
+            <Panel id="moves" title={text.history} about={dict.panels.moves}>
               <ul className="plain-list">
                 {moves.map((move) => (
                   <li key={move.id} className={styles.userText}>
@@ -148,7 +155,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
 
         <div className="split-main">
           {actions.length > 0 || session.note.nothing ? (
-            <Panel id="actions" title={dict.room.actions}>
+            <Panel id="actions" title={dict.room.actions} about={dict.panels.agreed}>
               {actions.length > 0 ? (
                 <ActionList actions={actions} people={people} user={user} dict={dict} />
               ) : (
@@ -157,12 +164,17 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
             </Panel>
           ) : null}
           {canWrite ? (
-            <div className={styles.panel}>
+            <Panel
+              id="notes"
+              title={isEarly ? dict.panels.notesEarlyTitle : dict.today.writeNotes}
+              about={isEarly ? dict.panels.notesEarly : dict.panels.notesWrite}
+            >
               <NoteEditor
                 userId={user.id}
                 sessionId={id}
                 startsAt={session.startsAt.toISOString()}
                 saved={{ body: session.note.body, version: session.note.version }}
+                isEarly={isEarly}
                 hasActions={actions.length > 0}
                 alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
                 outcome={recorded(session.outcome)}
@@ -177,9 +189,9 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   brand: dict.brand,
                 }}
               />
-            </div>
+            </Panel>
           ) : (
-            <Panel id="notes" title={dict.room.notes}>
+            <Panel id="notes" title={dict.room.notes} about={dict.panels.notesRead}>
               <p className={session.note.body ? styles.userText : "muted-text"}>{session.note.body || dict.room.notesEmpty}</p>
             </Panel>
           )}

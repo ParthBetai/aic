@@ -7,6 +7,7 @@ import { getSession, listActions, listParticipants, recorded } from "@/features/
 import { speechFor } from "@/features/speech/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime } from "@/lib/format";
+import { Panel } from "@/components/ui/Panel";
 
 export default async function WrapUpPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,7 +29,7 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
 
   return (
     <AppShell page={page} title={session.title}>
-      <div className={`${styles.panel} step-main`}>
+      <Panel id="after" title={dict.today.writeNotes} about={dict.panels.wrapUpSteps} className="step-main">
         <p className={styles.userText}>
           {session.title}, {session.startupName}
           {dict.brand.stop} {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}
@@ -48,7 +49,7 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
             dict={{ wrapUp: dict.wrapUp, room: dict.room, errors: dict.errors, page: dict.page, speech: dict.speech, brand: dict.brand }}
           />
         )}
-      </div>
+      </Panel>
     </AppShell>
   );
 }

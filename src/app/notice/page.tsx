@@ -24,15 +24,15 @@ export default async function NoticePage() {
       <main id="main-content" className={`shell-main lone lone-wide ${styles.userText}`}>
         <h1>{dict.auth.noticeHeading}</h1>
         {current ? (
-          <div className={styles.panel}>
-            <p>{about(current.version, current.publishedAt)}</p>
-            <p className={styles.card}>{current[locale]}</p>
-          </div>
+          <Panel id="current" title={dict.panels.noticeReadTitle} about={dict.panels.noticeRead}>
+            <p>{current[locale]}</p>
+            <p className="muted-text">{about(current.version, current.publishedAt)}</p>
+          </Panel>
         ) : (
           <p>{text.noticeNone}</p>
         )}
         {earlier.length > 0 ? (
-          <Panel id="earlier" title={text.noticeEarlier}>
+          <Panel id="earlier" title={text.noticeEarlier} about={dict.panels.noticeEarlier}>
             <div>
               {earlier.map((notice) => (
                 <Disclosure key={notice.version} summary={about(notice.version, notice.publishedAt)}>

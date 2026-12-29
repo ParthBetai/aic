@@ -47,7 +47,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       </div>
       {person.status === "active" ? (
         <div className="pair">
-          <Panel id="details" title={text.details}>
+          <Panel id="details" title={text.details} about={dict.panels.personDetails}>
             <ApiForm {...send} action={`/api/people/${id}`} submitLabel={dict.page.saveChanges}>
               <TextField
                 id="fullName"
@@ -70,7 +70,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             </ApiForm>
           </Panel>
           {person.role === "founder" ? (
-            <Panel id="startups" title={dict.startups.title}>
+            <Panel id="startups" title={dict.startups.title} about={dict.panels.founderOf}>
               {founderOf.length > 0 ? (
                 <ul className="plain-list">
                   {founderOf.map((startup) => (
@@ -120,7 +120,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             </div>
           ) : (
             <>
-              <Panel id="role" title={text.changeRole}>
+              <Panel id="role" title={text.changeRole} about={dict.panels.role}>
                 <p>
                   {text.roleIntro} <AppLink href="/people#rules-heading">{text.seeRules}</AppLink>
                 </p>
@@ -140,7 +140,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   />
                 </ApiForm>
               </Panel>
-              <Panel id="close" title={text.closeAccount}>
+              <Panel id="close" title={text.closeAccount} about={dict.panels.close}>
                 <p>{text.closeIntro}</p>
                 {kept ? <KeptList kept={kept} dict={dict} /> : null}
                 <ApiForm
@@ -155,7 +155,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           )}
         </div>
       ) : kept ? (
-        <Panel id="kept" title={text.stillKept}>
+        <Panel id="kept" title={text.stillKept} about={dict.panels.kept}>
           <KeptList kept={kept} dict={dict} />
         </Panel>
       ) : null}

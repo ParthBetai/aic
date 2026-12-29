@@ -1,19 +1,18 @@
 import { AppShell } from "@/components/app/AppShell";
 import { JourneyBoard } from "@/components/app/JourneyBoard";
-import { MonthSessions } from "@/components/app/MonthSessions";
 import { Rings } from "@/components/app/Rings";
-import { TONE } from "@/components/app/SessionTable";
+import { OutcomeTag } from "@/components/app/SessionTable";
 import { AppLink } from "@/components/ui/AppLink";
+import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
-import { RoundLink } from "@/components/ui/Round";
-import styles from "@/components/ui/ui.module.css";
-import { requirePage, STAFF } from "@/features/auth/guard";
+import { requirePage } from "@/features/auth/guard";
 import { buildBoard, taskNames, TASKS } from "@/features/journeys/board";
-import { loadJourneys } from "@/features/journeys/repo";
+import { loadJourneys, type JourneySession } from "@/features/journeys/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
-import { formatIstSoon, formatIstTime, formatMonth, istDay } from "@/lib/format";
+import { formatIstSoon, formatMonth, istDay } from "@/lib/format";
 
 export default async function JourneysPage() {
   const page = await requirePage();
@@ -22,7 +21,6 @@ export default async function JourneysPage() {
   const month = istDay().slice(0, 7);
   const monthName = formatMonth(month, dict.brand.dateLocale);
   const data = await withUserDb(user.id, (client) => loadJourneys(client, month));
-  const isStaff = STAFF.includes(user.role);
   const total = data.counts?.planned ?? 0;
   const ring = (key: "held" | "to_come") => {
     const value = data.counts?.[key] ?? 0;
@@ -32,21 +30,22 @@ export default async function JourneysPage() {
       name,
       value,
       share: fill(text.share, { n: value, total }),
-      label: fill(text.ring, { what: name, n: value, total }),
       href: `/reports/list?month=${month}&count=${key}`,
     };
   };
-  const tools = (
-    <>
-      {isStaff ? (
-        <>
-          <RoundLink icon="plus" line href="/sessions/new" label={dict.sessions.schedule} />
-          <RoundLink icon="print" line href={`/reports?month=${month}`} label={dict.nav.reports} />
-        </>
-      ) : null}
-      <RoundLink icon="calendar" line href="/sessions" label={dict.home.allSessions} />
-    </>
-  );
+  const board = buildBoard(data, user, dict);
+  const sessions = data.sessions.filter((session) => session.month === month).reverse();
+  const columns: ReadonlyArray<TableColumn<JourneySession>> = [
+    {
+      key: "session",
+      header: dict.sessions.session,
+      isRowHeader: true,
+      render: (row) => <AppLink href={`/sessions/${row.id}`}>{row.title}</AppLink>,
+    },
+    { key: "status", header: dict.common.status, render: (row) => <OutcomeTag outcome={row.outcome} dict={dict} /> },
+    { key: "starts", header: text.starts, nowrap: true, render: (row) => formatIstSoon(row.startsAt, dict.brand.dateLocale) },
+    { key: "mentor", header: dict.sessions.mentor, render: (row) => row.mentorName ?? dict.page.formerMentor },
+  ];
 
   return (
     <AppShell page={page} title={text.title}>
@@ -55,62 +54,51 @@ export default async function JourneysPage() {
       </div>
       {data.startups.length > 0 ? (
         <JourneyBoard
-          board={buildBoard(data, user, dict)}
+          board={board}
           tasks={TASKS[user.role]}
           names={taskNames(dict)}
           labels={text}
-          headings={{ startups: dict.startups.title, mentors: dict.mentors.title }}
+          about={dict.panels}
           undoLabel={dict.common.undo}
           failedText={dict.errors.noAnswer}
-          tools={tools}
         />
       ) : (
         <EmptyState title={dict.startups.emptyTitle} body={text.empty} />
       )}
-      <div className="pair table-first">
-        <Panel id="month" title={fill(text.month, { month: monthName })} tools={tools}>
-          {total > 0 ? (
-            <MonthSessions
-              userId={user.id}
-              caption={fill(text.month, { month: monthName })}
-              rows={data.sessions
-                .filter((session) => session.month === month)
-                .reverse()
-                .map((session) => ({
-                  id: session.id,
-                  title: session.title,
-                  status: dict.values.outcome[session.outcome],
-                  tone: TONE[session.outcome],
-                  starts: formatIstSoon(session.startsAt, dict.brand.dateLocale),
-                  ends: formatIstTime(session.endsAt, dict.brand.dateLocale),
-                  mentor: session.mentorName ?? dict.page.formerMentor,
-                }))}
-              labels={{
-                star: text.star,
-                session: dict.sessions.session,
-                status: dict.common.status,
-                starts: text.starts,
-                ends: text.ends,
-                mentor: dict.sessions.mentor,
-              }}
-            />
-          ) : (
-            <p>{text.monthEmpty}</p>
-          )}
-        </Panel>
-        <Panel id="going" title={fill(text.going, { month: monthName })} tools={tools}>
+      <div className="pair">
+        <Panel id="going" title={fill(text.going, { month: monthName })} about={dict.panels.going}>
           <Rings rings={[ring("held"), ring("to_come")]} total={total} />
-          {total > 0 ? (
-            <div className="row-wrap">
-              {(["planned", "missed", "needs_update"] as const).map((key) => (
-                <AppLink key={key} href={`/reports/list?month=${month}&count=${key}`} className={styles.filterLink ?? ""}>
-                  {fill(dict.frame.count, { what: dict.reports[key], n: data.counts?.[key] ?? 0 })}
-                </AppLink>
-              ))}
-            </div>
-          ) : null}
         </Panel>
+        {board.people.length > 0 ? (
+          <Panel id="people" title={dict.panels.peopleWaitingTitle} about={dict.panels.peopleWaiting}>
+            <ul className="plain-list">
+              {board.people.map((person) => (
+                <li key={person.id} className="person">
+                  <Initials name={person.name} />
+                  <div>
+                    <p>{person.name}</p>
+                    <p>{fill(text.personLate, { n: person.todo, late: person.late })}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null}
       </div>
+      <Panel id="month" title={fill(text.month, { month: monthName })} about={dict.panels.month}>
+        {sessions.length > 0 ? (
+          <DataTable
+            id="month-sessions"
+            caption={fill(text.month, { month: monthName })}
+            captionHidden
+            columns={columns}
+            rows={sessions}
+            getRowKey={(row) => row.id}
+          />
+        ) : (
+          <p>{text.monthEmpty}</p>
+        )}
+      </Panel>
     </AppShell>
   );
 }

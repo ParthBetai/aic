@@ -1,20 +1,11 @@
 import type { ReactNode } from "react";
-import styles from "@/components/ui/ui.module.css";
-
-export type TagTone = "neutral" | "attention" | "active" | "error";
-
-const toneClass: Record<TagTone, string> = {
-  neutral: styles.tagNeutral ?? "",
-  attention: styles.tagAttention ?? "",
-  active: styles.tagActive ?? "",
-  error: styles.tagError ?? "",
-};
 
 export interface TagProps {
-  tone?: TagTone;
+  /** Red is kept for what somebody has to do something about. */
+  tone?: "neutral" | "attention";
   children: ReactNode;
 }
 
 export function Tag({ tone = "neutral", children }: TagProps) {
-  return <span className={`${styles.tag} ${toneClass[tone]}`}>{children}</span>;
+  return <span className={tone === "attention" ? "tag tag-attention" : "tag"}>{children}</span>;
 }

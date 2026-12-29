@@ -44,10 +44,10 @@ export default async function StartupPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ show?: string }>;
+  searchParams: Promise<{ show?: string; ask?: string }>;
 }) {
   const { id } = await params;
-  const wanted = (await searchParams).show;
+  const { show: wanted, ask } = await searchParams;
   const showing: Show = SHOW.find((value) => value === wanted) ?? "all";
   const page = await requirePage();
   const { dict, user } = page;
@@ -101,7 +101,7 @@ export default async function StartupPage({
           </div>
         )}
       </div>
-      <div className={styles.panel}>
+      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.startupFacts}>
         <p className={styles.userText}>{startup.synopsis || text.noSynopsis}</p>
         <div className="row-wrap">
           <Tag>{dict.values.stage[startup.stage]}</Tag>
@@ -110,17 +110,17 @@ export default async function StartupPage({
           <Tag>{dict.values.productStatus[startup.productStatus]}</Tag>
           {startup.status === "active" ? null : <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>}
         </div>
-      </div>
+      </Panel>
 
       <div className="split">
-        <Panel id="timeline" title={text.timeline} className="split-main">
+        <Panel id="timeline" title={text.timeline} about={dict.panels.timeline} className="split-main">
           <nav aria-label={text.timeline} className="row-wrap">
             {SHOW.map((value) => (
               <AppLink
                 key={value}
                 href={value === "all" ? path : `${path}?show=${value}`}
                 scroll={false}
-                className={styles.filterLink ?? ""}
+                className="filter-link"
                 {...(value === showing ? { "aria-current": "true" as const } : {})}
               >
                 {filterLabel[value]}
@@ -145,7 +145,7 @@ export default async function StartupPage({
         </Panel>
 
         <div className="split-side">
-          <Panel id="next" title={text.next}>
+          <Panel id="next" title={text.next} about={dict.panels.next}>
             {upcoming.length > 0 ? (
               <ul className="plain-list">
                 {upcoming.map((session) => (
@@ -165,10 +165,10 @@ export default async function StartupPage({
             ) : null}
           </Panel>
 
-          <Panel id="people" title={dict.page.people}>
+          <Panel id="people" title={dict.page.people} about={dict.panels.startupPeople}>
             <ul className="plain-list">
               {founders.map((founder) => (
-                <li key={founder.id} className={styles.person}>
+                <li key={founder.id} className="person">
                   <Initials name={founder.name} />
                   <div>
                     <p>{founder.name}</p>
@@ -178,7 +178,7 @@ export default async function StartupPage({
                 </li>
               ))}
               {mentors.map((mentor) => (
-                <li key={mentor.id} className={styles.person}>
+                <li key={mentor.id} className="person">
                   <Initials name={mentor.mentorName ?? "?"} />
                   <div>
                     <p>
@@ -194,7 +194,7 @@ export default async function StartupPage({
                   </div>
                 </li>
               ))}
-              <li className={styles.person}>
+              <li className="person">
                 <Initials name={startup.managerName ?? "?"} />
                 <div>
                   <p>{startup.managerName ?? text.noManager}</p>
@@ -203,7 +203,7 @@ export default async function StartupPage({
               </li>
             </ul>
             {isStaff ? (
-              <Disclosure id="find-heading" summary={dict.requests.askTitle}>
+              <Disclosure id="find-heading" summary={dict.requests.askTitle} open={ask === "1"}>
                 <ApiForm
                   action="/api/requests"
                   values={{ startupId: id }}
@@ -250,7 +250,7 @@ export default async function StartupPage({
           </Panel>
 
           {seesFigures ? (
-            <Panel id="figures" title={text.figures}>
+            <Panel id="figures" title={text.figures} about={dict.panels.figures}>
               {figures.length > 0 ? (
                 <ul className="plain-list">
                   {figures.map((row) => (

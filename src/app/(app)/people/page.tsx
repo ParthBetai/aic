@@ -3,12 +3,12 @@ import { AppShell } from "@/components/app/AppShell";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
+import { Disclosure } from "@/components/ui/Disclosure";
 import { TextField } from "@/components/ui/Field";
 import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import { Tag } from "@/components/ui/Tag";
-import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listMfaStaffForAdmin } from "@/features/auth/repo";
 import { ROLE_RULE_KEYS } from "@/features/auth/types";
@@ -37,7 +37,7 @@ export default async function PeoplePage() {
           {dict.nav.dataRequests}
         </ButtonLink>
       </div>
-      <Panel id="everyone" title={text.all}>
+      <Panel id="everyone" title={text.all} about={dict.panels.everyone}>
         <DataTable
           id="people"
           caption={text.all}
@@ -48,7 +48,7 @@ export default async function PeoplePage() {
               header: text.name,
               isRowHeader: true,
               render: (row) => (
-                <span className={styles.person}>
+                <span className="person">
                   <Initials name={row.name} />
                   <AppLink href={`/people/${row.id}`}>{row.name}</AppLink>
                 </span>
@@ -61,7 +61,7 @@ export default async function PeoplePage() {
               key: "account",
               header: text.account,
               render: (row) => (
-                <Tag tone={row.status === "closed" ? "neutral" : "active"}>{row.status === "closed" ? text.closedState : text.active}</Tag>
+                <Tag>{row.status === "closed" ? text.closedState : text.active}</Tag>
               ),
             },
           ]}
@@ -70,8 +70,7 @@ export default async function PeoplePage() {
         />
       </Panel>
       <div className="pair">
-        <Panel id="invite" title={dict.auth.inviteHeading}>
-          <p>{dict.auth.inviteIntro}</p>
+        <Panel id="invite" title={dict.auth.inviteHeading} about={dict.auth.inviteIntro}>
           <ApiForm action="/api/auth/invitations" submitLabel={dict.auth.inviteButton} failedText={dict.auth.inviteFailed} reset>
             <TextField
               id="invite-email"
@@ -94,8 +93,7 @@ export default async function PeoplePage() {
           </ApiForm>
         </Panel>
         {staff.length > 0 ? (
-          <Panel id="second-step" title={dict.auth.mfaResetHeading}>
-            <p>{dict.auth.mfaResetIntro}</p>
+          <Panel id="second-step" title={dict.auth.mfaResetHeading} about={dict.auth.mfaResetIntro}>
             <ApiForm
               action="/api/admin/mfa/reset"
               submitLabel={dict.auth.mfaResetButton}
@@ -116,8 +114,7 @@ export default async function PeoplePage() {
         ) : null}
       </div>
       {invitations.length > 0 ? (
-        <Panel id="waiting" title={text.waiting}>
-          <p>{text.waitingIntro}</p>
+        <Panel id="waiting" title={text.waiting} about={text.waitingIntro}>
           <DataTable
             id="invitations"
             caption={text.waiting}
@@ -149,49 +146,54 @@ export default async function PeoplePage() {
           />
         </Panel>
       ) : null}
-      <Panel id="rules" title={dict.auth.roleRulesSummaryHeading}>
-        <DataTable
-          id="role-rules"
-          caption={dict.auth.rulesCaptionAll}
-          columns={[
-            {
-              key: "record",
-              header: dict.auth.recordHeader,
-              isRowHeader: true,
-              render: (key) => dict.roleRules[key].record,
-            },
-            ...ROLES.map((role) => ({
-              key: role,
-              header: dict.roles[role],
-              render: (key: (typeof ROLE_RULE_KEYS)[number]) => dict.roleRules[key][role],
-            })),
-          ]}
-          rows={ROLE_RULE_KEYS}
-          getRowKey={(key) => key}
-        />
+      <Panel id="rules" title={dict.auth.roleRulesSummaryHeading} about={dict.panels.rulesAll}>
+        <Disclosure summary={dict.auth.rulesCaptionAll}>
+          <DataTable
+            id="role-rules"
+            caption={dict.auth.rulesCaptionAll}
+            captionHidden
+            columns={[
+              {
+                key: "record",
+                header: dict.auth.recordHeader,
+                isRowHeader: true,
+                render: (key) => dict.roleRules[key].record,
+              },
+              ...ROLES.map((role) => ({
+                key: role,
+                header: dict.roles[role],
+                render: (key: (typeof ROLE_RULE_KEYS)[number]) => dict.roleRules[key][role],
+              })),
+            ]}
+            rows={ROLE_RULE_KEYS}
+            getRowKey={(key) => key}
+          />
+        </Disclosure>
       </Panel>
-      <Panel id="changes" title={text.changes}>
-        <p>{text.changesIntro}</p>
-        <DataTable
-          id="changes"
-          caption={text.changesCaption}
-          columns={[
-            {
-              key: "when",
-              header: text.when,
-              isRowHeader: true,
-              render: (row) => formatIstDateTime(row.at, dict.brand.dateLocale),
-            },
-            { key: "who", header: text.who, render: (row) => row.who ?? text.system },
-            {
-              key: "what",
-              header: text.what,
-              render: (row) => [text.changeNames[row.action] ?? row.action, text.recordNames[row.recordType]].filter(Boolean).join(": "),
-            },
-          ]}
-          rows={changes}
-          getRowKey={(row) => row.id}
-        />
+      <Panel id="changes" title={text.changes} about={text.changesIntro}>
+        <Disclosure summary={text.changesCaption}>
+          <DataTable
+            id="changes"
+            caption={text.changesCaption}
+            captionHidden
+            columns={[
+              {
+                key: "when",
+                header: text.when,
+                isRowHeader: true,
+                render: (row) => formatIstDateTime(row.at, dict.brand.dateLocale),
+              },
+              { key: "who", header: text.who, render: (row) => row.who ?? text.system },
+              {
+                key: "what",
+                header: text.what,
+                render: (row) => [text.changeNames[row.action] ?? row.action, text.recordNames[row.recordType]].filter(Boolean).join(": "),
+              },
+            ]}
+            rows={changes}
+            getRowKey={(row) => row.id}
+          />
+        </Disclosure>
       </Panel>
     </AppShell>
   );

@@ -102,7 +102,7 @@ for (const path of PATHS) {
     const notes = mentor.getByLabel("Shared notes");
     if (path.tag === "360") {
       // The whole wrap-up is done from the keyboard.
-      await pressOn(mentor, mentor.getByRole("link", { name: "Wrap up this session" }), "Enter");
+      await pressOn(mentor, mentor.getByRole("link", { name: "Write the notes in three short steps" }), "Enter");
       await checkPage(mentor, "wrap up step 1", shot("3-wrap-up-met"));
       await pressOn(mentor, mentor.getByRole("button", { name: "Yes, we met" }), "Enter");
       await expect(mentor.getByRole("heading", { name: "How did it go, and what's next?" })).toBeFocused();

@@ -6,14 +6,14 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { formatIstDay, formatIstSoon, istDay } from "@/lib/format";
 
-export type Task = "schedule" | "find" | "remind" | "notes" | "done" | "missed" | "wrapUp" | "ask" | "read";
+export type Task = "schedule" | "find" | "remind" | "notes" | "done" | "missed" | "wrapUp" | "ask";
 
-/** The tasks each role can pick up, in the order they are shown. */
+/** The tasks each role can do, in the order of the buttons. */
 export const TASKS: Record<UserRole, ReadonlyArray<Task>> = {
-  admin: ["schedule", "find", "remind", "notes", "done", "missed"],
-  portfolio_manager: ["schedule", "find", "remind", "notes", "done", "missed"],
-  mentor: ["wrapUp", "notes", "done"],
-  founder: ["ask", "done", "read"],
+  admin: ["schedule", "find", "remind", "notes", "done", "missed", "ask"],
+  portfolio_manager: ["schedule", "find", "remind", "notes", "done", "missed", "ask"],
+  mentor: ["wrapUp", "done"],
+  founder: ["ask", "done"],
 };
 
 export const taskNames = (dict: Dictionary): Record<Task, string> => ({
@@ -23,9 +23,8 @@ export const taskNames = (dict: Dictionary): Record<Task, string> => ({
   notes: dict.today.writeNotes,
   done: dict.room.markDone,
   missed: dict.today.didNotMeet,
-  wrapUp: dict.room.wrapUp,
+  wrapUp: dict.today.writeNotes,
   ask: dict.requests.askButton,
-  read: dict.journeys.readNotes,
 });
 
 export interface Change {
@@ -41,18 +40,17 @@ export interface BoardRow {
   /** The row this one belongs to, one column to the left. */
   from: string | null;
   startupId: string;
-  startupName: string;
   personId: string | null;
   /** Null when somebody still has to be found or chosen. */
   person: string | null;
   title: string;
+  /** Whose it is, and how far it is. */
   detail: string;
-  href: string;
+  /** Null where this person has no page to open. */
+  href: string | null;
   /** done: nothing to do. date: it has a day. todo: somebody has to act. missing: not there yet. */
   mark: "done" | "date" | "todo" | "missing";
   late: boolean;
-  /** Where its calendar button leads, and what that button is called. */
-  date: { href: string; label: string } | null;
   deeds: Partial<Record<Task, Deed>>;
 }
 
@@ -70,9 +68,6 @@ export interface Board {
   people: BoardPerson[];
 }
 
-/** The busiest. shortcut: with more than these waiting, the rest are found through their startup; add a list if that gets slow. */
-const MOST_PEOPLE = 8;
-
 const ORDER: Record<BoardRow["mark"], number> = { date: 1, todo: 2, missing: 3, done: 4 };
 const byNeed = (a: BoardRow, b: BoardRow) => Number(b.late) - Number(a.late) || ORDER[a.mark] - ORDER[b.mark];
 
@@ -85,7 +80,7 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
 
   const forStartup = (startup: JourneyData["startups"][number]) => {
     const path = `/startups/${startup.id}`;
-    const base = { startupId: startup.id, startupName: startup.name, personId: null, person: null, late: false, date: null, deeds: {} };
+    const base = { startupId: startup.id, personId: null, person: null, late: false, deeds: {} };
     const live = data.assignments.filter((one) => one.startupId === startup.id);
     const sessions = data.sessions.filter((one) => one.startupId === startup.id);
     const planFor = (assignmentId: string) => ({ href: `/sessions/new?startup=${startup.id}&with=${assignmentId}` });
@@ -98,10 +93,8 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
       person: one.mentorName ?? dict.page.formerMentor,
       title: one.mentorName ?? dict.page.formerMentor,
       detail: dict.values.kind[one.kind],
-      href: isStaff ? `/mentors/${one.mentorId}` : path,
+      href: isStaff ? `/mentors/${one.mentorId}` : null,
       mark: "done",
-      date: isStaff ? { ...planFor(one.id), label: fill(text.pair, { task: dict.sessions.schedule, title: one.mentorName ?? "" }) } : null,
-      deeds: isStaff ? { schedule: planFor(one.id) } : {},
     }));
     for (const request of data.requests.filter((one) => one.startupId === startup.id)) mentors.push({ ...base, ...forRequest(request) });
 
@@ -109,23 +102,24 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     for (const { id, mentorName } of live) {
       const theirs = sessions.filter((one) => one.assignmentId === id);
       const next = theirs.find((one) => one.outcome === "to_come");
-      if (next) steps.push({ ...base, ...ofSession(next), mark: "date", detail: formatIstSoon(next.startsAt, locale), date: whenOf(next) });
+      if (next)
+        steps.push({
+          ...base,
+          ...ofSession(next),
+          mark: "date",
+          detail: withMentor(next, text.withOn, formatIstSoon(next.startsAt, locale)),
+        });
       else if (isStaff) {
         steps.push({
           ...base,
           id: `plan-${id}`,
           from: id,
-          title: dict.sessions.schedule,
-          detail: fill(text.with, { name: mentorName ?? dict.page.formerMentor }),
+          title: fill(text.noPlan, { name: mentorName ?? dict.page.formerMentor }),
+          detail: "",
           ...planFor(id),
           mark: "missing",
           deeds: { schedule: planFor(id) },
         });
-      }
-      const last = theirs.filter((one) => one.outcome === "held" && !one.needsWrapUp).at(-1);
-      if (last) {
-        const deeds = isFounder ? { read: { href: `/sessions/${last.id}` } } : { notes: { href: `/sessions/${last.id}` } };
-        steps.push({ ...base, ...ofSession(last), mark: "done", detail: dict.values.outcome.held, date: whenOf(last), deeds });
       }
     }
     for (const one of data.actions.filter((action) => action.startupId === startup.id)) {
@@ -138,7 +132,10 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
         personId: one.ownerId,
         person: one.ownerName ?? dict.page.formerPerson,
         title: one.action,
-        detail: fill(text.due, { date: formatIstDay(one.dueOn, locale) }),
+        detail: fill(text.due, {
+          name: one.ownerId === user.id ? dict.panels.youTitle : (one.ownerName ?? dict.page.formerPerson),
+          date: formatIstDay(one.dueOn, locale),
+        }),
         href: `/sessions/${one.sessionId}`,
         mark: "todo",
         late: one.dueOn < today,
@@ -147,7 +144,7 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     }
 
     const going = howItIsGoing(startup, dict);
-    const next = sessions.find((one) => one.outcome === "to_come");
+    const needs = [...mentors, ...steps].filter((one) => one.late).length;
     const row: BoardRow = {
       ...base,
       id: startup.id,
@@ -155,29 +152,16 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
       person: startup.name,
       title: startup.name,
       // Only AIC sees every mentor and session, so only AIC can say how a startup is going.
-      detail: isStaff ? going.text : dict.values.stage[startup.stage],
+      detail: needs > 0 ? fill(text.lateCount, { n: needs }) : isStaff ? going.text : dict.values.stage[startup.stage],
       href: path,
       mark: isStaff && going.attention ? "todo" : "done",
-      date:
-        isStaff && live.length > 0
-          ? { href: `/sessions/new?startup=${startup.id}`, label: fill(text.pair, { task: dict.sessions.schedule, title: startup.name }) }
-          : next
-            ? whenOf(next)
-            : null,
-      deeds: isStaff
-        ? {
-            ...(live.length > 0 ? { schedule: { href: `/sessions/new?startup=${startup.id}` } } : {}),
-            find: { href: `${path}#find-heading` },
-          }
-        : isFounder
-          ? { ask: { href: "/help" } }
-          : {},
+      deeds: isStaff ? { ask: { href: `${path}?ask=1#find-heading` } } : isFounder ? { ask: { href: "/help" } } : {},
     };
     return {
       row,
       mentors: mentors.sort(byNeed),
       steps: steps.sort(byNeed),
-      needs: [...mentors, ...steps].filter((one) => one.late).length,
+      needs,
     };
   };
 
@@ -189,10 +173,9 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     title: one.title,
     href: `/sessions/${one.id}`,
   });
-  const whenOf = (one: JourneySession) => ({
-    href: `/sessions/${one.id}`,
-    label: fill(text.pair, { task: formatIstSoon(one.startsAt, locale), title: one.title }),
-  });
+  /** Mentors need not be told that a session of theirs is with themselves. */
+  const withMentor = (one: JourneySession, words: string, what: string) =>
+    one.mentorId === user.id ? what : fill(words, { name: one.mentorName ?? dict.page.formerMentor, when: what, state: what });
 
   const forLate = (one: JourneySession) => {
     const url = `/api/sessions/${one.id}/outcome`;
@@ -214,12 +197,12 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
               }
             : {}),
         }
-      : { wrapUp: { href: `/sessions/${one.id}/wrap-up` }, notes: { href: `/sessions/${one.id}` } };
+      : { wrapUp: { href: `/sessions/${one.id}/wrap-up` } };
     return {
       ...ofSession(one),
       mark: "todo" as const,
       late: one.late,
-      detail: unanswered ? dict.values.outcome.needs_update : text.needsNotes,
+      detail: withMentor(one, text.withState, unanswered ? dict.values.outcome.needs_update : text.needsNotes),
       deeds,
     };
   };
@@ -258,6 +241,8 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     startups: parts.map((part) => part.row),
     mentors: parts.flatMap((part) => part.mentors),
     steps: parts.flatMap((part) => part.steps),
-    people: [...people.values()].sort((a, b) => b.late - a.late || b.todo - a.todo || a.name.localeCompare(b.name)).slice(0, MOST_PEOPLE),
+    people: [...people.values()]
+      .filter((person) => person.late > 0)
+      .sort((a, b) => b.late - a.late || b.todo - a.todo || a.name.localeCompare(b.name)),
   };
 }

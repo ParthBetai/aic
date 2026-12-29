@@ -3,10 +3,10 @@ import { AppShell } from "@/components/app/AppShell";
 import { StartupFields } from "@/components/app/StartupFields";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
-import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listCohorts, listManagers } from "@/features/startups/repo";
 import { withUserDb } from "@/lib/db";
+import { Panel } from "@/components/ui/Panel";
 
 export default async function NewStartupPage() {
   const page = await requirePage({ roles: ["admin"] });
@@ -21,7 +21,7 @@ export default async function NewStartupPage() {
       <div className="title-row">
         <h1>{dict.startups.addTitle}</h1>
       </div>
-      <div className={styles.panel}>
+      <Panel id="new" title={dict.panels.startupFormTitle} about={dict.panels.startupForm}>
         {cohorts.length > 0 ? (
           <ApiForm action="/api/startups" submitLabel={dict.startups.add} failedText={dict.errors.notSaved}>
             <StartupFields role={user.role} dict={dict} startup={null} cohorts={cohorts} managers={managers} />
@@ -33,7 +33,7 @@ export default async function NewStartupPage() {
             action={<ButtonLink href="/cohorts">{dict.startups.addCohort}</ButtonLink>}
           />
         )}
-      </div>
+      </Panel>
     </AppShell>
   );
 }

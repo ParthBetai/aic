@@ -37,13 +37,13 @@ export default async function MyDataPage() {
       <div className="title-row">
         <h1>{text.myData}</h1>
       </div>
-      <div className={styles.panel}>
+      <Panel id="about" title={text.myData} about={text.intro}>
         <p>
-          {text.intro} <AppLink href="/notice">{text.readNotice}</AppLink>
+          <AppLink href="/notice">{text.readNotice}</AppLink>
         </p>
-      </div>
+      </Panel>
       <div className="pair">
-        <Panel id="details" title={text.details}>
+        <Panel id="details" title={text.details} about={dict.panels.ownDetails}>
           <dl className={`${styles.card} facts`}>
             <dt>{text.email}</dt>
             <dd className={styles.userText}>{person.email}</dd>
@@ -67,7 +67,7 @@ export default async function MyDataPage() {
           </ApiForm>
         </Panel>
 
-        <Panel id="uses" title={text.optionalUses}>
+        <Panel id="uses" title={text.optionalUses} about={dict.panels.uses}>
           <ul className="plain-list">
             {uses.map(({ purpose, on }) => (
               <li key={purpose} className="stack-8">
@@ -87,13 +87,11 @@ export default async function MyDataPage() {
           </ul>
         </Panel>
 
-        <Panel id="download" title={text.download}>
-          <p>{text.downloadIntro}</p>
+        <Panel id="download" title={text.download} about={text.downloadIntro}>
           <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.noAnswer} />
         </Panel>
 
-        <Panel id="ask" title={text.ask}>
-          <p>{text.askIntro}</p>
+        <Panel id="ask" title={text.ask} about={text.askIntro}>
           <ApiForm action="/api/data-requests" submitLabel={text.askButton} variant="secondary" failedText={dict.errors.notSaved} reset>
             <SelectField
               id="type"
@@ -106,14 +104,13 @@ export default async function MyDataPage() {
         </Panel>
 
         {kept ? (
-          <Panel id="kept" title={text.ifDeleted}>
-            <p>{text.ifDeletedIntro}</p>
+          <Panel id="kept" title={text.ifDeleted} about={text.ifDeletedIntro}>
             <KeptList kept={kept} dict={dict} />
           </Panel>
         ) : null}
 
         {requests.length > 0 ? (
-          <Panel id="requests" title={text.yourRequests}>
+          <Panel id="requests" title={text.yourRequests} about={dict.panels.askedAic}>
             <ul className="plain-list">
               {requests.map((request) => (
                 <li key={request.id} className={`stack-4 ${styles.userText}`}>

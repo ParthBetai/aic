@@ -112,14 +112,6 @@ export function SessionControls({
   return (
     <div className="stack-16">
       {statusMessage ? <Message tone="error">{statusMessage}</Message> : null}
-      <DataTable
-        id="active-sessions"
-        caption={labels.sessionsHeading}
-        captionHidden
-        columns={columns}
-        rows={sessions}
-        getRowKey={(row) => row.id}
-      />
       {warned ? <Message tone="warning">{labels.signOutUnsent}</Message> : null}
       <div className="row-wrap">
         <Button variant="secondary" disabled={busy} onClick={() => signOut("/api/auth/sign-out")}>
@@ -129,6 +121,14 @@ export function SessionControls({
           {commonLabels.signOutEverywhere}
         </Button>
       </div>
+      <DataTable
+        id="active-sessions"
+        caption={labels.sessionsHeading}
+        captionHidden
+        columns={columns}
+        rows={sessions}
+        getRowKey={(row) => row.id}
+      />
     </div>
   );
 }

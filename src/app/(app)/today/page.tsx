@@ -4,13 +4,13 @@ import { AppLink } from "@/components/ui/AppLink";
 import { DataTable } from "@/components/ui/DataTable";
 import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
-import { RoundLink } from "@/components/ui/Round";
+import { Tag } from "@/components/ui/Tag";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
 import { listSessions } from "@/features/sessions/repo";
 import { buildToday } from "@/features/today/items";
 import { greeting, howItIsGoing, waited } from "@/features/today/rules";
-import { countDecisions, loadToday } from "@/features/today/waiting";
+import { loadToday } from "@/features/today/waiting";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatIstDateTime, formatIstTime, istDay } from "@/lib/format";
@@ -36,13 +36,13 @@ export default async function TodayPage() {
   const next = data.next[0];
 
   return (
-    <AppShell page={page} title={dict.nav.today} waiting={countDecisions(decisions)}>
+    <AppShell page={page} title={dict.nav.today} waiting={decisions.length}>
       <div className="title-row">
         <h1>{greeting(user.fullName, dict)}</h1>
       </div>
       <div className="split">
         <div className="split-main">
-          <Panel id="decisions" title={text.decisions}>
+          <Panel id="decisions" title={text.decisions} about={dict.panels.decisions}>
             {decisions.length > 0 ? (
               <ul className="plain-list">
                 {decisions.map((item, index) => (
@@ -76,7 +76,7 @@ export default async function TodayPage() {
             )}
           </Panel>
           {resting.length > 0 ? (
-            <Panel id="resting" title={text.resting}>
+            <Panel id="resting" title={text.resting} about={dict.panels.resting}>
               <ul className="plain-list">
                 {resting.map((session) => (
                   <li key={session.id} className={styles.userText}>
@@ -95,21 +95,11 @@ export default async function TodayPage() {
             </Panel>
           ) : null}
         </div>
-        <Panel
-          id="sessions"
-          title={text.todaysSessions}
-          className="split-side"
-          tools={
-            <>
-              <RoundLink icon="plus" line href="/sessions/new" label={dict.sessions.schedule} />
-              <RoundLink icon="calendar" line href="/sessions" label={dict.home.allSessions} />
-            </>
-          }
-        >
+        <Panel id="sessions" title={text.todaysSessions} about={dict.panels.todaySessions} className="split-side">
           {data.sessions.length > 0 ? (
             <ul className="plain-list">
               {data.sessions.map((session) => (
-                <li key={session.id} className={styles.person}>
+                <li key={session.id} className="person">
                   <Initials name={session.mentorName ?? dict.page.formerMentor} />
                   <div>
                     <p>
@@ -127,20 +117,12 @@ export default async function TodayPage() {
           )}
         </Panel>
       </div>
-      <Panel
-        id="startups"
-        title={dict.startups.title}
-        tools={
-          <>
-            <RoundLink icon="star" line href="/startups?starred=1" label={dict.frame.starred} />
-            <RoundLink icon="print" line href="/reports" label={dict.nav.reports} />
-          </>
-        }
-      >
+      <Panel id="startups" title={dict.startups.title} about={dict.panels.todayStartups}>
         {data.startups.length > 0 ? (
           <DataTable
             id="today-startups"
             caption={text.tableCaption}
+            captionHidden
             rows={data.startups}
             getRowKey={(row) => row.id}
             isRowAttention={(row) => howItIsGoing(row, dict).attention}
@@ -169,7 +151,18 @@ export default async function TodayPage() {
                 header: dict.startups.nextSession,
                 render: (row) => (row.nextAt ? formatIstDateTime(row.nextAt, locale) : dict.startups.noneYet),
               },
-              { key: "going", header: text.going, render: (row) => howItIsGoing(row, dict).text },
+              {
+                key: "going",
+                header: text.going,
+                render: (row) => {
+                  const going = howItIsGoing(row, dict);
+                  return (
+                    <span>
+                      {going.attention ? <Tag tone="attention">{text.attention}</Tag> : null} {going.text}
+                    </span>
+                  );
+                },
+              },
             ]}
           />
         ) : (

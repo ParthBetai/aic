@@ -44,6 +44,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const text = dict.requests;
   const isAdmin = user.role === "admin";
   const suggestions = suggestMentors(request, candidates);
+  const fits = suggestions.some((mentor) => mentor.matches.length > 0 || mentor.sameVertical);
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
   const buttonFor = (name: string) => fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
   const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.noAnswer };
@@ -53,7 +54,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
       <div className="title-row">
         <h1>{text.findTitle}</h1>
       </div>
-      <div className={styles.panel}>
+      <Panel id="request" title={dict.panels.requestTitle} about={dict.panels.request}>
         <blockquote className={`quote ${styles.userText}`}>{request.need}</blockquote>
         <p className={styles.userText}>
           <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>, {dict.values.stage[request.stage]},{" "}
@@ -67,16 +68,16 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
             reason: request.declineReason ?? "",
           })}
         </Message>
-      </div>
+      </Panel>
 
       {isOpen(request) ? (
-        <Panel id="suggestions" title={text.suggestions}>
+        <Panel id="suggestions" title={text.suggestions} about={fits ? dict.panels.suggestions : dict.panels.suggestionsNone}>
           {suggestions.length > 0 ? (
             <ul className="side-by-side">
               {suggestions.map((mentor, index) => (
                 <li key={mentor.id}>
                   <Card className={`stack-12 ${styles.userText}`}>
-                    <div className={styles.person}>
+                    <div className="person">
                       <Initials name={mentor.name} />
                       <div>
                         <h3>
@@ -101,7 +102,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
                       {...form}
                       values={{ mentorId: mentor.id }}
                       submitLabel={buttonFor(mentor.name)}
-                      variant={index === 0 ? "primary" : "secondary"}
+                      variant={fits && index === 0 ? "primary" : "secondary"}
                     />
                   </Card>
                 </li>

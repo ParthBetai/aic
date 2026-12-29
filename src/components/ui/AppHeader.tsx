@@ -10,12 +10,11 @@ import { isDemo } from "@/lib/demo";
 export interface AppHeaderProps {
   locale: AppLocale;
   navItems?: ReadonlyArray<NavItem>;
-  /** Round buttons before and after the language. */
-  before?: ReactNode;
-  after?: ReactNode;
+  /** The way to the person's own account, once they are signed in. */
+  account?: ReactNode;
 }
 
-export function AppHeader({ locale, navItems = [], before, after }: AppHeaderProps) {
+export function AppHeader({ locale, navItems = [], account }: AppHeaderProps) {
   const dict = getDictionary(locale);
   return (
     <header className="header">
@@ -24,11 +23,10 @@ export function AppHeader({ locale, navItems = [], before, after }: AppHeaderPro
         <Link href="/" className="brand" aria-label={APP_CONFIG.productName}>
           <Logo />
         </Link>
-        {navItems.length > 0 ? <NavLinks items={navItems} label={dict.brand.menuLabel} /> : null}
+        {navItems.length > 0 ? <NavLinks items={navItems} label={dict.brand.menuLabel} guide={dict.guide.menu} /> : null}
         <div className="header-tools">
-          {before}
-          <LanguageButton locale={locale} label={dict.brand.languageSwitch} />
-          {after}
+          <LanguageButton locale={locale} label={dict.brand.languageSwitch} guide={dict.guide.language} />
+          {account}
         </div>
       </div>
     </header>

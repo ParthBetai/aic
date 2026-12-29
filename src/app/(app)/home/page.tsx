@@ -4,7 +4,6 @@ import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
-import { RoundLink } from "@/components/ui/Round";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, type PageContext } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
@@ -25,7 +24,7 @@ function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict:
   return (
     <ul className="plain-list">
       {sessions.map((session) => (
-        <li key={session.id} className={styles.person}>
+        <li key={session.id} className="person">
           <Initials name={session.mentorName ?? dict.page.formerMentor} />
           <div>
             <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
@@ -55,7 +54,7 @@ async function MentorHome({ page }: { page: PageContext }) {
   return (
     <div className="split">
       <div className="split-main">
-        <Panel id="wrap-up" title={text.wrapUp}>
+        <Panel id="wrap-up" title={text.wrapUp} about={dict.panels.wrapUp}>
           {toWrapUp.length > 0 ? (
             <ul className="plain-list">
               {toWrapUp.map((session, index) => (
@@ -70,9 +69,9 @@ async function MentorHome({ page }: { page: PageContext }) {
                     <ButtonLink
                       href={`/sessions/${session.id}/wrap-up`}
                       variant={index === 0 ? "primary" : "secondary"}
-                      aria-label={`${text.wrapUpNow}: ${session.title}`}
+                      aria-label={`${dict.today.writeNotes}: ${session.title}`}
                     >
-                      {text.wrapUpNow}
+                      {dict.today.writeNotes}
                     </ButtonLink>
                   </div>
                 </li>
@@ -83,8 +82,7 @@ async function MentorHome({ page }: { page: PageContext }) {
           )}
         </Panel>
         {invitations.length > 0 ? (
-          <Panel id="invitations" title={dict.requests.invitations}>
-            <p>{dict.requests.invitationsIntro}</p>
+          <Panel id="invitations" title={dict.requests.invitations} about={dict.requests.invitationsIntro}>
             <ul className="plain-list">
               {invitations.map((invitation, index) => (
                 <li key={invitation.id} className="stack-8">
@@ -122,18 +120,14 @@ async function MentorHome({ page }: { page: PageContext }) {
         ) : null}
       </div>
       <div className="split-side">
-        <Panel
-          id="coming"
-          title={dict.sessions.upcoming}
-          tools={<RoundLink icon="calendar" line href="/sessions" label={text.allSessions} />}
-        >
+        <Panel id="coming" title={dict.sessions.upcoming} about={dict.panels.coming}>
           <Coming sessions={coming} dict={dict} />
         </Panel>
-        <Panel id="startups" title={text.startups}>
+        <Panel id="startups" title={text.startups} about={dict.panels.homeStartups}>
           {assignments.length > 0 ? (
             <ul className="plain-list">
               {assignments.map((assignment) => (
-                <li key={assignment.id} className={styles.person}>
+                <li key={assignment.id} className="person">
                   <Initials name={assignment.startupName} />
                   <div className={styles.userText}>
                     <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
@@ -168,7 +162,7 @@ async function FounderHome({ page }: { page: PageContext }) {
   }));
   return (
     <div className="split">
-      <Panel id="actions" title={text.actions} className="split-main">
+      <Panel id="actions" title={text.actions} about={dict.panels.ownActions} className="split-main">
         {actions.length > 0 ? (
           <ul className="plain-list">
             {actions.map((action) => (
@@ -203,14 +197,14 @@ async function FounderHome({ page }: { page: PageContext }) {
         )}
       </Panel>
       <div className="split-side">
-        <Panel id="coming" title={text.nextSession}>
+        <Panel id="coming" title={text.nextSession} about={dict.panels.nextSession}>
           <Coming sessions={coming} dict={dict} />
         </Panel>
-        <Panel id="mentors" title={text.mentors}>
+        <Panel id="mentors" title={text.mentors} about={dict.panels.homeMentors}>
           {mentors.length > 0 ? (
             <ul className="plain-list">
               {mentors.map((mentor) => (
-                <li key={mentor.id} className={styles.person}>
+                <li key={mentor.id} className="person">
                   <Initials name={mentor.mentorName ?? dict.page.formerMentor} />
                   <div>
                     <p>{mentor.mentorName ?? dict.page.formerMentor}</p>
@@ -230,7 +224,7 @@ async function FounderHome({ page }: { page: PageContext }) {
             <ButtonLink href="/help">{dict.requests.askButton}</ButtonLink>
           </div>
         </Panel>
-        <Panel id="startup" title={dict.startups.startup}>
+        <Panel id="startup" title={dict.startups.startup} about={dict.panels.homeStartup}>
           {startups.map((startup) => (
             <p key={startup.id} className={styles.userText}>
               <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>

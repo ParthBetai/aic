@@ -2,14 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-export interface WaitingCounts {
-  all: number;
-  requests: number;
-  late: number;
-}
-
-const NOTHING: WaitingCounts = { all: 0, requests: 0, late: 0 };
-let counts = NOTHING;
+let waiting = 0;
 const listeners = new Set<() => void>();
 
 const subscribe = (listener: () => void) => {
@@ -17,18 +10,13 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-/** The frame stays when the page changes, so each page tells it afresh what is waiting. */
-export function TellWaiting({ all, requests, late }: WaitingCounts): null {
+/** The frame stays when the page changes, so each page tells it afresh how many things wait. */
+export function TellWaiting({ n }: { n: number }): null {
   useEffect(() => {
-    counts = { all, requests, late };
+    waiting = n;
     listeners.forEach((listener) => listener());
-  }, [all, requests, late]);
+  }, [n]);
   return null;
 }
 
-export const useWaiting = (): WaitingCounts =>
-  useSyncExternalStore(
-    subscribe,
-    () => counts,
-    () => NOTHING
-  );
+export const useWaiting = (): number => useSyncExternalStore(subscribe, () => waiting, () => 0);

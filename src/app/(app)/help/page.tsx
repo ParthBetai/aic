@@ -33,8 +33,7 @@ export default async function HelpPage() {
         <h1>{text.askTitle}</h1>
       </div>
       <div className="pair">
-        <section className={styles.panel} aria-label={text.askTitle}>
-          <p>{text.askIntro}</p>
+        <Panel id="ask" title={dict.panels.askHelpTitle} about={dict.panels.askHelp}>
           {startups.length > 0 ? (
             <ApiForm action="/api/requests" submitLabel={text.askButton} failedText={dict.errors.notSaved} reset>
               {startups.length === 1 ? (
@@ -60,8 +59,8 @@ export default async function HelpPage() {
           ) : (
             <p className="muted-text">{dict.startups.emptyBody}</p>
           )}
-        </section>
-        <Panel id="requests" title={text.yours}>
+        </Panel>
+        <Panel id="requests" title={text.yours} about={dict.panels.askedBefore}>
           {requests.length > 0 ? (
             <ul className="plain-list">
               {requests.map((request) => (

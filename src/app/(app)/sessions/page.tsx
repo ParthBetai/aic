@@ -35,7 +35,7 @@ export default async function SessionsPage() {
       </div>
 
       {requests.length > 0 ? (
-        <Panel id="requests" title={dict.requests.open}>
+        <Panel id="requests" title={dict.requests.open} about={dict.panels.helpRequests}>
           <ul className="plain-list">
             {requests.map((request) => (
               <li key={request.id} className={styles.userText}>
@@ -58,25 +58,23 @@ export default async function SessionsPage() {
         <EmptyState title={text.emptyTitle} body={isStaff ? text.emptyBodyStaff : text.emptyBody} />
       ) : null}
       {needsUpdate.length > 0 ? (
-        <Panel id="needs" title={text.needsUpdate}>
-          <p>{text.needsUpdateIntro}</p>
+        <Panel id="needs" title={text.needsUpdate} about={text.needsUpdateIntro}>
           <SessionTable id="needs" caption={text.needsUpdate} captionHidden rows={needsUpdate} dict={dict} />
         </Panel>
       ) : null}
       {upcoming.length > 0 ? (
-        <Panel id="coming" title={text.upcoming}>
+        <Panel id="coming" title={text.upcoming} about={dict.panels.planned}>
           <SessionTable id="upcoming" caption={text.upcoming} captionHidden rows={upcoming} dict={dict} />
         </Panel>
       ) : null}
       {past.length > 0 ? (
-        <Panel id="earlier" title={text.past}>
+        <Panel id="earlier" title={text.past} about={dict.panels.earlier}>
           {past.length === PAST_LIMIT ? <p>{text.pastLimit}</p> : null}
           <SessionTable id="past" caption={text.past} captionHidden rows={past} dict={dict} />
         </Panel>
       ) : null}
       {endedNotes.length > 0 ? (
-        <Panel id="ended" title={text.endedNotes}>
-          <p>{text.endedNotesIntro}</p>
+        <Panel id="ended" title={text.endedNotes} about={text.endedNotesIntro}>
           <ul className="plain-list">
             {endedNotes.map((note) => (
               <li key={note.id} className="stack-4">

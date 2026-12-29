@@ -40,7 +40,8 @@ Every setting is explained in `.env.example`. At a public address the server sto
 - `src/features/*`: rules and database reads for startups, mentoring, sessions and reports.
 - `src/features/auth/guard.ts`: `requirePage()` and `userRoute()`, the only two ways a signed-in page or change is let in. `openRoute()` is for signing in, joining, the second step and signing out, and for an admin's invitations and second-step resets. Those routes check the person themselves.
 - `src/app/(app)`: the pages, and `layout.tsx` with the frame around them. `src/app/api`: one route for each change.
-- `src/features/journeys/board.ts`: what the Startup journeys board shows, and which task fits which row.
+- `src/features/journeys/board.ts`: what the Progress page shows, and which button fits which row.
+- `src/components/ui/Panel.tsx` and `src/components/app/Guide.tsx`: a part of a page with the words that explain it, and the walkthrough that shows them on a first visit.
 
 ## Checks and tests
 

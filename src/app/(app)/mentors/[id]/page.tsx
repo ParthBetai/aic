@@ -40,7 +40,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
       <div className="title-row">
         <h1 className={styles.userText}>{mentor.name}</h1>
       </div>
-      <div className={styles.panel}>
+      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.mentorFacts}>
         {mentor.headline ? <p className={styles.userText}>{mentor.headline}</p> : null}
         <dl className="strip">
           <div>
@@ -63,10 +63,10 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
             <ProfileForm mentor={mentor} dict={dict} forMentor={id} />
           </Disclosure>
         ) : null}
-      </div>
+      </Panel>
 
       <div className="pair">
-        <Panel id="assignments" title={text.assignments}>
+        <Panel id="assignments" title={text.assignments} about={dict.panels.mentorStartups}>
           {assignments.length > 0 ? (
             <ul className="plain-list">
               {assignments.map((assignment) => (
@@ -139,7 +139,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
           )}
         </Panel>
 
-        <Panel id="times" title={text.timesCaption}>
+        <Panel id="times" title={text.timesCaption} about={dict.panels.freeTimes}>
           <AvailabilityList slots={slots} dict={dict} editable={mayEdit} />
           {mayEdit ? (
             <Disclosure summary={text.addTime}>

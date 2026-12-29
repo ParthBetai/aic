@@ -23,6 +23,8 @@ export interface NoteEditorProps {
   sessionId: string;
   startsAt: string;
   saved: SavedNote;
+  /** It has not started: finishing is not the next thing to do. */
+  isEarly: boolean;
   hasActions: boolean;
   alreadyShared: boolean;
   outcome: RecordedOutcome;
@@ -36,6 +38,7 @@ export function NoteEditor({
   sessionId,
   startsAt,
   saved,
+  isEarly,
   hasActions,
   alreadyShared,
   outcome,
@@ -177,7 +180,7 @@ export function NoteEditor({
           {note.notice ? <Message tone="warning">{note.notice}</Message> : null}
           {note.finished === "held" && !note.notice && !note.error ? <Message tone="success">{text.shared}</Message> : null}
           <div>
-            <Button onClick={finish} disabled={locked || speaking}>
+            <Button variant={isEarly ? "secondary" : "primary"} onClick={finish} disabled={locked || speaking}>
               {alreadyShared ? text.finishMore : text.finish}
             </Button>
           </div>

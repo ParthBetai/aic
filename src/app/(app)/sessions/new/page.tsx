@@ -3,10 +3,10 @@ import { AppShell } from "@/components/app/AppShell";
 import { DetailFields, TitleField, WhenFields } from "@/components/app/SessionFields";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SelectField } from "@/components/ui/SelectField";
-import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
 import { listLiveAssignments } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
+import { Panel } from "@/components/ui/Panel";
 
 export default async function NewSessionPage({ searchParams }: { searchParams: Promise<{ startup?: string; with?: string }> }) {
   const page = await requirePage({ roles: STAFF });
@@ -22,7 +22,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
       <div className="title-row">
         <h1>{text.schedule}</h1>
       </div>
-      <div className={styles.panel}>
+      <Panel id="new" title={dict.panels.newSessionTitle} about={dict.panels.newSession}>
         {choices.length > 0 ? (
           <ApiForm action="/api/sessions" submitLabel={text.schedule} confirmLabel={text.scheduleAnyway} failedText={dict.errors.notSaved}>
             <SelectField
@@ -47,7 +47,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
         ) : (
           <EmptyState title={text.noMentor} body={text.noAssignments} />
         )}
-      </div>
+      </Panel>
     </AppShell>
   );
 }

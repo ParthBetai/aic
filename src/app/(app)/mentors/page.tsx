@@ -32,7 +32,7 @@ export default async function MentorsPage() {
       header: text.mentor,
       isRowHeader: true,
       render: (row) => (
-        <span className={styles.person}>
+        <span className="person">
           <Initials name={row.name} />
           <AppLink href={`/mentors/${row.id}`}>{row.name}</AppLink>
         </span>
@@ -60,15 +60,14 @@ export default async function MentorsPage() {
         <h1>{text.title}</h1>
       </div>
       {mentors.length > 0 ? (
-        <div className={styles.panel}>
+        <Panel id="all" title={text.caption} about={dict.panels.mentorList}>
           <DataTable id="mentors" caption={text.caption} captionHidden columns={columns} rows={mentors} getRowKey={(row) => row.id} />
-        </div>
+        </Panel>
       ) : (
         <EmptyState title={text.emptyTitle} body={text.emptyBody} />
       )}
       {isAdmin && mentors.length > 0 && startups.length > 0 ? (
-        <Panel id="assign" title={text.assignTitle}>
-          <p>{text.assignIntro}</p>
+        <Panel id="assign" title={text.assignTitle} about={text.assignIntro}>
           <ApiForm action="/api/assignments" submitLabel={text.assign} failedText={dict.errors.notSaved} reset>
             <SelectField
               id="mentorId"

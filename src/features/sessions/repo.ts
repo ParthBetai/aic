@@ -117,7 +117,9 @@ export async function listUnfinished(client: PoolClient, sessionId: string): Pro
      JOIN mentor_assignments ma ON ma.id = here.assignment_id
      JOIN mentor_assignments same ON same.startup_id = ma.startup_id AND same.mentor_id = ma.mentor_id
      JOIN sessions earlier ON earlier.assignment_id = same.id AND earlier.starts_at < here.starts_at
-     JOIN next_actions a ON a.session_id = earlier.id AND a.done_at IS NULL
+     JOIN next_actions a ON a.session_id = earlier.id
+       -- One just finished stays for the day, so that the row does not vanish under the hand that pressed the button.
+       AND (a.done_at IS NULL OR a.done_at > now() - INTERVAL '12 hours')
      LEFT JOIN profiles p ON p.id = a.owner_id
      WHERE here.id = $1 ORDER BY a.due_on, a.id`,
     [sessionId]

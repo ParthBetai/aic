@@ -237,6 +237,12 @@ describe("what each role's pages read", () => {
       const own = open.find((action) => action.ownerId === SUNITA);
       expect((await client.query(`UPDATE next_actions SET done_at = now() WHERE id = $1`, [own?.id])).rowCount).toBe(1);
     });
+    // One just finished stays in the list, crossed out, and is gone the next day.
+    const own = open.find((action) => action.ownerId === SUNITA);
+    const shown = () => withUserDb(SUNITA, async (client) => (await listUnfinished(client, session)).find((action) => action.id === own?.id)?.done);
+    expect(await shown()).toBe(true);
+    await ownerRows(`UPDATE next_actions SET done_at = now() - INTERVAL '13 hours' WHERE id = '${own?.id}'`);
+    expect(await shown()).toBeUndefined();
   });
 });
 
@@ -258,7 +264,7 @@ describe("how each startup is going", () => {
     expect((await deccan())?.says).toBe("No session with the anchor mentor this month");
     // Over, and nobody has said yet whether it happened.
     await add("50000000-0000-4000-8000-000000000003", "planned", "70 minutes");
-    expect((await deccan())?.says).toBe("One with the anchor mentor this month, two is the target");
+    expect((await deccan())?.says).toBe("One more session needed this month");
     await ownerRows(`UPDATE mentor_assignments SET status = 'ended' WHERE startup_id = '${DECCAN}' AND kind = 'anchor'`);
     expect((await deccan())?.says).toBe("No anchor mentor yet");
   });

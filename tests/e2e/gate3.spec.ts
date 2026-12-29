@@ -4,7 +4,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { computeTotpCode } from "@/lib/crypto";
 import { readLocalInbox } from "@/lib/email";
 import { formatIstDate, istDay } from "@/lib/format";
-import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn } from "./helpers";
+import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn, shownAround } from "./helpers";
 
 test.afterEach(closePages);
 
@@ -127,13 +127,13 @@ test("mentor and founder homes start with what they owe, and clear when done", a
   const mentor = (await openAs(browser, own.mentor, phone)).page;
   await mentor.goto("/");
   await expect(mentor).toHaveURL(/\/home$/);
-  await expect(mentor.getByRole("heading", { level: 2 }).first()).toHaveText("To wrap up");
+  await expect(mentor.locator("main h2").first()).toHaveText("Notes to write");
   await checkPage(mentor, "mentor home", `${SHOTS}/home-mentor-owes-360.png`);
-  await mentor.getByRole("link", { name: "Wrap up: Kiln trial" }).click();
+  await mentor.getByRole("link", { name: "Write the notes: Kiln trial" }).click();
   await mentor.getByRole("button", { name: "No, they didn't come" }).click();
   await expect(mentor.getByText("The session is marked as missed.", { exact: false })).toBeVisible();
   await mentor.goto("/home");
-  await expect(mentor.getByText("Every session is wrapped up.")).toBeVisible();
+  await expect(mentor.getByText("You have written the notes of every session.")).toBeVisible();
 
   const founder = (await openAs(browser, own.founder, phone)).page;
   await founder.goto("/home");
@@ -152,7 +152,7 @@ test("a request goes from a founder to a mentor who accepts, and comes back when
   const need = "Need help writing a compliance checklist for hospital pilots.";
   const founder = (await openAs(browser, own.founder, phone)).page;
   await founder.goto("/home");
-  await founder.getByRole("link", { name: "Ask for help" }).click();
+  await founder.locator("main").getByRole("link", { name: "Ask for help" }).click();
   await founder.getByLabel("What do you need help with?").fill(need);
   await founder.getByRole("button", { name: "Ask for help" }).click();
   await expect(founder.getByText("AIC is looking for a mentor.")).toBeVisible();
@@ -533,13 +533,14 @@ test("a role change warns first, then signs the person out at once", async ({ br
   await theirs.goto("/home");
   await expect(theirs).toHaveURL(/\/sign-in/);
   await admin.goto("/people");
+  await admin.getByRole("region", { name: "Recent changes" }).locator("summary").click();
   await expect(admin.getByRole("row", { name: /Changed the role: person/ }).first()).toBeVisible();
 });
 
 test("a form sent before its page is ready keeps what was typed", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.route(/\.js(\?|$)/, (route) => route.abort());
-  for (const [url, label] of [["/startups/new", "Startup name"], ["/my-data", "Full name"], ["/sign-in?signedOut=1", "Email"]] as const) {
+  for (const [url, label] of [["/startups/new", "Startup name"], ["/my-data", "Full name"], ["/sign-in?signedOut=1", "Email address"]] as const) {
     if (url.startsWith("/sign-in")) await page.context().clearCookies();
     await page.goto(url);
     const field = page.getByLabel(label).first();
@@ -785,6 +786,7 @@ test("an invitation can be replaced and withdrawn, and never goes to someone who
   expect(notice.split("\n\n").length).toBeGreaterThan(4);
   await admin.getByRole("button", { name: "Withdraw: waiting@aic.test.invalid" }).click();
   await expect(row).toHaveCount(0);
+  await admin.getByRole("region", { name: "Recent changes" }).locator("summary").click();
   await expect(admin.getByRole("row", { name: /Withdrew: invitation/ })).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByText("This invitation is not valid")).toBeVisible();
@@ -797,6 +799,7 @@ test("emails follow the language switch, and a new code comes with one press", a
   await founder.getByRole("button", { name: "हिन्दी" }).click();
   await expect(founder.locator("html")).toHaveAttribute("lang", "hi");
   const visitor = await (await browser.newContext({ baseURL: "http://127.0.0.1:3010" })).newPage();
+  await visitor.context().addCookies([shownAround(own.founder)]);
   const email = "person380founder@aic.test.invalid";
   await visitor.goto("/sign-in");
   await visitor.locator("#signin-email").fill(email);
@@ -808,7 +811,7 @@ test("emails follow the language switch, and a new code comes with one press", a
   await visitor.getByRole("button", { name: "Send a new code" }).click();
   await expect.poll(() => latestEmailText(email)).not.toBe(before);
   await visitor.locator("#signin-code").fill(/\b(\d{6})\b/.exec(latestEmailText(email))?.[1] ?? "");
-  await visitor.getByRole("button", { name: "Verify and sign in" }).click();
+  await visitor.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(visitor).toHaveURL(/\/home$/);
 });
 

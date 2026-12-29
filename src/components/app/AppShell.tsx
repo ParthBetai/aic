@@ -4,7 +4,7 @@ import { PageTitle } from "@/components/ui/AppHeader";
 import type { PageContext } from "@/features/auth/guard";
 import { countWaiting } from "@/features/today/waiting";
 import { withUserDb } from "@/lib/db";
-import { TellWaiting, type WaitingCounts } from "@/lib/waiting";
+import { TellWaiting } from "@/lib/waiting";
 
 export interface AppShellProps {
   /** Notes for this session can be sent from this page. */
@@ -13,7 +13,7 @@ export interface AppShellProps {
   /** What the browser tab and a screen reader call this page. */
   title: string;
   /** From a page that has counted already. */
-  waiting?: WaitingCounts;
+  waiting?: number;
   children: ReactNode;
 }
 
@@ -23,7 +23,7 @@ export async function AppShell({ page, title, children, waiting: counted, canSen
   return (
     <>
       <PageTitle>{title}</PageTitle>
-      <TellWaiting {...waiting} />
+      <TellWaiting n={waiting} />
       <LiveWatch
         userId={user.id}
         pulse={page.pulse}

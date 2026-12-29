@@ -36,7 +36,7 @@ export default async function DataRequestsPage() {
       <div className="title-row">
         <h1>{dict.nav.dataRequests}</h1>
       </div>
-      <Panel id="queue" title={text.queueCaption}>
+      <Panel id="queue" title={text.queueCaption} about={dict.panels.queue}>
         {requests.length === 0 ? <p>{text.queueEmpty}</p> : null}
         {requests.length > 0 ? (
           <DataTable
@@ -59,7 +59,7 @@ export default async function DataRequestsPage() {
                 header: dict.common.status,
                 render: (row) =>
                   row.closedAt ? (
-                    <Tag tone="active">
+                    <Tag>
                       {fill(row.status === "completed" ? text.doneOn : text.refusedOn, { date: formatIstDate(row.closedAt, locale) })}
                     </Tag>
                   ) : (
@@ -73,8 +73,7 @@ export default async function DataRequestsPage() {
         ) : null}
       </Panel>
 
-      <Panel id="retention" title={text.retention}>
-        <p>{text.retentionIntro}</p>
+      <Panel id="retention" title={text.retention} about={text.retentionIntro}>
         <div>
           {retention.rules.map((rule) => (
             <Disclosure key={rule.id} summary={fill(nameOf(text.retentionRules, rule.recordType), { n: rule.days })}>
@@ -132,7 +131,7 @@ function NoticeSection({
 }) {
   const text = dict.privacy;
   return (
-    <Panel id="notice" title={dict.auth.noticeHeading}>
+    <Panel id="notice" title={dict.auth.noticeHeading} about={dict.panels.notice}>
       <p>
         {current ? fill(text.noticeCurrent, { version: current }) : text.noticeNone} <AppLink href="/notice">{text.readNotice}</AppLink>
       </p>

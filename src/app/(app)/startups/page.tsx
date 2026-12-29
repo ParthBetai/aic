@@ -8,8 +8,7 @@ import { listStartups, nextSessionByStartup } from "@/features/startups/repo";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime, istDay } from "@/lib/format";
 
-export default async function StartupsPage({ searchParams }: { searchParams: Promise<{ starred?: string }> }) {
-  const starredOnly = (await searchParams).starred === "1";
+export default async function StartupsPage() {
   const page = await requirePage();
   const { dict, user } = page;
   const month = istDay().slice(0, 7);
@@ -43,8 +42,7 @@ export default async function StartupsPage({ searchParams }: { searchParams: Pro
       {rows.length > 0 ? (
         <StartupList
           userId={user.id}
-          starredOnly={starredOnly}
-          starText={{ star: dict.journeys.star, only: dict.frame.starred }}
+          about={dict.panels.startupList}
           month={month}
           rows={rows}
           labels={dict.startups}

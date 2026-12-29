@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
-import styles from "@/components/ui/ui.module.css";
+import { Panel } from "@/components/ui/Panel";
 import { MfaForm } from "@/components/auth/MfaForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { beginMfaEnrollment, getCurrentSessionUser } from "@/features/auth/service";
@@ -29,12 +29,12 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
       <PageTitle>{dict.auth.mfaRequiredTitle}</PageTitle>
       <AppHeader locale={locale} />
       <main id="main-content" className="shell-main lone">
-        <div className="stack-8">
-          <h1 tabIndex={-1} style={{ textWrap: "balance" }}>
-            {enrollment.alreadyEnrolled ? dict.auth.mfaRequiredTitle : dict.auth.mfaEnrollTitle}
-          </h1>
-        </div>
-        <div className={styles.panel}>
+        <h1 tabIndex={-1}>{dict.auth.mfaRequiredTitle}</h1>
+        <Panel
+          id="second"
+          title={enrollment.alreadyEnrolled ? dict.auth.mfaCodeTitle : dict.auth.mfaEnrollTitle}
+          about={enrollment.alreadyEnrolled ? dict.auth.mfaWhy : dict.auth.mfaEnrollIntro}
+        >
           <MfaForm
             next={next}
             labels={dict.auth}
@@ -43,7 +43,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
             qrDataUrl={enrollment.qrDataUrl}
             secretBase32={enrollment.secretBase32}
           />
-        </div>
+        </Panel>
       </main>
     </div>
   );

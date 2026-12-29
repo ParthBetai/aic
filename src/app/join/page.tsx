@@ -52,14 +52,14 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
           </Message>
         ) : (
           <>
-            <Panel id="notice" title={dict.auth.noticeHeading}>
+            <Panel id="notice" title={dict.panels.noticeReadTitle} about={dict.panels.noticeRead}>
               <p className="muted-text">
                 {dict.auth.noticeVersionLabel}: {lookup.noticeVersion}
               </p>
               <p className={`${styles.userText} ${styles.card}`}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
             </Panel>
 
-            <div className={styles.panel}>
+            <Panel id="details" title={dict.privacy.details} about={dict.panels.joinForm}>
               <JoinForm
                 token={token}
                 noticeVersion={lookup.noticeVersion ?? ""}
@@ -67,7 +67,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
                 labels={dict.auth}
                 requiredText={dict.common.required}
               />
-            </div>
+            </Panel>
           </>
         )}
       </main>

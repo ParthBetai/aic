@@ -6,21 +6,24 @@ import { usePathname } from "next/navigation";
 export interface NavItem {
   href: string;
   label: string;
+  /** What is there, in a line, for the walkthrough. */
+  about?: string;
   /** Other addresses that belong to this part of the app. */
   also?: ReadonlyArray<string>;
 }
 
 /** The menu stays while pages change, so it follows the address by itself. */
-export function NavLinks({ items, label }: { items: ReadonlyArray<NavItem>; label: string }) {
+export function NavLinks({ items, label, guide }: { items: ReadonlyArray<NavItem>; label: string; guide: string }) {
   const path = usePathname();
   const isHere = ({ href, also = [] }: NavItem) => [href, ...also].some((start) => path === start || path.startsWith(`${start}/`));
   return (
-    <nav aria-label={label} className="header-nav">
+    <nav aria-label={label} className="header-nav" data-guide={guide}>
       <ul className="nav-list">
         {items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
+              data-about={item.about}
               aria-current={isHere(item) ? "page" : undefined}
               className={["nav-link", isHere(item) ? "nav-link-on" : ""].filter(Boolean).join(" ")}
             >

@@ -56,7 +56,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       })),
     ];
     return (
-      <Panel key={split ?? "total"} id={split ?? "total"} title={caption}>
+      <Panel key={split ?? "total"} id={split ?? "total"} title={caption} about={dict.panels.counts}>
         <DataTable
           id={`counts-${split ?? "total"}`}
           caption={caption}
@@ -88,17 +88,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </ButtonLink>
         </nav>
       </div>
-      <div className={styles.panel}>
+      <Panel id="how" title={dict.panels.reportIntroTitle} about={text.note}>
         <p className="print-only">
           {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
             name: user.fullName,
             date: formatIstDate(new Date(), dict.brand.dateLocale),
           })}
         </p>
-        <p>{text.note}</p>
         <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
-      </div>
-      <Panel id="notes" title={text.notesTitle}>
+      </Panel>
+      <Panel id="notes" title={text.notesTitle} about={dict.panels.reportNotes}>
         {notes.length === 0 ? <p className="muted-text">{text.notesEmpty}</p> : null}
         {notes.map((note) => (
           <div key={note.scope} className={`stack-4 ${styles.card}`}>

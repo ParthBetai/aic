@@ -1,0 +1,158 @@
+.wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  border: var(--border-edge);
+  border-radius: var(--radius-control);
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.caption {
+  text-align: left;
+  font-weight: 600;
+  padding: var(--space-12) var(--space-16);
+  border-block-end: var(--border-edge);
+}
+
+.th {
+  text-align: left;
+  font-weight: 600;
+  font-size: var(--text-16);
+  color: var(--ink);
+  padding: var(--space-12) var(--space-16);
+  border-bottom: var(--border-edge);
+  background: var(--bar);
+  white-space: nowrap;
+}
+
+.thNumeric {
+  text-align: right;
+}
+
+.rowHeader,
+.td {
+  text-align: left;
+  font-weight: 400;
+  padding: var(--space-12) var(--space-16);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.rowHeader {
+  min-width: 9.5rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.table tbody tr + tr > * {
+  border-top: var(--border-edge);
+}
+
+.tdNumeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tdNowrap {
+  white-space: nowrap;
+}
+
+/* These words are short and fixed, and would only break in an awkward place. */
+.td :global(.tag) {
+  white-space: nowrap;
+}
+
+.attention > * {
+  background: var(--attention);
+}
+
+/* A 44px target around the names without making the rows taller. */
+.td a,
+.rowHeader a {
+  display: inline-block;
+  min-width: var(--control-min-h);
+  max-width: 100%;
+  padding-block: 10px;
+  margin-block: -10px;
+}
+
+@container (600px <= width < 760px) {
+  .table {
+    font-size: var(--text-16);
+  }
+
+  .th,
+  .rowHeader,
+  .td {
+    padding-inline: var(--space-8);
+  }
+}
+
+/* A name that opens its record: told by its place and a faint line, not by colour. */
+.rowHeader a {
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+/* Too narrow for columns: each record becomes a bar with its name, and a line for each fact. */
+@container (width < 600px) {
+  .table,
+  .caption,
+  .table thead,
+  .table tbody,
+  .table tr,
+  .rowHeader,
+  .td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody tr {
+    padding-block-end: var(--space-8);
+  }
+
+  .table tbody tr + tr {
+    border-top: var(--border-edge);
+  }
+
+  .table tbody tr + tr > * {
+    border-top: 0;
+  }
+
+  .rowHeader {
+    min-width: 0;
+    margin-block-end: var(--space-8);
+    border-bottom: var(--border-edge);
+    background: var(--bar);
+  }
+
+  .attention {
+    background: var(--attention);
+  }
+
+  .td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-12);
+    min-height: 44px;
+    padding: var(--space-4) var(--space-16);
+    text-align: right;
+  }
+
+  .td::before {
+    content: attr(data-label);
+    font-size: var(--text-16);
+    color: var(--muted);
+    text-align: left;
+  }
+}

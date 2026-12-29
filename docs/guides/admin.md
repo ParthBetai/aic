@@ -4,13 +4,17 @@ You see everything, invite people, and decide who mentors whom.
 
 **Signing in.** Enter your email and the six-digit code we send you. Then enter the code from your authenticator app. Keep your recovery codes somewhere safe. Each works once if you lose your phone.
 
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around in the bar at the side. On a phone, that bar is at the end of the page.
+
 **Today** lists what waits for you, the most serious first: requests to approve, sessions nobody has answered, and requests about personal data.
 
-**Journeys** shows each startup with its mentors and next steps, joined by lines. A red line is late. A plus means that something is still missing.
+**Progress** shows one startup at a time.
 
-- To act, pick a card under New tasks and then the row it is for, or drag it there. The three dots on a row offer the same.
-- Press a person at the top to see only their startups. The number is what waits on them, red when some of it is late.
-- Below are this month's sessions. A star keeps one at the top on this device.
+1. Press the startup in box 1. What is late comes first.
+2. Box 2 shows who helps it. A plus means that a mentor is still missing.
+3. Box 3 shows what to do next, the most urgent first, with a button for each. A red line is late.
+
+Below are this month's sessions and the people who are late.
 
 | To do this | Go to |
 | --- | --- |

@@ -5,85 +5,55 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-16);
-  justify-items: center;
-}
-
-.rings > li {
-  width: 100%;
-  max-width: 236px;
 }
 
 .rings a {
-  position: relative;
-  display: block;
-  border-radius: var(--radius-pill);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-12);
+  height: 100%;
+  padding: var(--space-16) var(--space-8);
+  border: var(--border-edge);
+  border-radius: var(--radius-control);
   color: var(--ink);
+  text-align: center;
   text-decoration: none;
 }
 
-.first {
-  --tone: var(--maroon);
+.rings a:hover {
+  background: var(--surface-subtle);
 }
 
-.second {
-  --tone: var(--red);
+.rings a > :last-child > strong {
+  display: block;
+  font-size: var(--text-20);
 }
 
-.rings svg {
+.ring {
+  position: relative;
+  width: 100%;
+  max-width: 180px;
+}
+
+.ring svg {
   display: block;
   width: 100%;
 }
 
-.rings circle {
+.ring circle {
   fill: none;
-  stroke-width: 52;
-}
-
-.track {
   stroke: var(--track);
+  stroke-width: 30;
 }
 
-.part {
-  stroke: var(--tone);
+.ring .part {
+  stroke: var(--maroon);
 }
 
-.rings a:hover .part {
-  stroke-width: 56;
-}
-
-.name {
-  position: absolute;
-  inset: 11% 0 auto;
-  color: #ffffff;
-  font-size: var(--text-14);
-  font-weight: 500;
-  text-align: center;
-}
-
-.bubble {
-  position: absolute;
-  inset-block-start: 4%;
-  inset-inline-start: 4%;
-  display: grid;
-  place-items: center;
-  min-width: 48px;
-  height: 48px;
-  padding-inline: var(--space-8);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  font-size: var(--text-18);
-  font-weight: 500;
-}
-
-.share {
+.ring strong {
   position: absolute;
   inset: 0;
-  margin: auto;
   display: grid;
   place-content: center;
-  width: 44%;
-  height: 44%;
-  font-size: var(--text-14);
-  line-height: 1.35;
-  text-align: center;
+  font-size: var(--text-32);
 }

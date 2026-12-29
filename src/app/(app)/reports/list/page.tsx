@@ -10,6 +10,7 @@ import { listCohorts, listStartups, type Stage, type Vertical } from "@/features
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatMonth } from "@/lib/format";
+import { Panel } from "@/components/ui/Panel";
 
 interface Query {
   month?: string;
@@ -49,7 +50,7 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
           {text.back}
         </ButtonLink>
       </div>
-      <div className={styles.panel}>
+      <Panel id="list" title={dict.sessions.title} about={dict.panels.countList}>
         {rows.length > 0 ? (
           <SessionTable
             id="report-list"
@@ -60,7 +61,7 @@ export default async function ReportListPage({ searchParams }: { searchParams: P
         ) : (
           <p>{fill(text.listCaption, { n: 0, month: formatMonth(month, dict.brand.dateLocale) })}</p>
         )}
-      </div>
+      </Panel>
     </AppShell>
   );
 }

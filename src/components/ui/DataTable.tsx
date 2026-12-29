@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "@/components/ui/ui.module.css";
+import styles from "@/components/ui/table.module.css";
 
 export interface TableColumn<T> {
   key: string;
@@ -20,8 +20,6 @@ export interface DataTableProps<T> {
   rows: ReadonlyArray<T>;
   getRowKey: (row: T) => string;
   isRowAttention?: (row: T) => boolean;
-  /** A button before each row, such as a star. */
-  lead?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
@@ -32,23 +30,21 @@ export function DataTable<T>({
   rows,
   getRowKey,
   isRowAttention,
-  lead,
 }: DataTableProps<T>) {
   const captionId = `${id}-caption`;
   return (
-    <div tabIndex={0} role="group" aria-labelledby={captionId} className={styles.tableWrapper}>
+    <div tabIndex={0} role="group" aria-labelledby={captionId} className={styles.wrapper}>
       <table className={styles.table}>
-        <caption id={captionId} className={captionHidden ? "visually-hidden" : styles.tableCaption}>
+        <caption id={captionId} className={captionHidden ? "visually-hidden" : styles.caption}>
           {caption}
         </caption>
         <thead>
           <tr>
-            {lead ? <td className={styles.tableLead} /> : null}
             {columns.map((col) => (
               <th
                 key={col.key}
                 scope="col"
-                className={[styles.tableTh, col.numeric ? styles.tableThNumeric : ""]
+                className={[styles.th, col.numeric ? styles.thNumeric : ""]
                   .filter(Boolean)
                   .join(" ")}
               >
@@ -61,18 +57,17 @@ export function DataTable<T>({
           {rows.map((row) => {
             const attention = isRowAttention ? isRowAttention(row) : false;
             return (
-              <tr key={getRowKey(row)} className={attention ? styles.tableRowAttention : undefined}>
-                {lead ? <td className={styles.tableLead}>{lead(row)}</td> : null}
+              <tr key={getRowKey(row)} className={attention ? styles.attention : undefined}>
                 {columns.map((col) =>
                   col.isRowHeader ? (
-                    <th key={col.key} scope="row" className={styles.tableRowHeader}>
+                    <th key={col.key} scope="row" className={styles.rowHeader}>
                       {col.render(row)}
                     </th>
                   ) : (
                     <td
                       key={col.key}
                       data-label={col.header}
-                      className={[styles.tableTd, col.numeric ? styles.tableTdNumeric : "", col.nowrap ? styles.tableTdNowrap : ""]
+                      className={[styles.td, col.numeric ? styles.tdNumeric : "", col.nowrap ? styles.tdNowrap : ""]
                         .filter(Boolean)
                         .join(" ")}
                     >

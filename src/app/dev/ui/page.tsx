@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
@@ -86,7 +85,7 @@ export default async function UiShowcasePage() {
     {
       key: "status",
       header: t.tableHeaders.status,
-      render: (row) => <Tag tone={row.attention ? "attention" : "active"}>{row.statusLabel}</Tag>,
+      render: (row) => <Tag tone={row.attention ? "attention" : "neutral"}>{row.statusLabel}</Tag>,
     },
   ];
 
@@ -109,7 +108,7 @@ export default async function UiShowcasePage() {
           <p className="muted-text">{t.pageIntro}</p>
         </div>
 
-        <Panel id="buttons" title={t.buttonsHeading}>
+        <Panel id="buttons" title={t.buttonsHeading} about={t.pageIntro}>
           <div className="row-wrap">
             <Button variant="primary">{t.primaryButton}</Button>
             <Button variant="secondary">{t.secondaryButton}</Button>
@@ -125,12 +124,10 @@ export default async function UiShowcasePage() {
           <div className="row-wrap">
             <Tag tone="neutral">{t.tags.neutral}</Tag>
             <Tag tone="attention">{t.tags.attention}</Tag>
-            <Tag tone="active">{t.tags.active}</Tag>
-            <Tag tone="error">{t.tags.error}</Tag>
           </div>
         </Panel>
 
-        <Panel id="initials" title={t.initialsHeading}>
+        <Panel id="initials" title={t.initialsHeading} about={t.pageIntro}>
           <div className="row-wrap">
             <Initials name="Sunita Rao" />
             <span>Sunita Rao</span>
@@ -139,7 +136,7 @@ export default async function UiShowcasePage() {
           </div>
         </Panel>
 
-        <Panel id="forms" title={t.formsHeading}>
+        <Panel id="forms" title={t.formsHeading} about={t.pageIntro}>
           <div className="stack-16" style={{ maxWidth: "560px" }}>
             <TextField
               id="demo-startup-name"
@@ -165,7 +162,7 @@ export default async function UiShowcasePage() {
           </div>
         </Panel>
 
-        <Panel id="tables" title={t.tableHeading}>
+        <Panel id="tables" title={t.tableHeading} about={t.pageIntro}>
           <DataTable
             id="demo-startups"
             caption={t.tableCaption}
@@ -176,7 +173,7 @@ export default async function UiShowcasePage() {
           />
         </Panel>
 
-        <Panel id="messages" title={t.messagesHeading}>
+        <Panel id="messages" title={t.messagesHeading} about={t.pageIntro}>
           <Message tone="info">{t.messageInfo}</Message>
           <Message tone="success" action={<Button variant="secondary">{dict.common.undo}</Button>}>
             {t.messageSuccess}
@@ -187,7 +184,7 @@ export default async function UiShowcasePage() {
           </Message>
         </Panel>
 
-        <Panel id="states" title={t.statesHeading}>
+        <Panel id="states" title={t.statesHeading} about={t.pageIntro}>
           <EmptyState title={t.emptyStateTitle} body={t.emptyStateBody} action={<Button variant="primary">{t.emptyStateAction}</Button>} />
           <Message tone="error" title={t.noPermissionTitle}>
             {t.noPermissionBody}
@@ -197,19 +194,6 @@ export default async function UiShowcasePage() {
             <div className="skeleton-line" style={{ width: "45%" }} />
             <div className="skeleton-line" style={{ width: "80%" }} />
             <div className="skeleton-line" style={{ width: "65%" }} />
-          </div>
-        </Panel>
-
-        <Panel id="dialog" title={t.dialogHeading}>
-          <div>
-            <ConfirmDialog
-              triggerLabel={t.dialogOpenButton}
-              title={t.dialogTitle}
-              body={t.dialogBody}
-              keepLabel={t.dialogKeepButton}
-              confirmLabel={t.dialogConfirmButton}
-              destructive
-            />
           </div>
         </Panel>
       </main>

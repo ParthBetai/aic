@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { guideCookie } from "@/lib/guide";
 import { checkPage, closePages, collectConsoleErrors, openAs, ownerQuery } from "./helpers";
 
 test.afterEach(closePages);
@@ -43,105 +44,57 @@ async function ownStartup(n: number, name: string) {
   return { manager, mentor, founder, startup, late, action: action?.id };
 }
 
-test("a manager gives tasks to rows by clicking, by dragging and from a row's own menu", async ({ browser }) => {
+const PROGRESS = "Progress of each startup";
+
+test("a manager deals with what comes next from the buttons in each row", async ({ browser }) => {
   const own = await ownStartup(500, "Millet Test");
   const { page } = await openAs(browser, own.manager, desktop);
   const errors = collectConsoleErrors(page);
   await page.goto("/journeys");
-  const row = (words: string) => page.getByRole("region", { name: "Next steps" }).getByRole("listitem").filter({ hasText: words });
-  await checkPage(page, "board", `${SHOTS}/board-en-1440.png`);
+  await expect(page.getByRole("heading", { level: 1, name: PROGRESS })).toBeVisible();
+  const steps = page.getByRole("region", { name: "3. What to do next" });
+  const row = (words: string) => steps.getByRole("listitem").filter({ hasText: words });
+  await expect(row("Tank survey")).toContainText("Late");
+  await expect(page.locator("svg[class*=lines] path").first()).toHaveAttribute("d", /^M.*H.*V.*H/);
+  await checkPage(page, "progress", `${SHOTS}/progress-en-1440.png`);
 
-  const remind = page.getByRole("button", { name: "Send a reminder", exact: true });
-  await remind.click();
-  await expect(remind).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Now choose a row. This fits 1.")).toBeVisible();
-  await page.getByRole("button", { name: "Send a reminder: Tank survey" }).hover();
-  await expect(page.locator("svg[class*=wire] path")).toHaveAttribute("d", /^M/);
-  await checkPage(page, "board with a task picked", `${SHOTS}/board-task-1440.png`);
-  await page.keyboard.press("Escape");
-  await expect(remind).toHaveAttribute("aria-pressed", "false");
-  await remind.click();
   await page.getByRole("button", { name: "Send a reminder: Tank survey" }).click();
   await expect(page.getByText("Test Mentor has been reminded.")).toBeFocused();
   expect(await ownerQuery("SELECT 1 FROM reminders WHERE session_id = $1", [own.late])).toHaveLength(1);
 
-  await page.getByRole("button", { name: "Mark done", exact: true }).dragTo(row("Order two filters"));
-  await expect(page.getByText("Done", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Mark done: Order two filters" }).click();
   await expect(row("Order two filters")).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row("Order two filters")).toBeVisible();
   expect(await ownerQuery("SELECT done_at FROM next_actions WHERE id = $1", [own.action])).toEqual([{ done_at: null }]);
 
-  await page.getByRole("button", { name: "What you can do: Tank survey" }).click();
-  await checkPage(page, "row menu", `${SHOTS}/board-menu-1440.png`);
-  await page.getByRole("button", { name: "They did not meet", exact: true }).first().click();
+  await page.getByRole("button", { name: "They did not meet: Tank survey" }).click();
   await expect(page.getByText("Marked as missed.")).toBeVisible();
   await expect(row("Tank survey")).toHaveCount(0);
 
-  // The buttons on a startup's card, by mouse: its own link lies over the whole card.
-  await page.getByRole("button", { name: "Schedule a session", exact: true }).click();
-  await page.getByRole("link", { name: "Schedule a session: Millet Test" }).click();
-  await expect(page).toHaveURL(`/sessions/new?startup=${own.startup}`);
-  await page.goBack();
-  const board = (await openAs(browser, own.manager, { ...phone, isMobile: true, hasTouch: true })).page;
-  await board.goto("/journeys");
-  await board.getByRole("button", { name: "Schedule a session", exact: true }).tap();
-  await expect(board.getByRole("link", { name: "Schedule a session: Millet Test" })).toBeInViewport();
+  // An email that did not go out must not look like one that did.
+  await page.route("**/api/actions/*", (route) => route.fulfill({ json: { notice: "Saved, but the email did not go out." } }));
+  await page.getByRole("button", { name: "Mark done: Order two filters" }).click();
+  await expect(page.getByText("Saved, but the email did not go out.")).toBeFocused();
 
-  await page.getByRole("button", { name: "Schedule a session", exact: true }).click();
-  await page.getByRole("link", { name: "Schedule a session: Test Mentor" }).click();
-  await expect(page.getByLabel("Startup and mentor")).not.toHaveValue("");
+  await page.getByRole("link", { name: "Schedule a session: No session planned with Test Mentor" }).click();
+  await expect(page).toHaveURL(new RegExp(`/sessions/new\\?startup=${own.startup}&with=`));
   expect(errors).toEqual([]);
 });
 
-test("work that is folded away can be found, by unfolding it and by its person, and bad news about an email is passed on", async ({ browser }) => {
-  const own = await ownStartup(530, "Ragi Test");
-  const helper = person(533);
-  await ownerQuery(`INSERT INTO profiles (id, full_name, role, status, adult_confirmed_at) VALUES ($1, 'Zed Helper', 'founder', 'active', now())`, [helper]);
-  await ownerQuery(`INSERT INTO startup_members (startup_id, founder_id) VALUES ($1, $2)`, [own.startup, helper]);
-  await ownerQuery(`INSERT INTO next_actions (session_id, action, owner_id, due_on) SELECT session_id, 'Paint the shed', $2, CURRENT_DATE + 20 FROM next_actions WHERE id = $1`, [own.action, helper]);
-  const { page } = await openAs(browser, own.manager, desktop);
-  await page.goto("/journeys");
-  const startups = page.getByRole("region", { name: /^Startups/ }).getByRole("listitem");
-  const hidden = page.getByRole("link", { name: "Paint the shed" });
-  await expect(startups).toHaveCount(1);
-  await expect(hidden).toHaveCount(0);
-  await page.getByRole("button", { name: "Zed Helper, 1 to do" }).click();
-  await expect(startups).toHaveCount(1);
-  await page.getByRole("button", { name: "2 more" }).click();
-  await expect(hidden).toBeVisible();
-  await expect(page.locator("a:focus")).toHaveCount(1);
-  await page.getByRole("button", { name: "What you can do: Paint the shed" }).click();
-  await page.getByRole("listitem").filter({ hasText: "Paint the shed" }).getByRole("button", { name: "Mark done", exact: true }).click();
-  // That was all Zed had to do. The board goes back to everyone instead of standing empty.
-  await expect(page.getByRole("button", { name: /^Zed Helper/ })).toHaveCount(0);
-  await expect(startups).toHaveCount(1);
-
-  await page.route("**/nudge", (route) => route.fulfill({ json: { message: "ok", notice: "Saved, but the email did not go out." } }));
-  await page.getByRole("button", { name: "What you can do: Tank survey" }).click();
-  await page.getByRole("listitem").filter({ hasText: "Tank survey" }).getByRole("button", { name: "Send a reminder", exact: true }).click();
-  await expect(page.getByText("Saved, but the email did not go out.")).toBeFocused();
-});
-
-test("the board shows one person's startups, and the next ones", async ({ browser }) => {
+test("pressing a startup shows who helps it and what comes next", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.goto("/journeys");
-  const startups = page.getByRole("region", { name: /^Startups/ }).getByRole("listitem");
-  await expect(startups).toHaveCount(2);
-  const first = await startups.first().innerText();
-  await page.getByRole("button", { name: "Startups after these" }).click();
-  await expect(startups.first()).not.toHaveText(first);
-  const someone = page.getByRole("group", { name: "Show one person's startups" }).getByRole("button").first();
-  await someone.click();
-  await expect(someone).toHaveAttribute("aria-pressed", "true");
-  await expect(startups.first()).toBeVisible();
-  const name = (await someone.locator("span").last().innerText()).split(",")[0] ?? "";
-  await expect(page.locator("[class*=columns]")).toContainText(name);
+  const deccan = page.getByRole("button", { name: /^Deccan Folklore Studio/ });
+  await deccan.click();
+  await expect(deccan).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "2. Who helps Deccan Folklore Studio" })).toContainText("Vikram Mehta");
+  await expect(page.getByRole("region", { name: "3. What to do next for Deccan Folklore Studio" })).toContainText("Release calendar review");
 });
 
-test("a founder's board keeps back the mentor AIC has only asked, and another founder's work", async ({ browser }) => {
+test("a founder's page keeps back the mentor AIC has only asked, and other startups", async ({ browser }) => {
   const own = await ownStartup(510, "Sorghum Test");
-  const [request] = [crypto.randomUUID()];
+  const request = crypto.randomUUID();
   await ownerQuery(
     `INSERT INTO specialist_requests (id, startup_id, need, requested_by, proposed_mentor_id, status) VALUES ($1, $2, 'Seed law papers', $3, $4, 'approved')`,
     [request, own.startup, own.founder, person(13)]
@@ -157,8 +110,8 @@ test("a founder's board keeps back the mentor AIC has only asked, and another fo
     await page.goto("/journeys");
     await expect(page.getByText("Seed law papers")).toBeVisible();
     expect(await page.content()).not.toMatch(/Meera|Kaveri|Narmada/);
-    await expect(page.getByRole("button", { name: "Send a reminder" })).toHaveCount(0);
-    await checkPage(page, `founder board ${theme}`, `${SHOTS}/board-founder-${theme}-${view.viewport.width}.png`);
+    await expect(page.getByRole("button", { name: /^Send a reminder/ })).toHaveCount(0);
+    await checkPage(page, `founder progress ${theme}`, `${SHOTS}/progress-founder-${theme}-${view.viewport.width}.png`);
   }
 });
 
@@ -177,58 +130,118 @@ test("dark colours stay readable on every kind of page, and stay chosen", async 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
-test("the frame stays while pages change, tells what waits, and its buttons work", async ({ browser }) => {
+test("the frame stays while pages change, says how much waits, and its buttons work", async ({ browser }) => {
   const own = await ownStartup(520, "Barley Test");
-  const { page, context } = await openAs(browser, own.manager, desktop);
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/today");
+  const { page } = await openAs(browser, own.manager, desktop);
+  await page.goto("/startups");
   await page.locator("header").evaluate((header) => header.setAttribute("data-same", "yes"));
-  await expect(page.getByRole("link", { name: "Waiting for you: 1" })).toBeVisible();
-  await page.getByRole("link", { name: "Needs an update: 1" }).click();
-  await expect(page).toHaveURL(/\/today#decisions-heading$/);
+  const bar = page.getByRole("navigation", { name: "Quick actions" });
+  await bar.getByRole("link", { name: "Waiting for you 1" }).click();
+  await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole("region", { name: "Waiting for you" })).toContainText("Tank survey");
-
-  const menu = page.getByRole("navigation", { name: "Primary" });
-  await menu.getByRole("link", { name: "Startups" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Startups" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Startups" })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("header")).toHaveAttribute("data-same", "yes");
+  await expect(page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
 
-  const buttons = page.getByRole("navigation", { name: "Quick buttons" });
-  await buttons.getByRole("button", { name: "Copy a link to this page" }).click();
-  await expect(page.getByText("Link copied.", { exact: false })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/startups$/);
-
-  await page.getByRole("button", { name: "Star Barley Test" }).click();
-  await buttons.getByRole("link", { name: "Starred startups" }).click();
-  await expect(page).toHaveURL(/starred=1/);
-  await expect(page.locator("tbody tr")).toHaveCount(1);
-  await page.getByRole("button", { name: "Star Barley Test" }).click();
-  await expect(page.getByRole("heading", { name: "No startup matches" })).toBeVisible();
-
-  await page.getByRole("link", { name: "Search startups" }).click();
+  await bar.getByRole("link", { name: "Find a startup" }).click();
   await expect(page.getByLabel("Search by name")).toBeFocused();
   await expect(page).toHaveURL(/#startup-search$/);
-  await buttons.getByRole("button", { name: "Go back" }).click();
-  await expect(page).toHaveURL(/starred=1/);
+  await bar.getByRole("button", { name: "Go back" }).click();
+  await expect(page).toHaveURL(/\/today$/);
 
   // A report that leaves the app is written down, whichever button did it.
+  const printed = async (on: typeof page) => {
+    await on.evaluate(() => {
+      window.print = () => document.body.setAttribute("data-printed", "yes");
+    });
+    await on.getByRole("button", { name: "Print this page" }).click();
+    await expect(on.locator("body")).toHaveAttribute("data-printed", "yes");
+  };
   await page.goto("/reports");
-  await page.evaluate(() => {
-    window.print = () => document.body.setAttribute("data-printed", "yes");
-  });
-  await buttons.getByRole("button", { name: "Print or save this page" }).click();
-  await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
+  await printed(page);
   expect(await ownerQuery("SELECT 1 FROM audit_log WHERE actor_id = $1 AND action = 'report_exported'", [own.manager])).toHaveLength(1);
 
   // A founder prints their own list without being asked for a right only AIC has.
   const founder = (await openAs(browser, own.founder, desktop)).page;
   await founder.goto("/journeys");
-  await founder.getByRole("link", { name: /^Held, / }).click();
+  await founder.getByRole("link", { name: /^Held \d/ }).click();
   await expect(founder.getByRole("heading", { level: 1 })).toContainText("Held");
-  await founder.evaluate(() => {
-    window.print = () => document.body.setAttribute("data-printed", "yes");
+  await printed(founder);
+});
+
+for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
+  test(`a first visit is shown around, part by part, at ${view.viewport.width} in ${lang}`, async ({ browser }) => {
+    const { page, context } = await openAs(browser, person(1), view, lang);
+    await context.clearCookies({ name: guideCookie(person(1)) });
+    const errors = collectConsoleErrors(page);
+    await page.goto("/today");
+    const card = page.getByRole("dialog");
+    await expect(card).toBeVisible();
+    const heard: string[] = [];
+    for (let step = 0; step < 20; step += 1) {
+      heard.push(await card.getByRole("heading").innerText());
+      expect((await card.locator("#guide-text").innerText()).length).toBeGreaterThan(10);
+      if (step === 5) await checkPage(page, `walkthrough ${lang}`, `${SHOTS}/walkthrough-${lang}-${view.viewport.width}.png`);
+      const next = card.getByRole("button").first();
+      await expect(next).toBeInViewport();
+      // The card never lies over the beginning of what it talks about.
+      if (step > 0) {
+        const [part, words] = await Promise.all(["_frame", "_card"].map((box) => card.locator(`[class*=${box}]`).boundingBox()));
+        expect((part?.y ?? 999) + Math.min(part?.height ?? 0, 90), heard.at(-1)).toBeLessThanOrEqual((words?.y ?? 0) + 1);
+      }
+      const isLast = (await next.innerText()) === (lang === "en" ? "Finish" : "समाप्त करें");
+      await next.click();
+      if (isLast) break;
+    }
+    await expect(card).toHaveCount(0);
+    await expect(page.locator("main h1")).toBeFocused();
+    // The top of the frame, then every panel of the page, the side bar and the end, and nothing in the other language.
+    const panels = await page.locator("main section h2").allInnerTexts();
+    expect(heard.slice(4, -2)).toEqual(panels);
+    if (lang === "hi") expect(heard.filter((title) => !/\p{Script=Devanagari}/u.test(title) && !title.startsWith("Ananya"))).toEqual([]);
+    await page.reload();
+    await expect(page.locator("main h1")).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(card).toHaveCount(0);
+
+    // Going back while another page is being explained ends that, and it starts afresh when they return.
+    await page.getByRole("navigation").first().getByRole("link", { name: lang === "en" ? "Startups" : "स्टार्टअप" }).click();
+    await expect(card).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(card).toHaveCount(0);
+    await page.goForward();
+    await expect(card.getByRole("heading")).toHaveText(lang === "en" ? "Startups you can see" : /स्टार्टअप/);
+
+    // Stopping is for every page. The button brings it back.
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await page.goto("/people");
+    await expect(page.locator("main h1")).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(card).toHaveCount(0);
+    await page.getByRole("button", { name: lang === "en" ? "Show me around" : "मुझे सब दिखाएं" }).click();
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: lang === "en" ? "Stop the tour" : "दिखाना बंद करें" }).click();
+    await expect(card).toHaveCount(0);
+
+    // The next person at the same computer is new here, and sees it from the beginning.
+    const next = await openAs(browser, person(2), view, lang);
+    await context.addCookies((await next.context.cookies()).filter((cookie) => cookie.name.endsWith("aic_session")));
+    await page.goto("/today");
+    await expect(card.getByRole("heading")).toHaveText(lang === "en" ? "Welcome" : "स्वागत है");
+    expect(errors).toEqual([]);
   });
-  await founder.getByRole("button", { name: "Print or save this page" }).click();
-  await expect(founder.locator("body")).toHaveAttribute("data-printed", "yes");
+}
+
+test("the progress page prints the chosen startup and no loose lines", async ({ browser }) => {
+  const { page } = await openAs(browser, person(1), desktop);
+  await page.goto("/journeys");
+  await expect(page.locator("svg[class*=lines] path").first()).toBeAttached();
+  const chosen = await page.locator("button[aria-pressed=true]").innerText();
+  await page.emulateMedia({ media: "print" });
+  await page.setViewportSize({ width: 687, height: 1000 });
+  await expect(page.locator("button[aria-pressed=true]")).toBeVisible();
+  await expect(page.locator("button[aria-pressed=false]").first()).toBeHidden();
+  await expect(page.locator("svg[class*=lines]")).toBeHidden();
+  await expect(page.locator("main")).toContainText(chosen.split("\n")[0] ?? "");
 });

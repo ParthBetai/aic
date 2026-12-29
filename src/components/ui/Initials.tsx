@@ -1,5 +1,5 @@
 import { getInitials } from "@/lib/format";
-import styles from "@/components/ui/ui.module.css";
+import styles from "@/components/ui/initials.module.css";
 
 const COLOURS = 6;
 const colourOf = (name: string) => [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) % COLOURS;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildBoard, TASKS } from "@/features/journeys/board";
-import { bend, GAP_WIDTH, middleOf } from "@/features/journeys/lines";
 import type { JourneyAction, JourneyData, JourneySession } from "@/features/journeys/repo";
 import type { AssignmentRow } from "@/features/mentoring/repo";
 import type { RequestRow, RequestState } from "@/features/requests/repo";
@@ -52,7 +51,7 @@ describe("the journeys board", () => {
   it("puts what is late first, and keeps every row", () => {
     const actions = ["2020-01-01", "2030-01-01", "2030-01-02", "2030-01-03"].map((due, index) => action(`${index}`, "f1", due));
     const { steps } = buildBoard(data({ actions, sessions: [session("s1", "m1", { late: false })] }), admin, dict);
-    expect(steps.map((row) => row.title)).toEqual(["Action 0", "Session s1", "Action 1", "Action 2", "Action 3", "Schedule a session"]);
+    expect(steps.map((row) => row.title)).toEqual(["Action 0", "Session s1", "Action 1", "Action 2", "Action 3", "No session planned with Sunita Rao"]);
   });
 
   it("offers a task only where it can be done", () => {
@@ -72,20 +71,15 @@ describe("the journeys board", () => {
     }
   });
 
-  it("counts what waits on each person, late ones first", () => {
-    const { people } = buildBoard(data({ sessions: [session("s1", "m1"), session("s2", "m1", { late: false })], actions: [action("1", "f1", "2030-01-01")] }), admin, dict);
-    expect(people.map(({ name, todo, late }) => [name, todo, late])).toEqual([["Sunita Rao", 2, 1], ["Farhan", 1, 0]]);
-    const waitingOn = (state: RequestState) => buildBoard(data({ requests: [request(state)] }), admin, dict).people.map(({ name, todo }) => [name, todo]);
-    expect(waitingOn("asked")).toEqual([["Meera Secret", 1], ["Sunita Rao", 0]]);
-    // Only proposed: the admin has to decide, and the mentor knows nothing yet.
-    expect(waitingOn("approve")).toEqual([["Sunita Rao", 0]]);
-  });
-});
-
-describe("the lines between columns", () => {
-  it("start and end in the middle of their rows", () => {
-    expect(middleOf(0, 2, 340)).toBe(85);
-    expect(bend(85, 85, 20)).toBe(`M0 85H${GAP_WIDTH}`);
-    expect(bend(85, 34, 20)).toMatch(new RegExp(`^M0 85H10Q20 85 20 75V44Q20 34 30 34H${GAP_WIDTH}$`));
+  it("says what is late: at the startup, and with whom", () => {
+    const sessions = [session("s1", "m1"), session("s2", "m1", { late: false })];
+    const { people, startups } = buildBoard(data({ sessions, actions: [action("1", "f1", "2030-01-01")] }), admin, dict);
+    expect(people.map(({ name, todo, late }) => [name, todo, late])).toEqual([["Sunita Rao", 2, 1]]);
+    expect(startups[0]?.detail).toBe("Late: 1");
+    expect(buildBoard(data({}), admin, dict).startups[0]?.detail).toBe("On track");
+    // Only proposed, or not answered in time: the next move is AIC's, so no mentor is called late.
+    for (const state of ["approve", "unanswered"] as const) {
+      expect(buildBoard(data({ requests: [request(state)] }), admin, dict).people, state).toEqual([]);
+    }
   });
 });

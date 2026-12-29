@@ -1,20 +1,12 @@
 import { AppLink } from "@/components/ui/AppLink";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
-import { Tag, type TagTone } from "@/components/ui/Tag";
+import { Tag } from "@/components/ui/Tag";
 import type { Outcome, SessionRow } from "@/features/sessions/repo";
 import type { Dictionary } from "@/i18n/en";
 import { formatIstDateTime } from "@/lib/format";
 
-export const TONE: Record<Outcome, TagTone> = {
-  held: "active",
-  missed: "neutral",
-  to_come: "neutral",
-  needs_update: "attention",
-  cancelled: "neutral",
-};
-
 export function OutcomeTag({ outcome, dict }: { outcome: Outcome; dict: Dictionary }) {
-  return <Tag tone={TONE[outcome]}>{dict.values.outcome[outcome]}</Tag>;
+  return <Tag tone={outcome === "needs_update" ? "attention" : "neutral"}>{dict.values.outcome[outcome]}</Tag>;
 }
 
 export interface SessionTableProps {
@@ -41,21 +33,8 @@ export function SessionTable({ id, caption, captionHidden = false, rows, dict }:
       key: "status",
       header: dict.common.status,
       render: (row) =>
-        row.suggestedStartsAt ? (
-          <Tag tone="attention">{text.timeSuggested}</Tag>
-        ) : (
-          <OutcomeTag outcome={row.outcome} dict={dict} />
-        ),
+        row.suggestedStartsAt ? <Tag tone="attention">{text.timeSuggested}</Tag> : <OutcomeTag outcome={row.outcome} dict={dict} />,
     },
   ];
-  return (
-    <DataTable
-      id={id}
-      caption={caption}
-      captionHidden={captionHidden}
-      columns={columns}
-      rows={rows}
-      getRowKey={(row) => row.id}
-    />
-  );
+  return <DataTable id={id} caption={caption} captionHidden={captionHidden} columns={columns} rows={rows} getRowKey={(row) => row.id} />;
 }

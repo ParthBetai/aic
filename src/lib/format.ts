@@ -1,11 +1,4 @@
-import { APP_CONFIG } from "@/config/app";
-
-const indianCurrencyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
+import { TIME_ZONE } from "@/config/app";
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -14,7 +7,7 @@ function format(input: Date | string, dateLocale: string, options: Intl.DateTime
   const key = `${dateLocale}${Object.keys(options).join()}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: APP_CONFIG.defaultTimeZone, ...options });
+    formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: TIME_ZONE, ...options });
     formatters.set(key, formatter);
   }
   return formatter.format(new Date(input));
@@ -35,7 +28,7 @@ const clockOptions = (dateLocale: string): Intl.DateTimeFormatOptions => ({
  */
 export function formatInr(amount: bigint | number): string {
   const whole = typeof amount === "bigint" ? amount : BigInt(Math.trunc(amount));
-  return indianCurrencyFormatter.format(whole);
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(whole);
 }
 
 export const formatIstDate = (input: Date | string, dateLocale: string): string => format(input, dateLocale, DAY);

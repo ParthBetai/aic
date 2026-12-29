@@ -5,15 +5,18 @@ export function Disclosure({
   id,
   summary,
   about,
+  open,
   children,
 }: {
   id?: string;
   summary: string;
   about?: string;
+  /** Open from the start, for someone who has already said what they want. */
+  open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <details id={id} className="disclosure">
+    <details id={id} open={open} className="disclosure">
       <summary className="disclosure-summary" aria-label={about ? `${summary}: ${about}` : undefined}>{summary}</summary>
       <div className="stack-16 disclosure-body">{children}</div>
     </details>

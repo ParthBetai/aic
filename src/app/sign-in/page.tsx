@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { Message } from "@/components/ui/Message";
-import styles from "@/components/ui/ui.module.css";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
@@ -33,7 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <main id="main-content" className="shell-main lone">
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.signInTitle}</h1>
-          <p>{dict.auth.signInIntro}</p>
+          <p>{dict.auth.whatThisIs}</p>
         </div>
 
         {params.signedOut === "1" ? (
@@ -42,15 +41,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           </Message>
         ) : null}
 
-        <div className={styles.panel}>
-          <SignInForm
-            demo={isDemo ? DEMO_PEOPLE.map(({ role, email }) => ({ email, label: dict.roles[role] })) : []}
-            next={next}
-            secondStep={viaSignIn("/mfa", next)}
-            labels={dict.auth}
-            requiredText={dict.common.required}
-          />
-        </div>
+        <SignInForm
+          demo={isDemo ? DEMO_PEOPLE.map(({ role, email }) => ({ email, label: dict.roles[role] })) : []}
+          next={next}
+          secondStep={viaSignIn("/mfa", next)}
+          labels={dict.auth}
+          requiredText={dict.common.required}
+        />
 
         <p>
           <AppLink href="/notice">{dict.privacy.readNotice}</AppLink>

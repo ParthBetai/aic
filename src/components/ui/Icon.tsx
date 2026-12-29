@@ -1,32 +1,14 @@
-export type IconName =
-  | "back"
-  | "forward"
-  | "share"
-  | "print"
-  | "star"
-  | "plus"
-  | "device"
-  | "data"
-  | "calendar"
-  | "send"
-  | "alert"
-  | "moon"
-  | "sun"
-  | "search"
-  | "mail"
-  | "bell"
-  | "done"
-  | "more";
+export type IconName = "back" | "print" | "plus" | "calendar" | "send" | "help" | "moon" | "sun" | "search" | "bell" | "mic";
 
 /** Refers to a drawing in IconSet, which the root layout puts on every page. */
-export function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg
-      width="22"
-      height="22"
-      fill={filled ? "currentColor" : "none"}
+      width="24"
+      height="24"
+      fill="none"
       stroke="currentColor"
-      strokeWidth={name === "more" ? 2.6 : 1.5}
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

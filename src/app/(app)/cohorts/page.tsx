@@ -49,11 +49,11 @@ export default async function CohortsPage() {
         <h1>{dict.startups.cohorts}</h1>
       </div>
       <div className="pair">
-        <Panel id="add" title={dict.startups.addCohort}>
+        <Panel id="add" title={dict.startups.addCohort} about={dict.panels.addCohort}>
           <CohortForm dict={dict} cohort={null} />
         </Panel>
         {cohorts.length > 0 ? (
-          <Panel id="cohorts" title={dict.startups.cohortsCaption}>
+          <Panel id="cohorts" title={dict.startups.cohortsCaption} about={dict.panels.cohorts}>
             <div>
               {cohorts.map((cohort) => (
                 <Disclosure

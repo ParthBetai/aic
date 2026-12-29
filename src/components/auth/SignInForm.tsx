@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
+import { Panel } from "@/components/ui/Panel";
 import type { Dictionary } from "@/i18n/en";
 import { useReady } from "@/lib/use-ready";
 
@@ -87,7 +88,11 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
   };
 
   return (
-    <div className="stack-16">
+    <Panel
+      id="step"
+      title={step === "email" ? labels.stepEmail : labels.stepCode}
+      about={step === "email" ? labels.signInIntro : labels.codeHint}
+    >
       {infoMessage ? <Message tone="info">{infoMessage}</Message> : null}
 
       {step === "email" ? (
@@ -102,7 +107,6 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
             spellCheck={false}
             enterKeyHint="send"
             label={labels.emailLabel}
-            hint={labels.emailHint}
             required
             requiredText={requiredText}
             {...(errorMessage ? { error: errorMessage } : {})}
@@ -150,7 +154,6 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
             maxLength={6}
             enterKeyHint="done"
             label={labels.codeLabel}
-            hint={labels.codeHint}
             required
             requiredText={requiredText}
             {...(errorMessage ? { error: errorMessage } : {})}
@@ -176,6 +179,6 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
           </div>
         </form>
       )}
-    </div>
+    </Panel>
   );
 }

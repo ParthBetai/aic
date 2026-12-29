@@ -154,18 +154,22 @@ Five reviews each compared one part of the brief with the code and proved on the
 
 ## AIC look (29 December 2026)
 
-- The user sent a picture of a CRM (StratusCRM) and AIC's logo, and asked for that layout and way of working in AIC's colours. It replaces the ElevenLabs look of 24 December. Where it differs from section 8 of the brief, the picture wins: a fading page colour, pills, ring charts and dark colours are now wanted.
-- The picture's blues became the red and maroon of the logo at the same lightness. Text, borders and pills are dark enough for WCAG AA in both themes.
+- The user sent a picture of a CRM (StratusCRM) and AIC's logo, and asked for that layout in AIC's colours. After seeing it they asked for the simplest version of it: one that someone old and new to computers can use the first time, with plain edges and bars, and a walkthrough of every part. Where the picture and simplicity differ, simplicity wins.
+- Kept from the picture: the menu on top, the bar down the side, boxes joined by lines, the table, the ring charts and dark colours. Left out, because each has to be learned first: dragging cards, buttons with only an icon, menus behind three dots, stars, a filter by person, pills and fading colours.
+- **What every page keeps to.** Each part is a box with a line around it and a bar with its name. Under the name stands a sentence or two: what it is for, and what to press. Every icon has its word beside it. Text is 16 pixels or larger, and usually 18. Buttons are at least 48 pixels high.
+- `Panel` does not compile without that sentence (`about`), so no part can be added that nobody explains.
+- **The walkthrough** (`src/components/app/Guide.tsx`) opens by itself the first time someone opens a page, and shows its parts one by one. It reads out the words that already stand on the page, so the two cannot differ. The first one also explains every word of the menu and the side bar. The part that is explained stands at the top of the window and the words below it, so the one never covers the other. "Stop the tour" ends it for every page, and "Show me around" starts it again. The cookie `aic_guide_…` holds the pages one person has been shown, or `off`. It has one name for each person, so that the second to use a computer is shown around too.
 - The menu keeps AIC's own pages. The picture's Leads, Opportunities and Quotes have no records here, so they have no menu items.
+- **One thing, one name.** The job after a session is called "Write the notes" everywhere on the screen, never a wrap-up. The code, and this file, keep the word wrap-up for the three steps. A session is called a session, and the walkthrough says once that it is a meeting. A vertical is a "field". Cohort, anchor mentor and specialist are AIC's own words, so they stay and are explained where they stand.
+- Red is kept for what can be pressed and for what is late or needs somebody. "Held" and "Active" are plain.
+- An action finished under "Unfinished from last time" stays in the list, crossed out, for twelve hours. Before, the row vanished under the hand that pressed the button.
 - People are shown by their initials. The app holds no photos, and faces of strangers beside real names would be wrong.
-- **The board stores nothing new.** Startups, mentors, sessions and next actions are read as they are, so there is no new table and no new access rule. A task given to a row does exactly what its button does elsewhere, through the same routes. `src/features/journeys/board.ts` holds the rules.
-- Dragging is one of three ways to give a task to a row. Picking it and then the row, or opening the row's own menu, does the same by keyboard and on a phone.
+- **The Progress page stores nothing new.** Startups, mentors, sessions and next actions are read as they are, so there is no new table and no new access rule. A button in a row does exactly what it does elsewhere, through the same routes. `src/features/journeys/board.ts` holds the rules.
 - A founder's board says that AIC is looking for a mentor. It never holds the name of one who has not said yes, not even in data the page does not show.
-- The frame (menu, buttons down the side) is in `src/app/(app)/layout.tsx` and stays while pages change. It decides nothing about access: every page still checks for itself.
-- The red dots count the same list as the Today page, so the two cannot disagree.
-- Stars and the light or dark choice stay on the device. Stars go at sign out, like everything else kept there.
+- The frame (menu and side bar) is in `src/app/(app)/layout.tsx` and stays while pages change. It decides nothing about access: every page still checks for itself.
+- The red number beside "Waiting for you" counts the same list as the Today page, so the two cannot disagree.
 - The logo in `src/components/ui/Logo.tsx` was drawn again from a picture 101 pixels wide. Replace it once AIC sends the original file.
-- Icons are drawn once in each page (`IconSet`) and not in the scripts, and layout styles that only the server uses are global. Both keep every page under 150 KB of script.
+- Icons are drawn once in each page (`IconSet`) and not in the scripts, layout styles that only the server uses are global, and the walkthrough is fetched only when it opens. This keeps every page under 150 KB of script.
 - The pictures in `docs/screenshots/gate1` to `gate3` show earlier looks. `docs/screenshots/look` shows this one.
 
 ## Package justifications

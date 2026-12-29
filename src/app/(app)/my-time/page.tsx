@@ -19,15 +19,14 @@ export default async function MyTimePage() {
     <AppShell page={page} title={text.myTimeTitle}>
       <div className="title-row">
         <h1>{text.myTimeTitle}</h1>
-        <p>{text.myTimeIntro}</p>
       </div>
       <div className="pair">
-        <Panel id="times" title={text.times}>
+        <Panel id="times" title={text.times} about={text.myTimeIntro}>
           <AvailabilityList slots={slots} dict={dict} editable empty={text.timesEmpty} />
           <AddTimeForm dict={dict} />
         </Panel>
 
-        <Panel id="profile" title={text.profileTitle}>
+        <Panel id="profile" title={text.profileTitle} about={dict.panels.profile}>
           <ProfileForm mentor={mentor} dict={dict} />
         </Panel>
       </div>

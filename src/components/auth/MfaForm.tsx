@@ -18,14 +18,7 @@ export interface MfaFormProps {
   secretBase32?: string | undefined;
 }
 
-export function MfaForm({
-  next,
-  labels,
-  requiredText,
-  alreadyEnrolled,
-  qrDataUrl,
-  secretBase32,
-}: MfaFormProps) {
+export function MfaForm({ next, labels, requiredText, alreadyEnrolled, qrDataUrl, secretBase32 }: MfaFormProps) {
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -106,7 +99,6 @@ export function MfaForm({
     <div className="stack-16">
       {!alreadyEnrolled && qrDataUrl && secretBase32 ? (
         <div className="stack-12">
-          <p>{labels.mfaEnrollIntro}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrDataUrl} alt={labels.mfaEnrollTitle} width={200} height={200} />
           <div className="stack-4">
