@@ -43,6 +43,13 @@ export const formatIstDate = (input: Date | string, dateLocale: string): string 
 export const formatIstDateTime = (input: Date | string, dateLocale: string): string =>
   format(input, dateLocale, { ...DAY, ...clockOptions(dateLocale) });
 
+/** Without the year, for a small space where the day is close. */
+export const formatIstSoon = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, { day: "numeric", month: "short", ...clockOptions(dateLocale) });
+
+export const formatIstDay = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, { day: "numeric", month: "short" });
+
 export const formatIstTime = (input: Date | string, dateLocale: string): string =>
   format(input, dateLocale, clockOptions(dateLocale));
 

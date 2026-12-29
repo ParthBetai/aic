@@ -72,9 +72,9 @@ export function LiveWatch({ userId, pulse, sessionId, canSend, labels }: LiveWat
 
   return (
     <div role="status">
-      {online ? null : <p className={styles.offlineBanner}>{labels.offline}</p>}
+      {online ? null : <p className="banner">{labels.offline}</p>}
       {unsent && !(canSend && unsent === sessionId) ? (
-        <div className={styles.offlineBanner}>
+        <div className="banner">
           {labels.unsent} {unsent === sessionId ? null : <Link href={`/sessions/${unsent}`}>{labels.openUnsent}</Link>}
           {/* The session may be cancelled, or no longer this person's to open. Their words are still theirs. */}
           <details>

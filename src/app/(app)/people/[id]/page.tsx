@@ -5,6 +5,7 @@ import { KeptList } from "@/components/app/KeptList";
 import { AppLink } from "@/components/ui/AppLink";
 import { TextField } from "@/components/ui/Field";
 import { SelectField } from "@/components/ui/SelectField";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage } from "@/features/auth/guard";
 import { getKeptUntil, getPerson, listStartupChoices } from "@/features/people/repo";
@@ -32,37 +33,48 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const send = { failedText: dict.errors.notSaved };
 
   return (
-    <AppShell page={page} title={dict.nav.peopleAndAccess} active={null} returnTo={`/people/${id}`}>
-      <div className={`stack-12 ${styles.userText}`}>
-        <p>
-          <AppLink href="/people">{text.back}</AppLink>
-        </p>
-        <h1>{person.name}</h1>
+    <AppShell page={page} title={dict.nav.peopleAndAccess}>
+      <div className="title-row">
+        <h1 className={styles.userText}>{person.name}</h1>
         <p>
           {dict.roles[person.role]}
           {dict.brand.stop}{" "}
           {person.closedAt
             ? fill(text.closedOn, { date: formatIstDate(person.closedAt, dict.brand.dateLocale) })
-            : fill(text.joinedOn, { date: formatIstDate(person.createdAt, dict.brand.dateLocale) })}
+            : fill(text.joinedOn, { date: formatIstDate(person.createdAt, dict.brand.dateLocale) })}{" "}
+          <AppLink href="/people">{text.back}</AppLink>
         </p>
       </div>
       {person.status === "active" ? (
-        <>
-          <section className={`stack-12 ${styles.narrow}`} aria-labelledby="details-heading">
-            <h2 id="details-heading">{text.details}</h2>
+        <div className="pair">
+          <Panel id="details" title={text.details}>
             <ApiForm {...send} action={`/api/people/${id}`} submitLabel={dict.page.saveChanges}>
-              <TextField id="fullName" name="fullName" label={dict.auth.fullNameLabel} maxLength={120} defaultValue={person.name} {...field} />
-              <TextField id="email" name="email" type="email" label={dict.privacy.email} hint={text.emailHint} defaultValue={person.email ?? ""} {...field} />
+              <TextField
+                id="fullName"
+                name="fullName"
+                label={dict.auth.fullNameLabel}
+                maxLength={120}
+                defaultValue={person.name}
+                {...field}
+              />
+              <TextField
+                id="email"
+                name="email"
+                type="email"
+                label={dict.privacy.email}
+                hint={text.emailHint}
+                defaultValue={person.email ?? ""}
+                {...field}
+              />
               <TextField id="phone" name="phone" type="tel" label={dict.privacy.phone} defaultValue={person.phone ?? ""} />
             </ApiForm>
-          </section>
+          </Panel>
           {person.role === "founder" ? (
-            <section className={`stack-12 ${styles.narrow}`} aria-labelledby="startups-heading">
-              <h2 id="startups-heading">{dict.startups.title}</h2>
+            <Panel id="startups" title={dict.startups.title}>
               {founderOf.length > 0 ? (
-                <ul className={styles.plainList}>
+                <ul className="plain-list">
                   {founderOf.map((startup) => (
-                    <li key={startup.id} className={styles.actionRow}>
+                    <li key={startup.id} className="action-row">
                       <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>
                       <ApiForm
                         {...send}
@@ -80,7 +92,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <p>{text.startupsNone}</p>
               )}
               {others.length > 0 ? (
-                <ApiForm {...send} action={`/api/people/${id}/startups`} values={{ isFounder: true }} submitLabel={text.addToStartup} variant="secondary" reset>
+                <ApiForm
+                  {...send}
+                  action={`/api/people/${id}/startups`}
+                  values={{ isFounder: true }}
+                  submitLabel={text.addToStartup}
+                  variant="secondary"
+                  reset
+                >
                   <SelectField
                     id="startupId"
                     name="startupId"
@@ -93,18 +112,25 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   />
                 </ApiForm>
               ) : null}
-            </section>
+            </Panel>
           ) : null}
           {person.id === user.id ? (
-            <p>{text.ownAccount}</p>
+            <div className={styles.panel}>
+              <p>{text.ownAccount}</p>
+            </div>
           ) : (
             <>
-              <section className={`stack-12 ${styles.narrow}`} aria-labelledby="role-heading">
-                <h2 id="role-heading">{text.changeRole}</h2>
+              <Panel id="role" title={text.changeRole}>
                 <p>
                   {text.roleIntro} <AppLink href="/people#rules-heading">{text.seeRules}</AppLink>
                 </p>
-                <ApiForm {...send} action={`/api/people/${id}/role`} submitLabel={text.changeRole} confirmLabel={text.changeRoleAnyway} variant="secondary">
+                <ApiForm
+                  {...send}
+                  action={`/api/people/${id}/role`}
+                  submitLabel={text.changeRole}
+                  confirmLabel={text.changeRoleAnyway}
+                  variant="secondary"
+                >
                   <SelectField
                     id="role"
                     name="role"
@@ -113,21 +139,25 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     options={Object.entries(dict.roles).map(([value, label]) => ({ value, label }))}
                   />
                 </ApiForm>
-              </section>
-              <section className={`stack-12 ${styles.narrow}`} aria-labelledby="close-heading">
-                <h2 id="close-heading">{text.closeAccount}</h2>
+              </Panel>
+              <Panel id="close" title={text.closeAccount}>
                 <p>{text.closeIntro}</p>
                 {kept ? <KeptList kept={kept} dict={dict} /> : null}
-                <ApiForm {...send} action={`/api/people/${id}/close`} submitLabel={text.closeAccount} confirmLabel={text.closeConfirm} variant="danger" />
-              </section>
+                <ApiForm
+                  {...send}
+                  action={`/api/people/${id}/close`}
+                  submitLabel={text.closeAccount}
+                  confirmLabel={text.closeConfirm}
+                  variant="danger"
+                />
+              </Panel>
             </>
           )}
-        </>
+        </div>
       ) : kept ? (
-        <section className="stack-12">
-          <h2>{text.stillKept}</h2>
+        <Panel id="kept" title={text.stillKept}>
           <KeptList kept={kept} dict={dict} />
-        </section>
+        </Panel>
       ) : null}
     </AppShell>
   );

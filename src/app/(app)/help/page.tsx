@@ -2,6 +2,7 @@ import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
 import { TextAreaField } from "@/components/ui/Field";
 import { SelectField } from "@/components/ui/SelectField";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listRequests, type RequestRow } from "@/features/requests/repo";
@@ -27,10 +28,12 @@ export default async function HelpPage() {
   }));
 
   return (
-    <AppShell page={page} title={text.askTitle} active="help" returnTo="/help">
-      <h1>{text.askTitle}</h1>
-      <div className={`stack-32 ${styles.narrow}`}>
-        <section className="stack-16" aria-label={text.askTitle}>
+    <AppShell page={page} title={text.askTitle}>
+      <div className="title-row">
+        <h1>{text.askTitle}</h1>
+      </div>
+      <div className="pair">
+        <section className={styles.panel} aria-label={text.askTitle}>
           <p>{text.askIntro}</p>
           {startups.length > 0 ? (
             <ApiForm action="/api/requests" submitLabel={text.askButton} failedText={dict.errors.notSaved} reset>
@@ -58,18 +61,15 @@ export default async function HelpPage() {
             <p className="muted-text">{dict.startups.emptyBody}</p>
           )}
         </section>
-        <section className="stack-8" aria-labelledby="requests-heading">
-          <h2 id="requests-heading">{text.yours}</h2>
+        <Panel id="requests" title={text.yours}>
           {requests.length > 0 ? (
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {requests.map((request) => (
                 <li key={request.id} className="stack-8">
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{request.need}</h3>
                     <p>{progress(request, dict)}</p>
-                    <p className="muted-text">
-                      {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
-                    </p>
+                    <p className="muted-text">{fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}</p>
                   </div>
                   {request.state === "choose" || request.state === "approve" ? (
                     <ApiForm
@@ -86,7 +86,7 @@ export default async function HelpPage() {
           ) : (
             <p className="muted-text">{text.none}</p>
           )}
-        </section>
+        </Panel>
       </div>
     </AppShell>
   );

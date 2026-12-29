@@ -27,8 +27,8 @@ export default async function WrapUpPage({ params }: { params: Promise<{ id: str
   const { session, people, actions, speech } = data;
 
   return (
-    <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}/wrap-up`}>
-      <div className={`stack-24 ${styles.stepMain}`}>
+    <AppShell page={page} title={session.title}>
+      <div className={`${styles.panel} step-main`}>
         <p className={styles.userText}>
           {session.title}, {session.startupName}
           {dict.brand.stop} {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}

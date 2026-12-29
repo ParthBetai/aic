@@ -5,7 +5,7 @@ import type { Outcome, SessionRow } from "@/features/sessions/repo";
 import type { Dictionary } from "@/i18n/en";
 import { formatIstDateTime } from "@/lib/format";
 
-const TONE: Record<Outcome, TagTone> = {
+export const TONE: Record<Outcome, TagTone> = {
   held: "active",
   missed: "neutral",
   to_come: "neutral",

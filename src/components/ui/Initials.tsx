@@ -1,17 +1,12 @@
 import { getInitials } from "@/lib/format";
 import styles from "@/components/ui/ui.module.css";
 
-export interface InitialsProps {
-  name: string;
-  warm?: boolean;
-}
+const COLOURS = 6;
+const colourOf = (name: string) => [...name].reduce((sum, letter) => sum + (letter.codePointAt(0) ?? 0), 0) % COLOURS;
 
-export function Initials({ name, warm = false }: InitialsProps) {
+export function Initials({ name }: { name: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={[styles.initials, warm ? styles.initialsWarm : ""].filter(Boolean).join(" ")}
-    >
+    <span aria-hidden="true" className={`${styles.initials} ${styles[`initials${colourOf(name)}`]}`}>
       {getInitials(name)}
     </span>
   );

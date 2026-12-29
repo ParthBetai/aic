@@ -2,14 +2,15 @@ import { AppShell } from "@/components/app/AppShell";
 import { TodayActions } from "@/components/app/TodayActions";
 import { AppLink } from "@/components/ui/AppLink";
 import { DataTable } from "@/components/ui/DataTable";
+import { Initials } from "@/components/ui/Initials";
+import { Panel } from "@/components/ui/Panel";
+import { RoundLink } from "@/components/ui/Round";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { listDataRequests } from "@/features/privacy/repo";
-import { listRequests } from "@/features/requests/repo";
 import { listSessions } from "@/features/sessions/repo";
 import { buildToday } from "@/features/today/items";
-import { listLateSessions, listStartupSummaries, listSuggestedTimes } from "@/features/today/repo";
 import { greeting, howItIsGoing, waited } from "@/features/today/rules";
+import { loadToday } from "@/features/today/waiting";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatIstDateTime, formatIstTime, istDay } from "@/lib/format";
@@ -22,11 +23,7 @@ export default async function TodayPage() {
   const today = istDay();
   const month = today.slice(0, 7);
   const data = await withUserDb(user.id, async (client) => ({
-    late: await listLateSessions(client),
-    suggested: await listSuggestedTimes(client),
-    startups: await listStartupSummaries(client, month),
-    requests: await listRequests(client),
-    dataRequests: await listDataRequests(client),
+    ...(await loadToday(client, month)),
     sessions: await listSessions(
       client,
       "(f.starts_at AT TIME ZONE 'Asia/Kolkata')::date = $1 AND f.outcome <> 'cancelled'",
@@ -39,21 +36,20 @@ export default async function TodayPage() {
   const next = data.next[0];
 
   return (
-    <AppShell page={page} title={dict.nav.today} active="today" returnTo="/today">
-      <h1>{greeting(user.fullName, dict)}</h1>
-      <div className={`${styles.split} ${styles.splitTwoRows}`}>
-        <div className={`stack-32 ${styles.splitMain}`}>
-          <section className="stack-8" aria-labelledby="decisions-heading">
-            <h2 id="decisions-heading">{text.decisions}</h2>
+    <AppShell page={page} title={dict.nav.today}>
+      <div className="title-row">
+        <h1>{greeting(user.fullName, dict)}</h1>
+      </div>
+      <div className="split">
+        <div className="split-main">
+          <Panel id="decisions" title={text.decisions}>
             {decisions.length > 0 ? (
-              <ul className={styles.plainList}>
+              <ul className="plain-list">
                 {decisions.map((item, index) => (
                   <li key={item.id} className="stack-8">
                     <div className={styles.userText}>
                       <h3 className={styles.entryTitle}>{item.title}</h3>
-                      <p className="muted-text">
-                        {fill(text.itemLine, { detail: item.detail, waited: waited(item.since, dict) })}
-                      </p>
+                      <p className="muted-text">{fill(text.itemLine, { detail: item.detail, waited: waited(item.since, dict) })}</p>
                     </div>
                     <TodayActions
                       actions={item.actions}
@@ -78,13 +74,10 @@ export default async function TodayPage() {
                 )}
               </p>
             )}
-          </section>
+          </Panel>
           {resting.length > 0 ? (
-            <section className="stack-8" aria-labelledby="resting-heading">
-              <h2 id="resting-heading" className={styles.sideHeading}>
-                {text.resting}
-              </h2>
-              <ul className={styles.plainList}>
+            <Panel id="resting" title={text.resting}>
+              <ul className="plain-list">
                 {resting.map((session) => (
                   <li key={session.id} className={styles.userText}>
                     <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
@@ -99,73 +92,90 @@ export default async function TodayPage() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ) : null}
         </div>
-        <section className={`stack-8 ${styles.splitSide}`} aria-labelledby="sessions-heading">
-          <h2 id="sessions-heading" className={styles.sideHeading}>
-            {text.todaysSessions}
-          </h2>
+        <Panel
+          id="sessions"
+          title={text.todaysSessions}
+          className="split-side"
+          tools={
+            <>
+              <RoundLink icon="plus" line href="/sessions/new" label={dict.sessions.schedule} />
+              <RoundLink icon="calendar" line href="/sessions" label={dict.home.allSessions} />
+            </>
+          }
+        >
           {data.sessions.length > 0 ? (
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {data.sessions.map((session) => (
-                <li key={session.id} className={styles.userText}>
-                  <p>
-                    {formatIstTime(session.startsAt, locale)},{" "}
-                    <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
-                  </p>
-                  <p className="muted-text">
-                    {session.startupName}, {session.mentorName ?? dict.page.formerMentor}
-                  </p>
+                <li key={session.id} className={styles.person}>
+                  <Initials name={session.mentorName ?? dict.page.formerMentor} />
+                  <div>
+                    <p>
+                      {formatIstTime(session.startsAt, locale)}, <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
+                    </p>
+                    <p className="muted-text">
+                      {session.startupName}, {session.mentorName ?? dict.page.formerMentor}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="muted-text">{text.noneToday}</p>
           )}
-        </section>
-        <section className={`stack-12 ${styles.splitBelow}`} aria-labelledby="startups-heading">
-          <h2 id="startups-heading">{dict.startups.title}</h2>
-          {data.startups.length > 0 ? (
-            <DataTable
-              id="today-startups"
-              caption={text.tableCaption}
-              rows={data.startups}
-              getRowKey={(row) => row.id}
-              isRowAttention={(row) => howItIsGoing(row, dict).attention}
-              columns={[
-                {
-                  key: "name",
-                  header: dict.startups.startup,
-                  isRowHeader: true,
-                  render: (row) => <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>,
-                },
-                {
-                  key: "count",
-                  header: dict.startups.sessionsThisMonth,
-                  numeric: true,
-                  render: (row) => (
-                    <AppLink
-                      href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
-                      aria-label={`${dict.startups.sessionsThisMonth}, ${row.name}: ${row.planned}`}
-                    >
-                      {row.planned}
-                    </AppLink>
-                  ),
-                },
-                {
-                  key: "next",
-                  header: dict.startups.nextSession,
-                  render: (row) => (row.nextAt ? formatIstDateTime(row.nextAt, locale) : dict.startups.noneYet),
-                },
-                { key: "going", header: text.going, render: (row) => howItIsGoing(row, dict).text },
-              ]}
-            />
-          ) : (
-            <p className="muted-text">{dict.startups.emptyBody}</p>
-          )}
-        </section>
+        </Panel>
       </div>
+      <Panel
+        id="startups"
+        title={dict.startups.title}
+        tools={
+          <>
+            <RoundLink icon="star" line href="/startups?starred=1" label={dict.frame.starred} />
+            <RoundLink icon="print" line href="/reports" label={dict.nav.reports} />
+          </>
+        }
+      >
+        {data.startups.length > 0 ? (
+          <DataTable
+            id="today-startups"
+            caption={text.tableCaption}
+            rows={data.startups}
+            getRowKey={(row) => row.id}
+            isRowAttention={(row) => howItIsGoing(row, dict).attention}
+            columns={[
+              {
+                key: "name",
+                header: dict.startups.startup,
+                isRowHeader: true,
+                render: (row) => <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>,
+              },
+              {
+                key: "count",
+                header: dict.startups.sessionsThisMonth,
+                numeric: true,
+                render: (row) => (
+                  <AppLink
+                    href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
+                    aria-label={`${dict.startups.sessionsThisMonth}, ${row.name}: ${row.planned}`}
+                  >
+                    {row.planned}
+                  </AppLink>
+                ),
+              },
+              {
+                key: "next",
+                header: dict.startups.nextSession,
+                render: (row) => (row.nextAt ? formatIstDateTime(row.nextAt, locale) : dict.startups.noneYet),
+              },
+              { key: "going", header: text.going, render: (row) => howItIsGoing(row, dict).text },
+            ]}
+          />
+        ) : (
+          <p className="muted-text">{dict.startups.emptyBody}</p>
+        )}
+      </Panel>
     </AppShell>
   );
 }

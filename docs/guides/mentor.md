@@ -19,6 +19,8 @@ That sends the founders and AIC a link. They can read the notes while you write 
 
 **Reminders.** You get one two days after a session that has no wrap-up, and at most three more. Finishing the wrap-up stops them.
 
+**Journeys** shows your startups with their next steps, joined by lines. Pick a card under New tasks and then the row it is for, or use the three dots on the row.
+
 **My time.** Add the hours you can usually meet. AIC uses them to choose times. Founders do not see them.
 
 **If AIC asks for your help** with another startup, you see what they need, their stage and their vertical. You see the startup's record once you accept. Please answer within two days, even if the answer is no.
@@ -26,3 +28,5 @@ That sends the founders and AIC a link. They can read the notes while you write 
 **When your work with a startup ends,** its record closes to you that day. You can read your own notes for 30 more days.
 
 **Your data.** Me, My data: see it, correct it, download it, or ask us to delete it.
+
+**Language and colours.** Switch between English and Hindi at the top of any page. The moon and the sun turn dark colours on and off.

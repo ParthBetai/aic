@@ -5,6 +5,7 @@ import { KeptList } from "@/components/app/KeptList";
 import { AppLink } from "@/components/ui/AppLink";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { SelectField } from "@/components/ui/SelectField";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { getKeptUntil, getPerson } from "@/features/people/repo";
@@ -32,100 +33,104 @@ export default async function MyDataPage() {
   const field = { required: true, requiredText: dict.common.required };
 
   return (
-    <AppShell page={page} title={text.myData} active="me" returnTo="/my-data">
-      <div className="stack-12">
+    <AppShell page={page} title={text.myData}>
+      <div className="title-row">
         <h1>{text.myData}</h1>
+      </div>
+      <div className={styles.panel}>
         <p>
           {text.intro} <AppLink href="/notice">{text.readNotice}</AppLink>
         </p>
       </div>
+      <div className="pair">
+        <Panel id="details" title={text.details}>
+          <dl className={`${styles.card} facts`}>
+            <dt>{text.email}</dt>
+            <dd className={styles.userText}>{person.email}</dd>
+            <dt>{dict.auth.inviteRoleLabel}</dt>
+            <dd>{dict.roles[person.role]}</dd>
+            <dt>{text.joined}</dt>
+            <dd>{day(person.createdAt)}</dd>
+            <dt>{text.agreedNotice}</dt>
+            <dd>{person.noticeVersion ?? dict.common.none}</dd>
+          </dl>
+          <ApiForm action="/api/my-data" submitLabel={dict.page.saveChanges} failedText={dict.errors.notSaved}>
+            <TextField
+              id="fullName"
+              name="fullName"
+              label={dict.auth.fullNameLabel}
+              maxLength={120}
+              defaultValue={person.name}
+              {...field}
+            />
+            <TextField id="phone" name="phone" type="tel" label={text.phone} hint={text.phoneHint} defaultValue={person.phone ?? ""} />
+          </ApiForm>
+        </Panel>
 
-      <section className={`stack-12 ${styles.narrow}`} aria-labelledby="details-heading">
-        <h2 id="details-heading">{text.details}</h2>
-        <dl className={styles.facts}>
-          <dt>{text.email}</dt>
-          <dd className={styles.userText}>{person.email}</dd>
-          <dt>{dict.auth.inviteRoleLabel}</dt>
-          <dd>{dict.roles[person.role]}</dd>
-          <dt>{text.joined}</dt>
-          <dd>{day(person.createdAt)}</dd>
-          <dt>{text.agreedNotice}</dt>
-          <dd>{person.noticeVersion ?? dict.common.none}</dd>
-        </dl>
-        <ApiForm action="/api/my-data" submitLabel={dict.page.saveChanges} failedText={dict.errors.notSaved}>
-          <TextField id="fullName" name="fullName" label={dict.auth.fullNameLabel} maxLength={120} defaultValue={person.name} {...field} />
-          <TextField id="phone" name="phone" type="tel" label={text.phone} hint={text.phoneHint} defaultValue={person.phone ?? ""} />
-        </ApiForm>
-      </section>
-
-      <section className="stack-12" aria-labelledby="uses-heading">
-        <h2 id="uses-heading">{text.optionalUses}</h2>
-        <ul className={styles.plainList}>
-          {uses.map(({ purpose, on }) => (
-            <li key={purpose} className="stack-8">
-              <div>
-                <h3 className={styles.entryTitle}>{text.uses[purpose]}</h3>
-                <p>{on ? text.isOn : text.isOff}</p>
-              </div>
-              <ApiForm
-                action="/api/consents"
-                values={{ purpose, agreed: !on }}
-                submitLabel={fill(on ? text.turnOff : text.turnOn, { use: text.useNames[purpose] })}
-                variant="secondary"
-                failedText={dict.errors.noAnswer}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="stack-12" aria-labelledby="download-heading">
-        <h2 id="download-heading">{text.download}</h2>
-        <p>{text.downloadIntro}</p>
-        <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.noAnswer} />
-      </section>
-
-      <section className={`stack-12 ${styles.narrow}`} aria-labelledby="ask-heading">
-        <h2 id="ask-heading">{text.ask}</h2>
-        <p>{text.askIntro}</p>
-        <ApiForm action="/api/data-requests" submitLabel={text.askButton} variant="secondary" failedText={dict.errors.notSaved} reset>
-          <SelectField
-            id="type"
-            name="type"
-            label={text.askType}
-            options={REQUEST_TYPES.map((type) => ({ value: type, label: text.types[type] }))}
-          />
-          <TextAreaField id="detail" name="detail" label={text.askDetail} rows={4} maxLength={2000} {...field} />
-        </ApiForm>
-      </section>
-
-      {kept ? (
-        <section className={`stack-12 ${styles.narrow}`} aria-labelledby="kept-heading">
-          <h2 id="kept-heading">{text.ifDeleted}</h2>
-          <p>{text.ifDeletedIntro}</p>
-          <KeptList kept={kept} dict={dict} />
-        </section>
-      ) : null}
-
-      {requests.length > 0 ? (
-        <section className="stack-12" aria-labelledby="requests-heading">
-          <h2 id="requests-heading">{text.yourRequests}</h2>
-          <ul className={styles.plainList}>
-            {requests.map((request) => (
-              <li key={request.id} className={`stack-4 ${styles.userText}`}>
-                <h3 className={styles.entryTitle}>{text.types[request.type]}</h3>
-                <p>{request.detail}</p>
-                <p className="muted-text">
-                  {request.closedAt
-                    ? fill(request.status === "completed" ? text.doneOn : text.refusedOn, { date: day(request.closedAt) })
-                    : fill(text.answerBy, { date: day(request.dueOn) })}
-                </p>
-                {request.answer ? <p>{fill(text.answerIs, { answer: request.answer })}</p> : null}
+        <Panel id="uses" title={text.optionalUses}>
+          <ul className="plain-list">
+            {uses.map(({ purpose, on }) => (
+              <li key={purpose} className="stack-8">
+                <div>
+                  <h3 className={styles.entryTitle}>{text.uses[purpose]}</h3>
+                  <p>{on ? text.isOn : text.isOff}</p>
+                </div>
+                <ApiForm
+                  action="/api/consents"
+                  values={{ purpose, agreed: !on }}
+                  submitLabel={fill(on ? text.turnOff : text.turnOn, { use: text.useNames[purpose] })}
+                  variant="secondary"
+                  failedText={dict.errors.noAnswer}
+                />
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        </Panel>
+
+        <Panel id="download" title={text.download}>
+          <p>{text.downloadIntro}</p>
+          <DownloadButton url="/api/my-data/export" label={text.downloadButton} failedText={dict.errors.noAnswer} />
+        </Panel>
+
+        <Panel id="ask" title={text.ask}>
+          <p>{text.askIntro}</p>
+          <ApiForm action="/api/data-requests" submitLabel={text.askButton} variant="secondary" failedText={dict.errors.notSaved} reset>
+            <SelectField
+              id="type"
+              name="type"
+              label={text.askType}
+              options={REQUEST_TYPES.map((type) => ({ value: type, label: text.types[type] }))}
+            />
+            <TextAreaField id="detail" name="detail" label={text.askDetail} rows={4} maxLength={2000} {...field} />
+          </ApiForm>
+        </Panel>
+
+        {kept ? (
+          <Panel id="kept" title={text.ifDeleted}>
+            <p>{text.ifDeletedIntro}</p>
+            <KeptList kept={kept} dict={dict} />
+          </Panel>
+        ) : null}
+
+        {requests.length > 0 ? (
+          <Panel id="requests" title={text.yourRequests}>
+            <ul className="plain-list">
+              {requests.map((request) => (
+                <li key={request.id} className={`stack-4 ${styles.userText}`}>
+                  <h3 className={styles.entryTitle}>{text.types[request.type]}</h3>
+                  <p>{request.detail}</p>
+                  <p className="muted-text">
+                    {request.closedAt
+                      ? fill(request.status === "completed" ? text.doneOn : text.refusedOn, { date: day(request.closedAt) })
+                      : fill(text.answerBy, { date: day(request.dueOn) })}
+                  </p>
+                  {request.answer ? <p>{fill(text.answerIs, { answer: request.answer })}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ) : null}
+      </div>
     </AppShell>
   );
 }

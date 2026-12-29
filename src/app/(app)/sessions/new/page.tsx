@@ -8,26 +8,23 @@ import { requirePage, STAFF } from "@/features/auth/guard";
 import { listLiveAssignments } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 
-export default async function NewSessionPage({ searchParams }: { searchParams: Promise<{ startup?: string }> }) {
+export default async function NewSessionPage({ searchParams }: { searchParams: Promise<{ startup?: string; with?: string }> }) {
   const page = await requirePage({ roles: STAFF });
   const { dict, user } = page;
-  const { startup } = await searchParams;
+  const { startup, with: asked } = await searchParams;
   const assignments = await withUserDb(user.id, listLiveAssignments);
   // Coming from one startup, never offer the mentors of another.
   const choices = startup ? assignments.filter((assignment) => assignment.startupId === startup) : assignments;
   const text = dict.sessions;
 
   return (
-    <AppShell page={page} title={text.schedule} active="mentoring" returnTo={startup ? `/sessions/new?startup=${startup}` : "/sessions/new"}>
-      <h1>{text.schedule}</h1>
-      <div className={styles.narrow}>
+    <AppShell page={page} title={text.schedule}>
+      <div className="title-row">
+        <h1>{text.schedule}</h1>
+      </div>
+      <div className={styles.panel}>
         {choices.length > 0 ? (
-          <ApiForm
-            action="/api/sessions"
-            submitLabel={text.schedule}
-            confirmLabel={text.scheduleAnyway}
-            failedText={dict.errors.notSaved}
-          >
+          <ApiForm action="/api/sessions" submitLabel={text.schedule} confirmLabel={text.scheduleAnyway} failedText={dict.errors.notSaved}>
             <SelectField
               id="assignmentId"
               name="assignmentId"
@@ -39,7 +36,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
                   label: `${assignment.startupName}: ${assignment.mentorName} (${dict.values.kind[assignment.kind]})`,
                 })),
               ]}
-              defaultValue={choices.length === 1 ? choices[0]?.id : ""}
+              defaultValue={choices.length === 1 ? choices[0]?.id : (choices.find((assignment) => assignment.id === asked)?.id ?? "")}
               required
               requiredText={dict.common.required}
             />

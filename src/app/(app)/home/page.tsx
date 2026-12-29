@@ -3,6 +3,8 @@ import { TodayActions } from "@/components/app/TodayActions";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Initials } from "@/components/ui/Initials";
+import { Panel } from "@/components/ui/Panel";
+import { RoundLink } from "@/components/ui/Round";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, type PageContext } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
@@ -21,13 +23,16 @@ const COMING_UP = 5;
 function Coming({ sessions, dict }: { sessions: ReadonlyArray<SessionRow>; dict: Dictionary }) {
   if (sessions.length === 0) return <p className="muted-text">{dict.today.noNext}</p>;
   return (
-    <ul className={styles.plainList}>
+    <ul className="plain-list">
       {sessions.map((session) => (
-        <li key={session.id} className={styles.userText}>
-          <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
-          <p className="muted-text">
-            {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {session.startupName}
-          </p>
+        <li key={session.id} className={styles.person}>
+          <Initials name={session.mentorName ?? dict.page.formerMentor} />
+          <div>
+            <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
+            <p className="muted-text">
+              {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {session.startupName}
+            </p>
+          </div>
         </li>
       ))}
     </ul>
@@ -48,12 +53,11 @@ async function MentorHome({ page }: { page: PageContext }) {
   /** The one need a specialist said yes to. */
   const needFor = (startupId: string) => requests.find((request) => request.startupId === startupId)?.need;
   return (
-    <div className={styles.split}>
-      <div className={`stack-32 ${styles.splitMain}`}>
-        <section className="stack-8" aria-labelledby="wrap-up-heading">
-          <h2 id="wrap-up-heading">{text.wrapUp}</h2>
+    <div className="split">
+      <div className="split-main">
+        <Panel id="wrap-up" title={text.wrapUp}>
           {toWrapUp.length > 0 ? (
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {toWrapUp.map((session, index) => (
                 <li key={session.id} className="stack-8">
                   <div className={styles.userText}>
@@ -77,19 +81,18 @@ async function MentorHome({ page }: { page: PageContext }) {
           ) : (
             <p>{text.wrapUpNone}</p>
           )}
-        </section>
+        </Panel>
         {invitations.length > 0 ? (
-          <section className="stack-8" aria-labelledby="invitations-heading">
-            <h2 id="invitations-heading">{dict.requests.invitations}</h2>
+          <Panel id="invitations" title={dict.requests.invitations}>
             <p>{dict.requests.invitationsIntro}</p>
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {invitations.map((invitation, index) => (
                 <li key={invitation.id} className="stack-8">
                   <div className={styles.userText}>
                     <h3 className={styles.entryTitle}>{invitation.need}</h3>
                     <p className="muted-text">
-                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}{dict.brand.stop}{" "}
-                      {fill(dict.requests.askedOn, { date: formatIstDate(invitation.invitedAt, dict.brand.dateLocale) })}
+                      {dict.values.stage[invitation.stage]}, {dict.values.vertical[invitation.vertical]}
+                      {dict.brand.stop} {fill(dict.requests.askedOn, { date: formatIstDate(invitation.invitedAt, dict.brand.dateLocale) })}
                     </p>
                   </div>
                   <TodayActions
@@ -115,40 +118,40 @@ async function MentorHome({ page }: { page: PageContext }) {
                 </li>
               ))}
             </ul>
-          </section>
+          </Panel>
         ) : null}
       </div>
-      <div className={`stack-32 ${styles.splitSide}`}>
-        <section className="stack-8" aria-labelledby="coming-heading">
-          <h2 id="coming-heading" className={styles.sideHeading}>
-            {dict.sessions.upcoming}
-          </h2>
+      <div className="split-side">
+        <Panel
+          id="coming"
+          title={dict.sessions.upcoming}
+          tools={<RoundLink icon="calendar" line href="/sessions" label={text.allSessions} />}
+        >
           <Coming sessions={coming} dict={dict} />
-          <p>
-            <AppLink href="/sessions">{text.allSessions}</AppLink>
-          </p>
-        </section>
-        <section className="stack-8" aria-labelledby="startups-heading">
-          <h2 id="startups-heading" className={styles.sideHeading}>
-            {text.startups}
-          </h2>
+        </Panel>
+        <Panel id="startups" title={text.startups}>
           {assignments.length > 0 ? (
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {assignments.map((assignment) => (
-                <li key={assignment.id} className={styles.userText}>
-                  <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
-                  {assignment.kind === "specialist" && needFor(assignment.startupId) ? <p>{`“${needFor(assignment.startupId)}”`}</p> : null}
-                  <p className="muted-text">
-                    {dict.values.kind[assignment.kind]}
-                    {dict.brand.stop} {until(assignment.endsOn)}
-                  </p>
+                <li key={assignment.id} className={styles.person}>
+                  <Initials name={assignment.startupName} />
+                  <div className={styles.userText}>
+                    <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
+                    {assignment.kind === "specialist" && needFor(assignment.startupId) ? (
+                      <p>{`“${needFor(assignment.startupId)}”`}</p>
+                    ) : null}
+                    <p className="muted-text">
+                      {dict.values.kind[assignment.kind]}
+                      {dict.brand.stop} {until(assignment.endsOn)}
+                    </p>
+                  </div>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="muted-text">{text.startupsNone}</p>
           )}
-        </section>
+        </Panel>
       </div>
     </div>
   );
@@ -164,11 +167,10 @@ async function FounderHome({ page }: { page: PageContext }) {
     mentors: (await listAssignments(client, {})).filter((assignment) => assignment.live),
   }));
   return (
-    <div className={styles.split}>
-      <section className={`stack-8 ${styles.splitMain}`} aria-labelledby="actions-heading">
-        <h2 id="actions-heading">{text.actions}</h2>
+    <div className="split">
+      <Panel id="actions" title={text.actions} className="split-main">
         {actions.length > 0 ? (
-          <ul className={styles.plainList}>
+          <ul className="plain-list">
             {actions.map((action) => (
               <li key={action.id} className="stack-8">
                 <div className={styles.userText}>
@@ -199,20 +201,14 @@ async function FounderHome({ page }: { page: PageContext }) {
         ) : (
           <p>{text.actionsNone}</p>
         )}
-      </section>
-      <div className={`stack-32 ${styles.splitSide}`}>
-        <section className="stack-8" aria-labelledby="coming-heading">
-          <h2 id="coming-heading" className={styles.sideHeading}>
-            {text.nextSession}
-          </h2>
+      </Panel>
+      <div className="split-side">
+        <Panel id="coming" title={text.nextSession}>
           <Coming sessions={coming} dict={dict} />
-        </section>
-        <section className="stack-8" aria-labelledby="mentors-heading">
-          <h2 id="mentors-heading" className={styles.sideHeading}>
-            {text.mentors}
-          </h2>
+        </Panel>
+        <Panel id="mentors" title={text.mentors}>
           {mentors.length > 0 ? (
-            <ul className={styles.plainList}>
+            <ul className="plain-list">
               {mentors.map((mentor) => (
                 <li key={mentor.id} className={styles.person}>
                   <Initials name={mentor.mentorName ?? dict.page.formerMentor} />
@@ -221,8 +217,7 @@ async function FounderHome({ page }: { page: PageContext }) {
                     <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
                     <p className="muted-text">
                       {dict.values.kind[mentor.kind]}
-                      {dict.brand.stop}{" "}
-                      {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
+                      {dict.brand.stop} {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
                     </p>
                   </div>
                 </li>
@@ -234,17 +229,14 @@ async function FounderHome({ page }: { page: PageContext }) {
           <div>
             <ButtonLink href="/help">{dict.requests.askButton}</ButtonLink>
           </div>
-        </section>
-        <section className="stack-8" aria-labelledby="startup-heading">
-          <h2 id="startup-heading" className={styles.sideHeading}>
-            {dict.startups.startup}
-          </h2>
+        </Panel>
+        <Panel id="startup" title={dict.startups.startup}>
           {startups.map((startup) => (
             <p key={startup.id} className={styles.userText}>
               <AppLink href={`/startups/${startup.id}`}>{startup.name}</AppLink>
             </p>
           ))}
-        </section>
+        </Panel>
       </div>
     </div>
   );
@@ -253,8 +245,10 @@ async function FounderHome({ page }: { page: PageContext }) {
 export default async function HomePage() {
   const page = await requirePage({ roles: ["mentor", "founder"] });
   return (
-    <AppShell page={page} title={page.dict.nav.home} active="home" returnTo="/home">
-      <h1>{greeting(page.user.fullName, page.dict)}</h1>
+    <AppShell page={page} title={page.dict.nav.home}>
+      <div className="title-row">
+        <h1>{greeting(page.user.fullName, page.dict)}</h1>
+      </div>
       {page.user.role === "mentor" ? <MentorHome page={page} /> : <FounderHome page={page} />}
     </AppShell>
   );

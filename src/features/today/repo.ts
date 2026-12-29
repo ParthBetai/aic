@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { MEASURES } from "@/features/reports/counts";
+import type { Stage } from "@/features/startups/repo";
 import type { StartupHealth } from "@/features/today/rules";
 
 export interface LateSession {
@@ -50,6 +51,7 @@ export async function listSuggestedTimes(client: PoolClient): Promise<SuggestedT
 export interface StartupSummary extends StartupHealth {
   id: string;
   name: string;
+  stage: Stage;
   /** Matches the list the number opens. */
   planned: number;
   nextAt: Date | null;
@@ -57,7 +59,7 @@ export interface StartupSummary extends StartupHealth {
 
 export async function listStartupSummaries(client: PoolClient, month: string): Promise<StartupSummary[]> {
   const result = await client.query<StartupSummary>(
-    `SELECT s.id, s.name, s.created_at AS "createdAt",
+    `SELECT s.id, s.name, s.stage, s.created_at AS "createdAt",
             EXISTS (SELECT 1 FROM mentor_assignments ma
                     WHERE ma.startup_id = s.id AND assignment_is_live(ma.status, ma.ends_on)) AS "hasMentor",
             EXISTS (SELECT 1 FROM mentor_assignments ma

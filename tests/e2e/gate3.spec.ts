@@ -265,7 +265,7 @@ test("a mentor says yes to speaking, and speaks in three languages", async ({ br
   await checkPage(page, "filled in", `${SHOTS}/speak-4-filled-in-360.png`);
 
   // Saying no elsewhere stops it at once, even on a page already open.
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await ownerQuery(
     `INSERT INTO consents (person_id, purpose, notice_version, choice, recorded_at) VALUES ($1, 'speech_to_text', '1.0-draft', 'withdrawn', now())`,
     [own.mentor]
@@ -390,7 +390,7 @@ test("a person sees, corrects, downloads and controls their own data", async ({ 
   const own = await ownStartup(280, "Lantern Test");
   const { page } = await openAs(browser, own.founder, phone);
   await page.goto("/me");
-  await page.getByRole("link", { name: "My data" }).click();
+  await page.getByRole("main").getByRole("link", { name: "My data" }).click();
   await page.getByLabel("Phone number").fill("12");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Enter a phone number like", { exact: false })).toBeVisible();
@@ -627,7 +627,7 @@ test("an admin puts right a mentor's profile, free times and dates", async ({ br
   await expect(admin.getByText("kilns, glazing")).toBeVisible();
 
   await admin.locator("summary", { hasText: "Add time" }).click();
-  await admin.getByLabel("Date").fill("2027-01-04");
+  await admin.getByRole("main").getByLabel("Date").fill("2027-01-04");
   await admin.getByLabel("From").fill("10:00");
   await admin.getByLabel("To", { exact: false }).last().fill("12:00");
   await admin.getByRole("button", { name: "Add time" }).click();

@@ -1,16 +1,18 @@
 "use client";
 
+import { useEffect } from "react";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { TextField } from "@/components/ui/Field";
+import { RoundButton } from "@/components/ui/Round";
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import type { StartupRow } from "@/features/startups/repo";
 import { fill } from "@/i18n/fill";
 import type { Dictionary } from "@/i18n/en";
 import { useDeviceValue, writeDevice } from "@/lib/device-store";
+import { useStars } from "@/lib/stars";
 
 export interface StartupListRow extends StartupRow {
   sessionsThisMonth: number;
@@ -27,6 +29,9 @@ const NONE: Filters = { search: "", cohort: "", stage: "", vertical: "" };
 
 export interface StartupListProps {
   userId: string;
+  /** Asked for in the address: show only the ones with a star on this device. */
+  starredOnly: boolean;
+  starText: { star: string; only: string };
   month: string;
   rows: ReadonlyArray<StartupListRow>;
   labels: Dictionary["startups"];
@@ -34,14 +39,22 @@ export interface StartupListProps {
   allLabel: string;
 }
 
-export function StartupList({ userId, month, rows, labels, values, allLabel }: StartupListProps) {
+export function StartupList({ userId, starredOnly, starText, month, rows, labels, values, allLabel }: StartupListProps) {
   // Kept on the device, never in the address, because a search can be a name.
   const key = `aic-startup-filters:${userId}`;
   const filters: Filters = { ...NONE, ...(JSON.parse(useDeviceValue(key) ?? "{}") as Partial<Filters>) };
   const set = (patch: Partial<Filters>) => writeDevice(key, JSON.stringify({ ...filters, ...patch }));
 
+  const { stars, toggle } = useStars(userId);
+
+  // The search button at the top leads here, and people expect to type at once.
+  useEffect(() => {
+    if (window.location.hash === "#startup-search") document.getElementById("startup-search")?.focus();
+  }, []);
+
   const shown = rows.filter(
     (row) =>
+      (!starredOnly || stars.includes(row.id)) &&
       row.name.toLowerCase().includes(filters.search.trim().toLowerCase()) &&
       (!filters.cohort || row.cohortId === filters.cohort) &&
       (!filters.stage || row.stage === filters.stage) &&
@@ -80,7 +93,7 @@ export function StartupList({ userId, month, rows, labels, values, allLabel }: S
   ];
 
   return (
-    <div className="stack-16">
+    <div className={styles.panel}>
       <div className={styles.formGrid}>
         <TextField
           id="startup-search"
@@ -112,6 +125,13 @@ export function StartupList({ userId, month, rows, labels, values, allLabel }: S
         />
       </div>
       <div className="row-wrap">
+        <AppLink
+          href={starredOnly ? "/startups" : "/startups?starred=1"}
+          className={styles.filterLink ?? ""}
+          {...(starredOnly ? { "aria-current": "true" as const } : {})}
+        >
+          {starText.only}
+        </AppLink>
         <p role="status">{fill(labels.showing, { shown: shown.length, total: rows.length })}</p>
         {Object.values(filters).some(Boolean) ? (
           <Button variant="ghost" onClick={() => writeDevice(key, null)}>
@@ -120,9 +140,27 @@ export function StartupList({ userId, month, rows, labels, values, allLabel }: S
         ) : null}
       </div>
       {shown.length > 0 ? (
-        <DataTable id="startups" caption={labels.caption} columns={columns} rows={shown} getRowKey={(row) => row.id} />
+        <DataTable
+          id="startups"
+          caption={labels.caption}
+          captionHidden
+          columns={columns}
+          rows={shown}
+          getRowKey={(row) => row.id}
+          lead={(row) => (
+            <RoundButton
+              icon="star"
+              label={fill(starText.star, { title: row.name })}
+              aria-pressed={stars.includes(row.id)}
+              onClick={() => toggle(row.id)}
+            />
+          )}
+        />
       ) : (
-        <EmptyState title={labels.noMatchTitle} body={labels.noMatchBody} />
+        <div className={styles.card}>
+          <h2>{labels.noMatchTitle}</h2>
+          <p>{labels.noMatchBody}</p>
+        </div>
       )}
     </div>
   );

@@ -1,10 +1,13 @@
 import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
 import { AppLink } from "@/components/ui/AppLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
 import { TextField } from "@/components/ui/Field";
+import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
+import { Tag } from "@/components/ui/Tag";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listMfaStaffForAdmin } from "@/features/auth/repo";
@@ -27,34 +30,48 @@ export default async function PeoplePage() {
   const staff = (await listMfaStaffForAdmin(user.id)).filter((person) => person.id !== user.id);
 
   return (
-    <AppShell page={page} title={dict.nav.peopleAndAccess} active={null} returnTo="/people">
-      <h1>{dict.nav.peopleAndAccess}</h1>
-      <DataTable
-        id="people"
-        caption={text.all}
-        columns={[
-          {
-            key: "name",
-            header: text.name,
-            isRowHeader: true,
-            render: (row) => <AppLink href={`/people/${row.id}`}>{row.name}</AppLink>,
-          },
-          { key: "role", header: dict.auth.inviteRoleLabel, render: (row) => dict.roles[row.role] },
-          { key: "email", header: dict.privacy.email, render: (row) => row.email ?? dict.common.none },
-          { key: "joined", header: text.joined, nowrap: true, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
-          {
-            key: "account",
-            header: text.account,
-            render: (row) => (row.status === "closed" ? text.closedState : text.active),
-          },
-        ]}
-        rows={people}
-        getRowKey={(row) => row.id}
-      />
-      <Panel className="stack-16">
-        <h2>{dict.auth.inviteHeading}</h2>
-        <p className="muted-text">{dict.auth.inviteIntro}</p>
-        <div className={styles.narrow}>
+    <AppShell page={page} title={dict.nav.peopleAndAccess}>
+      <div className="title-row">
+        <h1>{dict.nav.peopleAndAccess}</h1>
+        <ButtonLink href="/data-requests" variant="secondary">
+          {dict.nav.dataRequests}
+        </ButtonLink>
+      </div>
+      <Panel id="everyone" title={text.all}>
+        <DataTable
+          id="people"
+          caption={text.all}
+          captionHidden
+          columns={[
+            {
+              key: "name",
+              header: text.name,
+              isRowHeader: true,
+              render: (row) => (
+                <span className={styles.person}>
+                  <Initials name={row.name} />
+                  <AppLink href={`/people/${row.id}`}>{row.name}</AppLink>
+                </span>
+              ),
+            },
+            { key: "role", header: dict.auth.inviteRoleLabel, render: (row) => dict.roles[row.role] },
+            { key: "email", header: dict.privacy.email, render: (row) => row.email ?? dict.common.none },
+            { key: "joined", header: text.joined, nowrap: true, render: (row) => formatIstDate(row.createdAt, dict.brand.dateLocale) },
+            {
+              key: "account",
+              header: text.account,
+              render: (row) => (
+                <Tag tone={row.status === "closed" ? "neutral" : "active"}>{row.status === "closed" ? text.closedState : text.active}</Tag>
+              ),
+            },
+          ]}
+          rows={people}
+          getRowKey={(row) => row.id}
+        />
+      </Panel>
+      <div className="pair">
+        <Panel id="invite" title={dict.auth.inviteHeading}>
+          <p>{dict.auth.inviteIntro}</p>
           <ApiForm action="/api/auth/invitations" submitLabel={dict.auth.inviteButton} failedText={dict.auth.inviteFailed} reset>
             <TextField
               id="invite-email"
@@ -70,14 +87,36 @@ export default async function PeoplePage() {
               name="role"
               label={dict.auth.inviteRoleLabel}
               // Founders are invited from their startup, so that they have one when they join.
-              options={ROLES.filter((role) => role !== "founder").reverse().map((role) => ({ value: role, label: dict.roles[role] }))}
+              options={ROLES.filter((role) => role !== "founder")
+                .reverse()
+                .map((role) => ({ value: role, label: dict.roles[role] }))}
             />
           </ApiForm>
-        </div>
-      </Panel>
+        </Panel>
+        {staff.length > 0 ? (
+          <Panel id="second-step" title={dict.auth.mfaResetHeading}>
+            <p>{dict.auth.mfaResetIntro}</p>
+            <ApiForm
+              action="/api/admin/mfa/reset"
+              submitLabel={dict.auth.mfaResetButton}
+              failedText={dict.auth.mfaResetFailed}
+              variant="danger"
+            >
+              <SelectField
+                id="mfa-reset-person"
+                name="personId"
+                label={dict.auth.mfaPersonHeader}
+                options={staff.map((person) => ({
+                  value: person.id,
+                  label: `${person.fullName} (${dict.roles[person.role]})`,
+                }))}
+              />
+            </ApiForm>
+          </Panel>
+        ) : null}
+      </div>
       {invitations.length > 0 ? (
-        <section className="stack-12">
-          <h2>{text.waiting}</h2>
+        <Panel id="waiting" title={text.waiting}>
           <p>{text.waitingIntro}</p>
           <DataTable
             id="invitations"
@@ -108,10 +147,9 @@ export default async function PeoplePage() {
             rows={invitations}
             getRowKey={(row) => row.id}
           />
-        </section>
+        </Panel>
       ) : null}
-      <section className="stack-12" aria-labelledby="rules-heading">
-        <h2 id="rules-heading">{dict.auth.roleRulesSummaryHeading}</h2>
+      <Panel id="rules" title={dict.auth.roleRulesSummaryHeading}>
         <DataTable
           id="role-rules"
           caption={dict.auth.rulesCaptionAll}
@@ -131,33 +169,8 @@ export default async function PeoplePage() {
           rows={ROLE_RULE_KEYS}
           getRowKey={(key) => key}
         />
-      </section>
-      {staff.length > 0 ? (
-        <Panel className="stack-16">
-          <h2>{dict.auth.mfaResetHeading}</h2>
-          <p className="muted-text">{dict.auth.mfaResetIntro}</p>
-          <div className={styles.narrow}>
-            <ApiForm
-              action="/api/admin/mfa/reset"
-              submitLabel={dict.auth.mfaResetButton}
-              failedText={dict.auth.mfaResetFailed}
-              variant="danger"
-            >
-              <SelectField
-                id="mfa-reset-person"
-                name="personId"
-                label={dict.auth.mfaPersonHeader}
-                options={staff.map((person) => ({
-                  value: person.id,
-                  label: `${person.fullName} (${dict.roles[person.role]})`,
-                }))}
-              />
-            </ApiForm>
-          </div>
-        </Panel>
-      ) : null}
-      <section className="stack-12" aria-labelledby="changes-heading">
-        <h2 id="changes-heading">{text.changes}</h2>
+      </Panel>
+      <Panel id="changes" title={text.changes}>
         <p>{text.changesIntro}</p>
         <DataTable
           id="changes"
@@ -173,14 +186,13 @@ export default async function PeoplePage() {
             {
               key: "what",
               header: text.what,
-              render: (row) =>
-                [text.changeNames[row.action] ?? row.action, text.recordNames[row.recordType]].filter(Boolean).join(": "),
+              render: (row) => [text.changeNames[row.action] ?? row.action, text.recordNames[row.recordType]].filter(Boolean).join(": "),
             },
           ]}
           rows={changes}
           getRowKey={(row) => row.id}
         />
-      </section>
+      </Panel>
     </AppShell>
   );
 }

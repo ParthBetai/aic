@@ -7,18 +7,13 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Initials } from "@/components/ui/Initials";
 import { Tag } from "@/components/ui/Tag";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
 import { listPhones } from "@/features/people/repo";
 import { listSessions } from "@/features/sessions/repo";
-import {
-  getStartup,
-  listFigures,
-  listFounders,
-  listTimeline,
-  type TimelineEntry,
-} from "@/features/startups/repo";
+import { getStartup, listFigures, listFounders, listTimeline, type TimelineEntry } from "@/features/startups/repo";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
@@ -81,8 +76,7 @@ export default async function StartupPage({
   const text = dict.startups;
   const isStaff = STAFF.includes(user.role);
   // A specialist is told nothing here, not even that the section is empty.
-  const seesFigures =
-    user.role !== "mentor" || mentors.some((mentor) => mentor.mentorId === user.id && mentor.kind === "anchor");
+  const seesFigures = user.role !== "mentor" || mentors.some((mentor) => mentor.mentorId === user.id && mentor.kind === "anchor");
   const path = `/startups/${id}`;
   const phoneOf = (personId: string) => {
     const phone = phones?.get(personId);
@@ -95,30 +89,31 @@ export default async function StartupPage({
   const filterLabel: Record<Show, string> = { all: text.showAll, sessions: text.showSessions, stages: text.showStages };
 
   return (
-    <AppShell page={page} title={startup.name} active="startups" returnTo={path}>
-      <div className="stack-12">
+    <AppShell page={page} title={startup.name}>
+      <div className="title-row">
         <h1 className={styles.userText}>{startup.name}</h1>
+        {user.role === "mentor" ? null : (
+          <div className="row-wrap">
+            <ButtonLink href={`${path}/edit`} variant="secondary">
+              {text.edit}
+            </ButtonLink>
+            {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
+          </div>
+        )}
+      </div>
+      <div className={styles.panel}>
         <p className={styles.userText}>{startup.synopsis || text.noSynopsis}</p>
         <div className="row-wrap">
           <Tag>{dict.values.stage[startup.stage]}</Tag>
           <Tag>{dict.values.vertical[startup.vertical]}</Tag>
           <Tag>{startup.cohortName}</Tag>
           <Tag>{dict.values.productStatus[startup.productStatus]}</Tag>
-          {startup.status === "active" ? null : (
-            <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>
-          )}
+          {startup.status === "active" ? null : <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>}
         </div>
-        {user.role === "mentor" ? null : (
-          <div className="row-wrap">
-            {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
-            <AppLink href={`${path}/edit`}>{text.edit}</AppLink>
-          </div>
-        )}
       </div>
 
-      <div className={styles.split}>
-        <section className={`stack-16 ${styles.splitMain}`} aria-labelledby="timeline-heading">
-          <h2 id="timeline-heading">{text.timeline}</h2>
+      <div className="split">
+        <Panel id="timeline" title={text.timeline} className="split-main">
           <nav aria-label={text.timeline} className="row-wrap">
             {SHOW.map((value) => (
               <AppLink
@@ -133,33 +128,26 @@ export default async function StartupPage({
             ))}
           </nav>
           {timeline.length > 0 ? (
-            <ol className={styles.plainList}>
+            <ol className="plain-list">
               {timeline.map((entry) => (
                 <li key={entry.id} className="stack-4">
                   <p className="muted-text">{formatIstDate(entry.at, dict.brand.dateLocale)}</p>
                   <h3 className={styles.entryTitle}>
-                    {entry.kind === "session" ? (
-                      <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink>
-                    ) : (
-                      stageTitle(entry, dict)
-                    )}
+                    {entry.kind === "session" ? <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink> : stageTitle(entry, dict)}
                   </h3>
-                  <p className={styles.oneLine}>{timelineLine(entry, dict)}</p>
+                  <p className="one-line">{timelineLine(entry, dict)}</p>
                 </li>
               ))}
             </ol>
           ) : (
             <p className="muted-text">{text.timelineEmpty}</p>
           )}
-        </section>
+        </Panel>
 
-        <div className={`stack-32 ${styles.splitSide}`}>
-          <section className="stack-8" aria-labelledby="next-heading">
-            <h2 id="next-heading" className={styles.sideHeading}>
-              {text.next}
-            </h2>
+        <div className="split-side">
+          <Panel id="next" title={text.next}>
             {upcoming.length > 0 ? (
-              <ul className={styles.plainList}>
+              <ul className="plain-list">
                 {upcoming.map((session) => (
                   <li key={session.id}>
                     <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
@@ -175,13 +163,10 @@ export default async function StartupPage({
                 <AppLink href="/sessions">{text.nextAll}</AppLink>
               </p>
             ) : null}
-          </section>
+          </Panel>
 
-          <section className="stack-8" aria-labelledby="people-heading">
-            <h2 id="people-heading" className={styles.sideHeading}>
-              {dict.page.people}
-            </h2>
-            <ul className={styles.plainList}>
+          <Panel id="people" title={dict.page.people}>
+            <ul className="plain-list">
               {founders.map((founder) => (
                 <li key={founder.id} className={styles.person}>
                   <Initials name={founder.name} />
@@ -194,7 +179,7 @@ export default async function StartupPage({
               ))}
               {mentors.map((mentor) => (
                 <li key={mentor.id} className={styles.person}>
-                  <Initials name={mentor.mentorName ?? "?"} warm />
+                  <Initials name={mentor.mentorName ?? "?"} />
                   <div>
                     <p>
                       {isStaff ? (
@@ -203,12 +188,8 @@ export default async function StartupPage({
                         (mentor.mentorName ?? dict.values.kind[mentor.kind])
                       )}
                     </p>
-                    <p className="muted-text">
-                      {[dict.values.kind[mentor.kind], mentor.expertise.join(", ")].filter(Boolean).join(": ")}
-                    </p>
-                    <p className="muted-text">
-                      {fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}
-                    </p>
+                    <p className="muted-text">{[dict.values.kind[mentor.kind], mentor.expertise.join(", ")].filter(Boolean).join(": ")}</p>
+                    <p className="muted-text">{fill(dict.mentors.until, { date: formatIstDate(mentor.endsOn, dict.brand.dateLocale) })}</p>
                     {phoneOf(mentor.mentorId)}
                   </div>
                 </li>
@@ -222,7 +203,7 @@ export default async function StartupPage({
               </li>
             </ul>
             {isStaff ? (
-              <Disclosure summary={dict.requests.askTitle}>
+              <Disclosure id="find-heading" summary={dict.requests.askTitle}>
                 <ApiForm
                   action="/api/requests"
                   values={{ startupId: id }}
@@ -266,19 +247,16 @@ export default async function StartupPage({
                 </ApiForm>
               </Disclosure>
             ) : null}
-          </section>
+          </Panel>
 
           {seesFigures ? (
-            <section className="stack-8" aria-labelledby="figures-heading">
-              <h2 id="figures-heading" className={styles.sideHeading}>
-                {text.figures}
-              </h2>
+            <Panel id="figures" title={text.figures}>
               {figures.length > 0 ? (
-                <ul className={styles.plainList}>
+                <ul className="plain-list">
                   {figures.map((row) => (
                     <li key={row.year}>
                       <h3 className={styles.entryTitle}>{row.year}</h3>
-                      <dl className={`${styles.facts} ${styles.factsNumbers}`}>
+                      <dl className="facts facts-numbers">
                         <dt>{text.revenue}</dt>
                         <dd className="numeric">{formatInr(BigInt(row.revenue))}</dd>
                         <dt>{text.funding}</dt>
@@ -321,7 +299,7 @@ export default async function StartupPage({
                   </ApiForm>
                 </Disclosure>
               )}
-            </section>
+            </Panel>
           ) : null}
         </div>
       </div>

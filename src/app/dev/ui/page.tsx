@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { AppHeader } from "@/components/ui/AppHeader";
+import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -12,7 +12,6 @@ import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import { Tag } from "@/components/ui/Tag";
-import styles from "@/components/ui/ui.module.css";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import { isDevPagesEnabled } from "@/lib/env";
 import { formatInr } from "@/lib/format";
@@ -92,26 +91,25 @@ export default async function UiShowcasePage() {
   ];
 
   return (
-    <>
-      <AppHeader title={t.pageTitle}
+    <div className="lone-page">
+      <PageTitle>{t.pageTitle}</PageTitle>
+      <AppHeader
         locale={locale}
-        returnTo="/dev/ui"
         navItems={[
-          { href: "/dev/ui", label: t.pageTitle, active: true },
+          { href: "/dev/ui", label: t.pageTitle },
           { href: "/dev/inbox", label: dict.auth.devInboxLink },
         ]}
       />
-      <div className={styles.offlineBanner} role="status">
+      <div className="banner" role="status">
         {dict.common.offline}
       </div>
-      <main id="main-content" className="shell-main stack-32">
+      <main id="main-content" className="shell-main">
         <div className="stack-8">
           <h1 tabIndex={-1}>{t.pageTitle}</h1>
           <p className="muted-text">{t.pageIntro}</p>
         </div>
 
-        <Panel className="stack-16">
-          <h2>{t.buttonsHeading}</h2>
+        <Panel id="buttons" title={t.buttonsHeading}>
           <div className="row-wrap">
             <Button variant="primary">{t.primaryButton}</Button>
             <Button variant="secondary">{t.secondaryButton}</Button>
@@ -132,18 +130,16 @@ export default async function UiShowcasePage() {
           </div>
         </Panel>
 
-        <Panel className="stack-16">
-          <h2>{t.initialsHeading}</h2>
+        <Panel id="initials" title={t.initialsHeading}>
           <div className="row-wrap">
             <Initials name="Sunita Rao" />
             <span>Sunita Rao</span>
-            <Initials name="Farhan Khan" warm />
+            <Initials name="Farhan Khan" />
             <span>Farhan Khan</span>
           </div>
         </Panel>
 
-        <Panel className="stack-16">
-          <h2>{t.formsHeading}</h2>
+        <Panel id="forms" title={t.formsHeading}>
           <div className="stack-16" style={{ maxWidth: "560px" }}>
             <TextField
               id="demo-startup-name"
@@ -153,13 +149,7 @@ export default async function UiShowcasePage() {
               required
               requiredText={dict.common.required}
             />
-            <TextField
-              id="demo-startup-error"
-              name="startupNameError"
-              label={t.textFieldLabel}
-              error={t.textFieldError}
-              defaultValue=""
-            />
+            <TextField id="demo-startup-error" name="startupNameError" label={t.textFieldLabel} error={t.textFieldError} defaultValue="" />
             <SelectField
               id="demo-vertical"
               name="vertical"
@@ -170,18 +160,12 @@ export default async function UiShowcasePage() {
                 { value: "media_entertainment", label: t.selectOptions.mediaEntertainment },
               ]}
             />
-            <TextAreaField
-              id="demo-notes"
-              name="notes"
-              label={t.textareaLabel}
-              placeholder={t.textareaPlaceholder}
-            />
+            <TextAreaField id="demo-notes" name="notes" label={t.textareaLabel} placeholder={t.textareaPlaceholder} />
             <CheckboxField id="demo-nothing" name="nothingToFollowUp" label={t.checkboxLabel} />
           </div>
         </Panel>
 
-        <section className="stack-12" aria-labelledby="demo-table-heading">
-          <h2 id="demo-table-heading">{t.tableHeading}</h2>
+        <Panel id="tables" title={t.tableHeading}>
           <DataTable
             id="demo-startups"
             caption={t.tableCaption}
@@ -190,10 +174,9 @@ export default async function UiShowcasePage() {
             getRowKey={(row) => row.id}
             isRowAttention={(row) => row.attention}
           />
-        </section>
+        </Panel>
 
-        <Panel className="stack-12">
-          <h2>{t.messagesHeading}</h2>
+        <Panel id="messages" title={t.messagesHeading}>
           <Message tone="info">{t.messageInfo}</Message>
           <Message tone="success" action={<Button variant="secondary">{dict.common.undo}</Button>}>
             {t.messageSuccess}
@@ -204,26 +187,20 @@ export default async function UiShowcasePage() {
           </Message>
         </Panel>
 
-        <Panel className="stack-16">
-          <h2>{t.statesHeading}</h2>
-          <EmptyState
-            title={t.emptyStateTitle}
-            body={t.emptyStateBody}
-            action={<Button variant="primary">{t.emptyStateAction}</Button>}
-          />
+        <Panel id="states" title={t.statesHeading}>
+          <EmptyState title={t.emptyStateTitle} body={t.emptyStateBody} action={<Button variant="primary">{t.emptyStateAction}</Button>} />
           <Message tone="error" title={t.noPermissionTitle}>
             {t.noPermissionBody}
           </Message>
           <div className="stack-8" role="status" aria-busy="true">
             <span className="visually-hidden">{dict.common.loading}</span>
-            <div className="skeletonLine" style={{ width: "45%" }} />
-            <div className="skeletonLine" style={{ width: "80%" }} />
-            <div className="skeletonLine" style={{ width: "65%" }} />
+            <div className="skeleton-line" style={{ width: "45%" }} />
+            <div className="skeleton-line" style={{ width: "80%" }} />
+            <div className="skeleton-line" style={{ width: "65%" }} />
           </div>
         </Panel>
 
-        <Panel className="stack-16">
-          <h2>{t.dialogHeading}</h2>
+        <Panel id="dialog" title={t.dialogHeading}>
           <div>
             <ConfirmDialog
               triggerLabel={t.dialogOpenButton}
@@ -236,6 +213,6 @@ export default async function UiShowcasePage() {
           </div>
         </Panel>
       </main>
-    </>
+    </div>
   );
 }

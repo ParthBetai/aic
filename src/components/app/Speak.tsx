@@ -182,7 +182,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </>
       ) : state === "asking" ? (
         <section className="stack-12" aria-label={text.askTitle}>
-          <h2 ref={question} tabIndex={-1} className={styles.sideHeading}>
+          <h2 ref={question} tabIndex={-1}>
             {text.askTitle}
           </h2>
           <p>{fill(text.askBody, { service: APP_CONFIG.speechServicePlaceholder })}</p>

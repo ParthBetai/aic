@@ -1,3 +1,4 @@
+import { Initials } from "@/components/ui/Initials";
 import { notFound } from "next/navigation";
 import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
@@ -6,7 +7,7 @@ import { AppLink } from "@/components/ui/AppLink";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { TextAreaField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
-import { Panel } from "@/components/ui/Panel";
+import { Card, Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
@@ -44,20 +45,20 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const isAdmin = user.role === "admin";
   const suggestions = suggestMentors(request, candidates);
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
-  const buttonFor = (name: string) =>
-    fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
+  const buttonFor = (name: string) => fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
   const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.noAnswer };
 
   return (
-    <AppShell page={page} title={text.findTitle} active="mentoring" returnTo={`/requests/${id}`}>
-      <div className="stack-12">
+    <AppShell page={page} title={text.findTitle}>
+      <div className="title-row">
         <h1>{text.findTitle}</h1>
-        <blockquote className={`${styles.quote} ${styles.userText}`}>{request.need}</blockquote>
+      </div>
+      <div className={styles.panel}>
+        <blockquote className={`quote ${styles.userText}`}>{request.need}</blockquote>
         <p className={styles.userText}>
           <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>, {dict.values.stage[request.stage]},{" "}
           {dict.values.vertical[request.vertical]}
-          {dict.brand.stop}{" "}
-          {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
+          {dict.brand.stop} {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
         </p>
         <Message tone={request.state === "unanswered" || request.state === "refused" ? "warning" : "info"}>
           {fill(text.forStaff[request.state], {
@@ -69,18 +70,20 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
       </div>
 
       {isOpen(request) ? (
-        <section className="stack-16" aria-labelledby="suggestions-heading">
-          <h2 id="suggestions-heading">{text.suggestions}</h2>
+        <Panel id="suggestions" title={text.suggestions}>
           {suggestions.length > 0 ? (
-            <ul className={styles.sideBySide}>
+            <ul className="side-by-side">
               {suggestions.map((mentor, index) => (
                 <li key={mentor.id}>
-                  <Panel className={`stack-12 ${styles.userText}`}>
-                    <div>
-                      <h3>
-                        <AppLink href={`/mentors/${mentor.id}`}>{mentor.name}</AppLink>
-                      </h3>
-                      <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
+                  <Card className={`stack-12 ${styles.userText}`}>
+                    <div className={styles.person}>
+                      <Initials name={mentor.name} />
+                      <div>
+                        <h3>
+                          <AppLink href={`/mentors/${mentor.id}`}>{mentor.name}</AppLink>
+                        </h3>
+                        <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
+                      </div>
                     </div>
                     <p>{whyTheyFit(mentor, request, dict)}</p>
                     <div>
@@ -100,7 +103,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
                       submitLabel={buttonFor(mentor.name)}
                       variant={index === 0 ? "primary" : "secondary"}
                     />
-                  </Panel>
+                  </Card>
                 </li>
               ))}
             </ul>
@@ -151,7 +154,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
               </ApiForm>
             </Disclosure>
           </div>
-        </section>
+        </Panel>
       ) : null}
     </AppShell>
   );

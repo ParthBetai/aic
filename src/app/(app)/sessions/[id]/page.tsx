@@ -7,10 +7,12 @@ import { NoteEditor } from "@/components/app/NoteEditor";
 import { DetailFields, TitleField, WhenFields } from "@/components/app/SessionFields";
 import { OutcomeTag } from "@/components/app/SessionTable";
 import { AppLink } from "@/components/ui/AppLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { TextAreaField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import { SelectField } from "@/components/ui/SelectField";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
 import { getSession, listActions, listMoves, listParticipants, listUnfinished, recorded } from "@/features/sessions/repo";
@@ -47,31 +49,43 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
 
   return (
-    <AppShell page={page} title={session.title} active="sessions" returnTo={`/sessions/${id}`} canSend={canWrite}>
-      <div className="stack-12">
+    <AppShell page={page} title={session.title} canSend={canWrite}>
+      <div className="title-row">
         <h1 className={styles.userText}>{session.title}</h1>
-        <div className="row-wrap">
-          <OutcomeTag outcome={session.outcome} dict={dict} />
-          <p>
-            {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {fill(text.lengthValue, { n: session.durationMinutes })}
-          </p>
-        </div>
-        <p className={styles.userText}>
-          <AppLink href={`/startups/${session.startupId}`}>{session.startupName}</AppLink>, {mentorName}
-        </p>
-        <p className={styles.userText}>
-          {dict.values.mode[session.mode]}:{" "}
-          {isWebLink ? (
-            <a href={session.place} target="_blank" rel="noreferrer">
-              {text.joinLink}
-            </a>
-          ) : (
-            session.place
-          )}
-        </p>
-        {session.cancelReason ? (
-          <Message>{fill(text.cancelledFor, { reason: session.cancelReason })}</Message>
-        ) : null}
+        <OutcomeTag outcome={session.outcome} dict={dict} />
+      </div>
+      <div className={styles.panel}>
+        <dl className="strip">
+          <div>
+            <dt>{text.when}</dt>
+            <dd>
+              {formatIstDateTime(session.startsAt, dict.brand.dateLocale)}, {fill(text.lengthValue, { n: session.durationMinutes })}
+            </dd>
+          </div>
+          <div>
+            <dt>{dict.startups.startup}</dt>
+            <dd>
+              <AppLink href={`/startups/${session.startupId}`}>{session.startupName}</AppLink>
+            </dd>
+          </div>
+          <div>
+            <dt>{text.mentor}</dt>
+            <dd>{mentorName}</dd>
+          </div>
+          <div>
+            <dt>{dict.values.mode[session.mode]}</dt>
+            <dd className={styles.userText}>
+              {isWebLink ? (
+                <a href={session.place} target="_blank" rel="noreferrer">
+                  {text.joinLink}
+                </a>
+              ) : (
+                session.place
+              )}
+            </dd>
+          </div>
+        </dl>
+        {session.cancelReason ? <Message>{fill(text.cancelledFor, { reason: session.cancelReason })}</Message> : null}
         {session.suggestedStartsAt ? (
           <Message tone="warning" title={text.timeSuggested}>
             <div className="stack-12">
@@ -96,37 +110,28 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
           </Message>
         ) : null}
         {user.role === "mentor" && session.outcome === "needs_update" ? (
-          <p>
-            <AppLink href={`/sessions/${id}/wrap-up`}>{dict.room.wrapUp}</AppLink>
-          </p>
+          <div>
+            <ButtonLink href={`/sessions/${id}/wrap-up`}>{dict.room.wrapUp}</ButtonLink>
+          </div>
         ) : null}
       </div>
 
-      <div className={styles.split}>
+      <div className="split">
         {/* First in the page, so on a phone last time's actions come before the notes. */}
-        <div className={`stack-32 ${styles.splitSide}`}>
-          <section className="stack-8" aria-labelledby="last-heading">
-            <h2 id="last-heading" className={styles.sideHeading}>
-              {dict.room.lastTime}
-            </h2>
+        <div className="split-side">
+          <Panel id="last" title={dict.room.lastTime}>
             {unfinished.length > 0 ? (
               <ActionList actions={unfinished} people={people} user={user} dict={dict} />
             ) : (
               <p className="muted-text">{dict.room.lastTimeEmpty}</p>
             )}
-          </section>
-          <section className="stack-8" aria-labelledby="plan-heading">
-            <h2 id="plan-heading" className={styles.sideHeading}>
-              {text.plan}
-            </h2>
+          </Panel>
+          <Panel id="plan" title={text.plan}>
             <p className={session.plan ? styles.userText : "muted-text"}>{session.plan || text.planEmpty}</p>
-          </section>
+          </Panel>
           {moves.length > 0 ? (
-            <section className="stack-8" aria-labelledby="moves-heading">
-              <h2 id="moves-heading" className={styles.sideHeading}>
-                {text.history}
-              </h2>
-              <ul className={styles.plainList}>
+            <Panel id="moves" title={text.history}>
+              <ul className="plain-list">
                 {moves.map((move) => (
                   <li key={move.id} className={styles.userText}>
                     {fill(text.moved, {
@@ -137,41 +142,46 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   </li>
                 ))}
               </ul>
-            </section>
+            </Panel>
           ) : null}
         </div>
 
-        <div className={`stack-32 ${styles.splitMain}`}>
+        <div className="split-main">
           {actions.length > 0 || session.note.nothing ? (
-            <section className="stack-8" aria-labelledby="actions-heading">
-              <h2 id="actions-heading">{dict.room.actions}</h2>
+            <Panel id="actions" title={dict.room.actions}>
               {actions.length > 0 ? (
                 <ActionList actions={actions} people={people} user={user} dict={dict} />
               ) : (
                 <p>{dict.room.actionsNone}</p>
               )}
-            </section>
+            </Panel>
           ) : null}
           {canWrite ? (
-            <NoteEditor
-              userId={user.id}
-              sessionId={id}
-              startsAt={session.startsAt.toISOString()}
-              saved={{ body: session.note.body, version: session.note.version }}
-              hasActions={actions.length > 0}
-              alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
-              outcome={recorded(session.outcome)}
-              people={people}
-              speech={data.speech}
-              dict={{ room: dict.room, errors: dict.errors, page: dict.page, common: dict.common, speech: dict.speech, brand: dict.brand }}
-            />
+            <div className={styles.panel}>
+              <NoteEditor
+                userId={user.id}
+                sessionId={id}
+                startsAt={session.startsAt.toISOString()}
+                saved={{ body: session.note.body, version: session.note.version }}
+                hasActions={actions.length > 0}
+                alreadyShared={session.outcome === "held" && (actions.length > 0 || session.note.nothing)}
+                outcome={recorded(session.outcome)}
+                people={people}
+                speech={data.speech}
+                dict={{
+                  room: dict.room,
+                  errors: dict.errors,
+                  page: dict.page,
+                  common: dict.common,
+                  speech: dict.speech,
+                  brand: dict.brand,
+                }}
+              />
+            </div>
           ) : (
-            <section className="stack-8" aria-labelledby="notes-heading">
-              <h2 id="notes-heading">{dict.room.notes}</h2>
-              <p className={session.note.body ? styles.userText : "muted-text"}>
-                {session.note.body || dict.room.notesEmpty}
-              </p>
-            </section>
+            <Panel id="notes" title={dict.room.notes}>
+              <p className={session.note.body ? styles.userText : "muted-text"}>{session.note.body || dict.room.notesEmpty}</p>
+            </Panel>
           )}
 
           {isStaff && session.outcome !== "cancelled" ? (
@@ -193,12 +203,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
               {isPlanned ? (
                 <>
                   <Disclosure summary={text.move}>
-                    <ApiForm
-                      action={`/api/sessions/${id}/move`}
-                      submitLabel={text.moveButton}
-                      confirmLabel={text.moveAnyway}
-                      {...form}
-                    >
+                    <ApiForm action={`/api/sessions/${id}/move`} submitLabel={text.moveButton} confirmLabel={text.moveAnyway} {...form}>
                       <WhenFields key={session.startsAt.toISOString()} dict={dict} startsAt={session.startsAt} />
                       <TextAreaField
                         id="move-reason"

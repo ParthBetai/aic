@@ -20,6 +20,8 @@ export interface DataTableProps<T> {
   rows: ReadonlyArray<T>;
   getRowKey: (row: T) => string;
   isRowAttention?: (row: T) => boolean;
+  /** A button before each row, such as a star. */
+  lead?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
@@ -30,16 +32,18 @@ export function DataTable<T>({
   rows,
   getRowKey,
   isRowAttention,
+  lead,
 }: DataTableProps<T>) {
   const captionId = `${id}-caption`;
   return (
-    <div tabIndex={0} role="region" aria-labelledby={captionId} className={styles.tableWrapper}>
+    <div tabIndex={0} role="group" aria-labelledby={captionId} className={styles.tableWrapper}>
       <table className={styles.table}>
         <caption id={captionId} className={captionHidden ? "visually-hidden" : styles.tableCaption}>
           {caption}
         </caption>
-        <thead className={styles.tableHead}>
+        <thead>
           <tr>
+            {lead ? <td className={styles.tableLead} /> : null}
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -58,6 +62,7 @@ export function DataTable<T>({
             const attention = isRowAttention ? isRowAttention(row) : false;
             return (
               <tr key={getRowKey(row)} className={attention ? styles.tableRowAttention : undefined}>
+                {lead ? <td className={styles.tableLead}>{lead(row)}</td> : null}
                 {columns.map((col) =>
                   col.isRowHeader ? (
                     <th key={col.key} scope="row" className={styles.tableRowHeader}>

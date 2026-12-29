@@ -2,18 +2,29 @@ import type { ReactNode } from "react";
 import styles from "@/components/ui/ui.module.css";
 
 export interface PanelProps {
-  children: ReactNode;
-  padding?: 16 | 24 | 32;
+  /** Unique on the page. The heading gets `${id}-heading`, so a link can lead straight to it. */
+  id: string;
+  title: string;
+  /** Round buttons beside the heading. */
+  tools?: ReactNode;
   className?: string;
+  children: ReactNode;
 }
 
-const padClass: Record<16 | 24 | 32, string> = {
-  16: styles.panelPad16 ?? "",
-  24: styles.panelPad24 ?? "",
-  32: styles.panelPad32 ?? "",
-};
+/** One part of a page, with its heading. */
+export function Panel({ id, title, tools, className, children }: PanelProps) {
+  return (
+    <section className={[styles.panel, className ?? ""].filter(Boolean).join(" ")} aria-labelledby={`${id}-heading`}>
+      <div className="panel-head">
+        <h2 id={`${id}-heading`}>{title}</h2>
+        {tools ? <div className={`${styles.panelTools} screen-only`}>{tools}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
 
-export function Panel({ children, padding = 24, className }: PanelProps) {
-  const classes = [styles.panel, padClass[padding], className ?? ""].filter(Boolean).join(" ");
-  return <div className={classes}>{children}</div>;
+/** A white surface inside a panel, or alone. */
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={[styles.card, className ?? ""].filter(Boolean).join(" ")}>{children}</div>;
 }

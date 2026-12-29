@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { AppHeader } from "@/components/ui/AppHeader";
+import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { JoinForm } from "@/components/auth/JoinForm";
 import { Message } from "@/components/ui/Message";
@@ -12,11 +12,7 @@ import { getServerEnv } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-export default async function JoinPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
+export default async function JoinPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const params = await searchParams;
   const cookieStore = await cookies();
   const headerStore = await headers();
@@ -33,15 +29,15 @@ export default async function JoinPage({
   });
 
   const lookup = token.length >= 20 ? await lookupInvitationByToken(token, clientIp) : { valid: false };
-  const returnTo = token ? `/join?token=${encodeURIComponent(token)}` : "/join";
 
   return (
-    <>
-      <AppHeader title={dict.auth.joinTitle} locale={locale} returnTo={returnTo} />
-      <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "680px" }}>
+    <div className="lone-page">
+      <PageTitle>{dict.auth.joinTitle}</PageTitle>
+      <AppHeader locale={locale} />
+      <main id="main-content" className="shell-main lone lone-wide">
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.joinTitle}</h1>
-          <p className="muted-text">{dict.auth.joinIntro}</p>
+          <p>{dict.auth.joinIntro}</p>
         </div>
 
         {lookup.rateLimited ? (
@@ -56,15 +52,14 @@ export default async function JoinPage({
           </Message>
         ) : (
           <>
-            <Panel className="stack-12" padding={24}>
-              <h2>{dict.auth.noticeHeading}</h2>
+            <Panel id="notice" title={dict.auth.noticeHeading}>
               <p className="muted-text">
                 {dict.auth.noticeVersionLabel}: {lookup.noticeVersion}
               </p>
-              <p className={styles.userText}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
+              <p className={`${styles.userText} ${styles.card}`}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
             </Panel>
 
-            <Panel padding={24}>
+            <div className={styles.panel}>
               <JoinForm
                 token={token}
                 noticeVersion={lookup.noticeVersion ?? ""}
@@ -72,10 +67,10 @@ export default async function JoinPage({
                 labels={dict.auth}
                 requiredText={dict.common.required}
               />
-            </Panel>
+            </div>
           </>
         )}
       </main>
-    </>
+    </div>
   );
 }

@@ -152,13 +152,21 @@ Five reviews each compared one part of the brief with the code and proved on the
 - It shows sign-in codes on the page and asks for no second step, because many people share the invented accounts. A code is shown only for an address ending in `.invalid`, which can belong to nobody.
 - The app still connects with its two limited accounts, so the access rules in a demo are the real ones.
 
-## ElevenLabs look (24 December 2026)
+## AIC look (29 December 2026)
 
-- The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.
-- Grey text, red and field borders are darker than in that design, to stay within WCAG AA. Amber stays for what needs attention, because the design has no warning colour.
-- EB Garamond stands in for Waldenburg, which needs a paid licence. Its lightest weight is 400, not 300.
-- The pictures in `docs/screenshots` show the look that was approved at each gate, before this change.
-- Its gradient orbs, hero sizes and 96px gaps are for marketing pages and are left out. Touch targets stay at 44px and text at 14px or more.
+- The user sent a picture of a CRM (StratusCRM) and AIC's logo, and asked for that layout and way of working in AIC's colours. It replaces the ElevenLabs look of 24 December. Where it differs from section 8 of the brief, the picture wins: a fading page colour, pills, ring charts and dark colours are now wanted.
+- The picture's blues became the red and maroon of the logo at the same lightness. Text, borders and pills are dark enough for WCAG AA in both themes.
+- The menu keeps AIC's own pages. The picture's Leads, Opportunities and Quotes have no records here, so they have no menu items.
+- People are shown by their initials. The app holds no photos, and faces of strangers beside real names would be wrong.
+- **The board stores nothing new.** Startups, mentors, sessions and next actions are read as they are, so there is no new table and no new access rule. A task given to a row does exactly what its button does elsewhere, through the same routes. `src/features/journeys/board.ts` holds the rules.
+- Dragging is one of three ways to give a task to a row. Picking it and then the row, or opening the row's own menu, does the same by keyboard and on a phone.
+- A founder's board says that AIC is looking for a mentor. It never holds the name of one who has not said yes, not even in data the page does not show.
+- The frame (menu, buttons down the side) is in `src/app/(app)/layout.tsx` and stays while pages change. It decides nothing about access: every page still checks for itself.
+- The red dots count the same list as the Today page, so the two cannot disagree.
+- Stars and the light or dark choice stay on the device. Stars go at sign out, like everything else kept there.
+- The logo in `src/components/ui/Logo.tsx` was drawn again from a picture 101 pixels wide. Replace it once AIC sends the original file.
+- Icons are drawn once in each page (`IconSet`) and not in the scripts, and layout styles that only the server uses are global. Both keep every page under 150 KB of script.
+- The pictures in `docs/screenshots/gate1` to `gate3` show earlier looks. `docs/screenshots/look` shows this one.
 
 ## Package justifications
 
@@ -168,7 +176,9 @@ Five reviews each compared one part of the brief with the code and proved on the
 - `zod@4.6.7`: Shared edge schema validation for forms and API routes.
 - `nodemailer@11.1.0`: SMTP transport for Mailpit or AIC's production relay.
 - `qrcode@1.5.4`: Offline server-side QR code PNG generation for TOTP enrollment.
-- `@fontsource/eb-garamond@5.3.1`, `@fontsource/inter@5.3.2`, `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Self-hosted typography with zero external CDN requests.
+- `@fontsource-variable/outfit@6.0.0`: The round typeface closest to the picture, free to use (OFL). One file holds every weight.
+- `@fontsource/inter@5.3.2`: The rupee sign, which Outfit does not have.
+- `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Hindi and Bengali. All fonts are served by the app itself.
 - `typescript@5.9.3`: Strict type checking compatible with `eslint-config-next@16.5.3`.
 - `eslint@9.39.5`, `eslint-config-next@16.5.3`: Flat-config static analysis including React, hooks, and Next rules.
 - `vitest@5.1.2`: Unit and database integration test runner.

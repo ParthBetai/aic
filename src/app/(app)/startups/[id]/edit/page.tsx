@@ -21,15 +21,12 @@ export default async function EditStartupPage({ params }: { params: Promise<{ id
   if (!startup) notFound();
 
   return (
-    <AppShell page={page} title={fill(dict.startups.editTitle, { name: startup.name })} active="startups" returnTo={`/startups/${id}/edit`}>
-      <h1 className={styles.userText}>{fill(dict.startups.editTitle, { name: startup.name })}</h1>
-      <div className={styles.narrow}>
-        <ApiForm
-          action={`/api/startups/${id}`}
-          submitLabel={dict.page.saveChanges}
-          failedText={dict.errors.notSaved}
-          changedOnly
-        >
+    <AppShell page={page} title={fill(dict.startups.editTitle, { name: startup.name })}>
+      <div className="title-row">
+        <h1 className={styles.userText}>{fill(dict.startups.editTitle, { name: startup.name })}</h1>
+      </div>
+      <div className={styles.panel}>
+        <ApiForm action={`/api/startups/${id}`} submitLabel={dict.page.saveChanges} failedText={dict.errors.notSaved} changedOnly>
           <StartupFields role={user.role} dict={dict} startup={startup} cohorts={cohorts} managers={managers} />
         </ApiForm>
       </div>

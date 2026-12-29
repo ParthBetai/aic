@@ -1,8 +1,10 @@
 import { AppShell } from "@/components/app/AppShell";
 import { SessionControls } from "@/components/auth/SessionControls";
-import { AppLink } from "@/components/ui/AppLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
 import { Initials } from "@/components/ui/Initials";
+import { Panel } from "@/components/ui/Panel";
+import styles from "@/components/ui/ui.module.css";
 import { requirePage } from "@/features/auth/guard";
 import { listOwnSessions } from "@/features/auth/repo";
 import { ROLE_RULE_KEYS } from "@/features/auth/types";
@@ -13,33 +15,32 @@ export default async function MePage() {
   const sessions = await listOwnSessions(user.id);
 
   return (
-    <AppShell page={page} title={dict.auth.roleHomeTitle} active="me" returnTo="/me">
-      <div className="stack-12">
+    <AppShell page={page} title={dict.auth.roleHomeTitle}>
+      <div className="title-row">
         <h1 tabIndex={-1}>{dict.auth.roleHomeTitle}</h1>
-        <div className="row-wrap">
-          <Initials name={user.fullName} />
-          <p>
-            <strong>{user.fullName}</strong> ({dict.roles[user.role]})
-          </p>
-        </div>
+      </div>
+      <div className={`${styles.card} row-wrap`}>
+        <Initials name={user.fullName} />
         <p>
-          <AppLink href="/my-data">{dict.privacy.myData}</AppLink>
+          <strong>{user.fullName}</strong> ({dict.roles[user.role]})
         </p>
-        {user.role === "admin" ? (
-          <>
-            <p>
-              <AppLink href="/people">{dict.nav.peopleAndAccess}</AppLink>
-            </p>
-            <p>
-              <AppLink href="/data-requests">{dict.nav.dataRequests}</AppLink>
-            </p>
-          </>
-        ) : null}
+        <div className="row-wrap">
+          <ButtonLink href="/my-data">{dict.privacy.myData}</ButtonLink>
+          {user.role === "admin" ? (
+            <>
+              <ButtonLink href="/people" variant="secondary">
+                {dict.nav.peopleAndAccess}
+              </ButtonLink>
+              <ButtonLink href="/data-requests" variant="secondary">
+                {dict.nav.dataRequests}
+              </ButtonLink>
+            </>
+          ) : null}
+        </div>
       </div>
 
-      <section className="stack-12">
-        <h2>{dict.auth.sessionsHeading}</h2>
-        <p className="muted-text">{dict.auth.sessionsIntro}</p>
+      <Panel id="devices" title={dict.auth.sessionsHeading}>
+        <p>{dict.auth.sessionsIntro}</p>
         <SessionControls
           userId={user.id}
           sessions={sessions}
@@ -48,10 +49,9 @@ export default async function MePage() {
           commonLabels={dict.common}
           dateLocale={dict.brand.dateLocale}
         />
-      </section>
+      </Panel>
 
-      <section className="stack-12" aria-labelledby="rules-heading">
-        <h2 id="rules-heading">{dict.auth.roleRulesSummaryHeading}</h2>
+      <Panel id="rules" title={dict.auth.roleRulesSummaryHeading}>
         <DataTable
           id="role-rules"
           caption={dict.auth.rulesCaptionOne}
@@ -67,7 +67,7 @@ export default async function MePage() {
           rows={ROLE_RULE_KEYS}
           getRowKey={(key) => key}
         />
-      </section>
+      </Panel>
     </AppShell>
   );
 }

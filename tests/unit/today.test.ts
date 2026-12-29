@@ -31,7 +31,7 @@ describe("today", () => {
     answered: false, nudgedAt: null, ...patch,
   });
   const startup = (patch: Partial<StartupSummary>): StartupSummary => ({
-    ...well, id: "s", name: "Kaveri", planned: 0, nextAt: null, ...patch,
+    ...well, id: "s", name: "Kaveri", stage: "incubation", planned: 0, nextAt: null, ...patch,
   });
 
   it("puts the most serious first, then the oldest", () => {

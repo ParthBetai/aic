@@ -17,9 +17,11 @@ export default async function NewStartupPage() {
   }));
 
   return (
-    <AppShell page={page} title={dict.startups.addTitle} active="startups" returnTo="/startups/new">
-      <h1>{dict.startups.addTitle}</h1>
-      <div className={styles.narrow}>
+    <AppShell page={page} title={dict.startups.addTitle}>
+      <div className="title-row">
+        <h1>{dict.startups.addTitle}</h1>
+      </div>
+      <div className={styles.panel}>
         {cohorts.length > 0 ? (
           <ApiForm action="/api/startups" submitLabel={dict.startups.add} failedText={dict.errors.notSaved}>
             <StartupFields role={user.role} dict={dict} startup={null} cohorts={cohorts} managers={managers} />
