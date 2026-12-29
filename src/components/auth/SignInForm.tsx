@@ -27,6 +27,7 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ready = useReady();
+  const isDemo = demo.length > 0;
 
   const requestCode = async (email: string) => {
     setBusy(true);
@@ -90,13 +91,35 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
   return (
     <Panel
       id="step"
-      title={step === "email" ? labels.stepEmail : labels.stepCode}
-      about={step === "email" ? labels.signInIntro : labels.codeHint}
+      title={step === "code" ? labels.stepCode : isDemo ? labels.demoPick : labels.stepEmail}
+      about={
+        step === "code" ? (isDemo ? labels.demoCodeHint : labels.codeHint) : isDemo ? labels.demoIntro : labels.signInIntro
+      }
     >
       {infoMessage ? <Message tone="info">{infoMessage}</Message> : null}
 
       {step === "email" ? (
-        <form method="post" onSubmit={handleRequestOtp} className="stack-16" noValidate>
+        // Each form has a key, or React would keep the box and the address typed in it for the code.
+        <form key="email" method="post" onSubmit={handleRequestOtp} className="stack-16" noValidate>
+          {isDemo ? (
+            <>
+              <div className="row-wrap">
+                {demo.map((person) => (
+                  <Button
+                    key={person.email}
+                    disabled={busy || !ready}
+                    onClick={() => {
+                      setEmail(person.email);
+                      void requestCode(person.email);
+                    }}
+                  >
+                    {person.label}
+                  </Button>
+                ))}
+              </div>
+              <p>{labels.demoOther}</p>
+            </>
+          ) : null}
           <TextField
             id="signin-email"
             name="email"
@@ -115,33 +138,13 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
             autoFocus={email !== ""}
           />
           <div>
-            <Button type="submit" disabled={busy || !ready}>
+            <Button type="submit" variant={isDemo ? "secondary" : "primary"} disabled={busy || !ready}>
               {labels.sendCodeButton}
             </Button>
           </div>
-          {demo.length > 0 ? (
-            <div className="stack-8">
-              <p>{labels.demoPick}</p>
-              <div className="row-wrap">
-                {demo.map((person) => (
-                  <Button
-                    key={person.email}
-                    variant="secondary"
-                    disabled={busy || !ready}
-                    onClick={() => {
-                      setEmail(person.email);
-                      void requestCode(person.email);
-                    }}
-                  >
-                    {person.label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
         </form>
       ) : (
-        <form method="post" onSubmit={handleVerifyOtp} className="stack-16" noValidate>
+        <form key="code" method="post" onSubmit={handleVerifyOtp} className="stack-16" noValidate>
           <p className="muted-text">{email}</p>
           <TextField
             id="signin-code"

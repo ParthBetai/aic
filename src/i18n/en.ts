@@ -196,7 +196,7 @@ export const en = {
     emailHint: "Use the address that received your invitation.",
     sendCodeButton: "Send sign-in code",
     demoCode: "Your code is {code}. A demo shows it here, because it sends no emails.",
-    demoPick: "Or go in as one of these invented people:",
+    demoPick: "Step 1 of 2: choose who to be",
     codeSentNeutral:
       "If this email is registered, we have sent a six-digit code. It expires in 10 minutes.",
     codeLabel: "Six-digit code",
@@ -275,6 +275,9 @@ export const en = {
     stepCode: "Step 2 of 2: the code",
     mfaCodeTitle: "The code from your app",
     mfaWhy: "This keeps other people out of your account, even when they can read your email.",
+    demoIntro: "Everyone in this demo is invented. Press one of them to go in.",
+    demoOther: "Or type the address of another invented person.",
+    demoCodeHint: "Type the six numbers that you see here.",
   },
   roleRules: {
     startupRecord: {
