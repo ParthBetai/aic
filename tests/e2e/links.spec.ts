@@ -13,6 +13,8 @@ const kindOf = (link: string) => link.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ":id
 
 for (const [role, id] of ROLES) {
   test(`every link leads somewhere for the ${role}`, async ({ browser }) => {
+    // Several hundred pages, once the other tests have filled the database. The usual limit is for one thing a person does.
+    test.setTimeout(150_000);
     const { context } = await openAs(browser, id);
     const seen = new Set(["/"]);
     const kinds = new Map<string, number>();
