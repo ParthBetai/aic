@@ -63,7 +63,8 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
           const [from, to] = [row.from ? at(row.from) : undefined, at(row.id, " > :first-child")];
           // Under each other on a narrow screen: no lines there.
           if (!from || !to || to.left <= from.right) return [];
-          const [x1, y1] = [from.right - home.left + 8, from.top + from.height / 2 - home.top];
+          // As high as the middle of a circle in its row, so that the line to the first mentor is straight.
+          const [x1, y1] = [from.right - home.left + 8, from.top + 20 - home.top];
           const [x2, y2] = [to.left - home.left - 8, to.top + to.height / 2 - home.top];
           const path = Math.abs(y1 - y2) < 3 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`;
           return [{ id: row.id, isLate: row.late, path }];

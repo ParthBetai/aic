@@ -10,8 +10,8 @@ export type Task = "schedule" | "find" | "remind" | "notes" | "done" | "missed" 
 
 /** The tasks each role can do, in the order of the buttons. */
 export const TASKS: Record<UserRole, ReadonlyArray<Task>> = {
-  admin: ["schedule", "find", "remind", "notes", "done", "missed", "ask"],
-  portfolio_manager: ["schedule", "find", "remind", "notes", "done", "missed", "ask"],
+  admin: ["schedule", "find", "remind", "missed", "notes", "done", "ask"],
+  portfolio_manager: ["schedule", "find", "remind", "missed", "notes", "done", "ask"],
   mentor: ["wrapUp", "done"],
   founder: ["ask", "done"],
 };
