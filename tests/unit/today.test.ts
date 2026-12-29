@@ -12,13 +12,13 @@ const well: StartupHealth = { hasMentor: true, hasAnchor: true, waiting: 0, last
 describe("how a startup is going", () => {
   it.each<[Partial<StartupHealth>, string, boolean]>([
     [{}, "On track", false],
-    [{ thisMonth: 1 }, "One with the anchor mentor this month, two is the target", false],
+    [{ thisMonth: 1 }, "One more session needed this month", false],
     [{ thisMonth: 0 }, "No session with the anchor mentor this month", true],
     [{ lastHeldAt: daysAgo(29) }, "On track", false],
     [{ lastHeldAt: daysAgo(30) }, "No session for 30 days", true],
     [{ lastHeldAt: null }, "No session yet", true],
     [{ lastHeldAt: null, createdAt: daysAgo(5) }, "On track", false],
-    [{ waiting: 1, lastHeldAt: daysAgo(40) }, "1 session needs a wrap-up", true],
+    [{ waiting: 1, lastHeldAt: daysAgo(40) }, "1 session needs notes", true],
     [{ hasAnchor: false, waiting: 2 }, "No anchor mentor yet", true],
   ])("%o reads as %s", (patch, text, attention) => {
     expect(howItIsGoing({ ...well, ...patch }, en, now)).toEqual({ text, attention });
@@ -31,7 +31,7 @@ describe("today", () => {
     answered: false, nudgedAt: null, ...patch,
   });
   const startup = (patch: Partial<StartupSummary>): StartupSummary => ({
-    ...well, id: "s", name: "Kaveri", planned: 0, nextAt: null, ...patch,
+    ...well, id: "s", name: "Kaveri", stage: "incubation", planned: 0, nextAt: null, ...patch,
   });
 
   it("puts the most serious first, then the oldest", () => {

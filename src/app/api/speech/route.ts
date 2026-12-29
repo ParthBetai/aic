@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { APP_CONFIG } from "@/config/app";
+import { SPEECH_LOCALES } from "@/config/app";
 import { AppError, userRoute } from "@/features/auth/guard";
 import { hasConsent } from "@/features/speech/repo";
 import { getSpeechService } from "@/features/speech/service";
@@ -12,7 +12,7 @@ export const POST = userRoute(
   z.object({
     audio: z.base64().min(1).max(MAX_AUDIO_CHARACTERS),
     type: z.string().regex(/^audio\/(webm|mp4|ogg)\b/).max(60),
-    language: z.enum(APP_CONFIG.speechLocales),
+    language: z.enum(SPEECH_LOCALES),
   }),
   async ({ user, input, client, afterSave }) => {
     const service = getSpeechService();

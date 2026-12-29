@@ -1,39 +1,48 @@
 :root {
-  /* Colours: the ElevenLabs design from getdesign.md. Those marked AA are darker than its own, which are too faint to read. */
-  --ink: #0c0a09;
-  --muted: #69635c; /* AA */
-  --ground: #f5f5f5;
+  color-scheme: light;
+
+  /* AIC's logo: red, maroon and black. White sheets on a pale page, thin lines, and much room. */
+  --red: #b3202a;
+  --maroon: #8c1a22;
+  --logo-top: #c1272d;
+  --logo-low: #5e1620;
+  --ink: #1a1415;
+  --muted: #5f5456;
+  --page: #f7f5f4;
+  --panel: #ffffff;
+  --edge: #e6dfde;
   --surface: #ffffff;
-  --surface-subtle: #f0efed;
-  --primary: #292524;
-  --primary-hover: #0c0a09;
-  --link: #292524;
-  --divider: #e7e5e4;
-  --outline: #d6d3d1;
-  --control-line: #857f78; /* AA */
-  --error: #b91c1c; /* AA */
-  --error-surface: #fdf2f2;
-  /* That design has no warning colour, so these stay. */
-  --marigold: #f5b82e;
-  --marigold-light: #fdf0cc;
+  --surface-subtle: #faf6f5;
+  --soft: #f5eaeb;
+  --primary: #8c1a22;
+  --primary-hover: #6b1219;
+  --on-primary: #ffffff;
+  --link: #8c1a22;
+  --control-line: #766b6d;
+  --error: #a3161d;
+  --error-surface: #fdf1f1;
+  --attention: #fdf3f2;
+  --attention-line: #c9676c;
+  --track: #efe6e5;
 
   /* Typography */
-  --font-display: var(--font-garamond), var(--font-inter-ext), var(--font-devanagari), var(--font-bengali), "Times New Roman", serif;
-  --font-body: var(--font-inter), var(--font-inter-ext), var(--font-devanagari), var(--font-bengali), system-ui, -apple-system, sans-serif;
+  /* Each has a stand-in: without one, a missing font would undo the whole line. */
+  --font-body: var(--font-outfit, system-ui), var(--font-inter-ext, system-ui), var(--font-devanagari, system-ui), var(--font-bengali, system-ui), system-ui, -apple-system, sans-serif;
 
-  /* Exact allowed type scale (px, min 14px) */
-  --text-38: 2.375rem;
-  --text-28: 1.75rem;
-  --text-21: 1.3125rem;
-  --text-18: 1.125rem;
-  --text-16: 1rem;
-  --text-14: 0.875rem;
+  /* The only sizes, on a base of 18 pixels: 16 is the smallest and 17 the usual one. */
+  --text-36: 2rem;
+  --text-30: 1.65rem;
+  --text-24: 1.35rem;
+  --text-21: 1.165rem;
+  --text-18: 1rem;
+  --text-17: 0.945rem;
+  --text-16: 0.89rem;
 
   /* Line heights */
-  --leading-heading: 1.15;
+  --leading-heading: 1.25;
   --leading-body: 1.5;
 
-  /* Spacing scale: steps of 4px */
+  /* Spacing: close within a part, generous between parts */
   --space-4: 4px;
   --space-8: 8px;
   --space-12: 12px;
@@ -42,18 +51,42 @@
   --space-32: 32px;
   --space-48: 48px;
 
-  /* Radii */
+  --radius-panel: 12px;
   --radius-control: 8px;
-  --radius-panel: 16px;
-  --radius-pill: 9999px;
 
-  /* Borders and layout */
-  --border-1: 1px solid var(--divider);
+  /* Borders and layout. An edge only parts things. A control line says that something can be used. */
+  --border-edge: 1px solid var(--edge);
   --border-control: 1px solid var(--control-line);
-  --content-max: 1200px;
-  --control-min-h: 44px;
+  --control-min-h: 48px;
+  --panel-pad: 32px;
+  --panel-gap: 32px;
   --motion-confirm: 140ms;
-  --shadow-overlay: 0 4px 16px rgba(12, 10, 9, 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --red: #c8363c;
+  --maroon: #c04650;
+  --logo-top: #ea5f64;
+  --logo-low: #c23f4c;
+  --ink: #f6f1f1;
+  --muted: #cbbfc1;
+  --page: #151213;
+  --panel: #221c1d;
+  --edge: #3b3233;
+  --surface: #221c1d;
+  --surface-subtle: #2b2324;
+  --soft: #4d2326;
+  --primary: #b2323a;
+  --primary-hover: #cc454d;
+  --on-primary: #ffffff;
+  --link: #f3a9ab;
+  --control-line: #a09496;
+  --error: #ffb1b1;
+  --error-surface: #3a1c1e;
+  --attention: #3a2322;
+  --attention-line: #b8606a;
+  --track: #3b3233;
 }
 
 *,
@@ -63,20 +96,22 @@
 }
 
 html {
-  font-size: 16px;
-  background: var(--ground);
+  /* 18 pixels, or more for someone who has asked their browser for larger letters. */
+  font-size: 112.5%;
+  background: var(--page);
   color: var(--ink);
   font-family: var(--font-body);
   line-height: var(--leading-body);
   -webkit-text-size-adjust: 100%;
+  /* The Hindi and Bengali letters come in 400 and 500. A browser asked for more would thicken them itself, and they run together. */
+  font-synthesis: none;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--ground);
   color: var(--ink);
-  font-size: var(--text-16);
+  font-size: var(--text-17);
   line-height: var(--leading-body);
   overflow-x: hidden;
   overflow-wrap: break-word;
@@ -86,46 +121,36 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-display);
   line-height: var(--leading-heading);
   margin: 0;
   color: var(--ink);
 }
 
 h1 {
-  font-size: var(--text-38);
-  font-weight: 400;
+  font-size: var(--text-36);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Joined letters must stay together. */
+h1:lang(hi) {
+  letter-spacing: 0;
 }
 
 h2 {
-  font-size: var(--text-28);
-  font-weight: 400;
+  font-size: var(--text-21);
+  font-weight: 600;
 }
 
-h3 {
-  font-family: var(--font-body);
-  font-size: var(--text-18);
-  font-weight: 500;
-}
-
+h3,
 h4 {
-  font-family: var(--font-body);
-  font-size: var(--text-16);
+  font-size: inherit;
   font-weight: 500;
 }
 
 strong,
 b {
   font-weight: 500;
-}
-
-/* English only: spacing breaks the line that joins Hindi and Bengali letters. */
-html:lang(en) {
-  letter-spacing: 0.01em;
-}
-
-html:lang(en) :is(h1, h2) {
-  letter-spacing: -0.01em;
 }
 
 p {
@@ -136,16 +161,18 @@ p {
 a {
   color: var(--link);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 4px;
 }
 
 /* No stronger than the rule above, so a link that looks like a button keeps its own colour. */
 a:where(:hover) {
-  color: var(--primary);
+  color: var(--ink);
 }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -154,14 +181,13 @@ input,
 select,
 textarea {
   font: inherit;
-  font-size: max(var(--text-16), 1em);
   color: var(--ink);
 }
 
 code,
 pre {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: var(--text-14);
+  font-size: var(--text-16);
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -176,6 +202,10 @@ pre {
   white-space: nowrap !important;
 }
 
+.icon-set {
+  position: absolute;
+}
+
 .skip-link:focus-visible {
   position: fixed;
   inset-block-start: var(--space-8);
@@ -183,7 +213,7 @@ pre {
   z-index: 100;
   padding: var(--space-12) var(--space-16);
   background: var(--primary);
-  color: var(--surface);
+  color: var(--on-primary);
   font-weight: 500;
   border-radius: var(--radius-control);
   text-decoration: none;
@@ -191,15 +221,26 @@ pre {
 }
 
 .shell-main {
-  max-width: var(--content-max);
-  margin-inline: auto;
-  padding: var(--space-24) var(--space-16) var(--space-48);
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  min-width: 0;
 }
 
-@media (min-width: 768px) {
-  .shell-main {
-    padding: var(--space-32) var(--space-24) var(--space-48);
-  }
+/* Shown without the frame: an unknown address, or a failure of the frame itself. */
+body > .shell-main {
+  padding: var(--space-24) var(--space-16);
+}
+
+.last-resort button {
+  min-height: var(--control-min-h);
+  padding: var(--space-8) 20px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .stack-4 {
@@ -232,27 +273,660 @@ pre {
   gap: var(--space-24);
 }
 
-.stack-32 {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-32);
-}
-
 .row-wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-12) var(--space-24);
 }
 
 .muted-text {
   color: var(--muted);
-  font-size: var(--text-14);
+  font-size: var(--text-16);
 }
 
 .numeric {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* The frame: a menu on top, a bar down the side, and the page beside it. */
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.content {
+  min-width: 0;
+  padding: var(--space-24) 20px var(--space-32);
+}
+
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-24);
+  padding: 10px 20px;
+}
+
+/* Pages for people who are not signed in: the same bar, and one column in the middle. */
+.lone-page > main {
+  padding: var(--space-32) 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-min-h);
+  color: var(--ink);
+}
+
+.brand svg {
+  display: block;
+  width: auto;
+  height: 42px;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  margin-inline-start: auto;
+}
+
+.language {
+  min-height: 48px;
+  padding: 0 var(--space-8);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.language:hover,
+.account:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* The way back, the name of the page, and what can be done with the whole of it at the far end. */
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-24);
+  min-height: 48px;
+}
+
+@media (min-width: 768px) {
+  .title-row > :last-child:not(h1, .tag) {
+    margin-inline-start: auto;
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.title-row > .back-row {
+  flex-basis: 100%;
+  margin-block: calc(-1 * var(--space-12)) 0;
+}
+
+.under-title {
+  margin-block-start: calc(var(--space-8) - var(--panel-gap));
+}
+
+/* As high to press as anything else, without pushing the lines apart. */
+.under-title a {
+  display: inline-block;
+  margin-block: -10px;
+  padding-block: 10px;
+}
+
+/* A white bar across the top with AIC's red on it, and words down the side. Each ends in a thin line. */
+.header {
+  border-block-start: 3px solid var(--red);
+  border-block-end: var(--border-edge);
+  background: var(--panel);
+}
+
+.rail-inside {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-16) 20px;
+}
+
+.rail-inside ul {
+  list-style: none;
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+}
+
+.rail-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  line-height: 1.3;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rail-item:hover {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.rail-item svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.rail-count {
+  min-width: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: var(--text-16);
+  font-weight: 500;
+  line-height: 26px;
+  text-align: center;
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 48px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* On a phone the menu waits behind a button. A founder has so few words that they stay in sight. */
+.menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--border-control);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.page-foot {
+  margin-block-start: var(--space-48);
+}
+
+.page-foot button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.panel-head {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--panel-pad) var(--panel-pad) 0;
+}
+
+.panel-head > h2 {
+  overflow-wrap: anywhere;
+}
+
+.panel-head > p {
+  color: var(--muted);
+}
+
+.pair,
+.split {
+  align-items: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--panel-gap);
+}
+
+.split-main,
+.split-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  min-width: 0;
+}
+
+@media (min-width: 1240px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .split-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .split-side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .pair > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--panel-pad);
+  border: var(--border-edge);
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+}
+
+.skeleton-line {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+/* Something that opens: a line of words with a plus before it, which turns into a minus. */
+.disclosure-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 48px;
+  color: var(--link);
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure-summary::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.5px 14px no-repeat;
+}
+
+.disclosure[open] > .disclosure-summary::before {
+  background: linear-gradient(currentColor, currentColor) center / 14px 1.5px no-repeat;
+}
+
+/* It changes what is there and adds nothing, so it has no plus. */
+.disclosure-change > .disclosure-summary {
+  width: fit-content;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.disclosure-change > .disclosure-summary::before {
+  display: none;
+}
+
+.disclosure-body {
+  padding: var(--space-8) 0 var(--space-24);
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plain-list > li {
+  padding-block: 20px;
+  border-block-end: var(--border-edge);
+}
+
+.plain-list > li:first-child {
+  padding-block-start: 0;
+}
+
+.plain-list > li:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+/* People need no line between them. */
+.plain-list > .person {
+  align-items: flex-start;
+  padding-block: var(--space-12);
+  border: 0;
+}
+
+.side-by-side {
+  display: grid;
+  gap: var(--panel-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.side-by-side > li > * {
+  height: 100%;
+}
+
+.side-by-side > li > * > :last-child {
+  margin-block-start: auto;
+}
+
+@media (min-width: 1240px) {
+  .side-by-side > li + li {
+    padding-inline-start: var(--space-32);
+    border-inline-start: var(--border-edge);
+  }
+}
+
+.quote {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--text-21);
+}
+
+.quote::before {
+  content: "\201C";
+}
+
+.quote::after {
+  content: "\201D";
+}
+
+.one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: var(--space-8) var(--space-24);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  overflow-wrap: anywhere;
+}
+
+/* Words on a line, and a bar under the one that is chosen. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  border-block-end: var(--border-edge);
+}
+
+a.filter-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-block-end: -1px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.filter-link[aria-current] {
+  border-color: var(--link);
+  color: var(--link);
+  font-weight: 500;
+}
+
+/* How something is, in a word. Red, with a dot, only when it needs somebody. */
+.tag {
+  overflow-wrap: anywhere;
+}
+
+.tag-attention {
+  color: var(--error);
+  font-weight: 500;
+}
+
+.tag-attention::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--space-8);
+  border-radius: 50%;
+  background: var(--red);
+}
+
+/* What a startup is, side by side. */
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-32);
+  color: var(--muted);
+}
+
+/* The main facts of one record, side by side. */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-16) var(--space-24);
+  margin: 0;
+}
+
+.strip dt {
+  margin-block-end: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-16);
+}
+
+.strip dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Amounts line up on the right. */
+.facts-numbers {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.step-main {
+  width: 100%;
+  max-width: 600px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+}
+
+.action-row > :first-child {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+
+/* Several lines of words need the whole width of a phone. */
+.action-row > .long {
+  flex-basis: 260px;
+}
+
+.action-row button {
+  white-space: nowrap;
+}
+
+.action-done {
+  text-decoration: line-through;
+}
+
+.lone {
+  gap: var(--space-16);
+  width: 100%;
+  max-width: 620px;
+  margin-inline: auto;
+  padding-block: var(--space-24);
+}
+
+.lone-wide {
+  max-width: 800px;
+}
+
+.header-nav {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.nav-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
+  color: var(--ink);
+  font-size: var(--text-18);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  border-color: var(--control-line);
+  color: var(--ink);
+}
+
+.nav-link-on,
+.nav-link-on:hover {
+  border-color: var(--link);
+  color: var(--link);
+  font-weight: 500;
+}
+
+.rail {
+  border-block-start: var(--border-edge);
+}
+
+.banner {
+  max-width: none;
+  padding: var(--space-8) 20px;
+  border-block-end: var(--border-edge);
+  background: var(--attention);
+  color: var(--ink);
+  font-size: var(--text-16);
+}
+
+@media (min-width: 768px) {
+  .frame {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+
+  .header {
+    grid-column: 1 / -1;
+  }
+
+  .header-bar {
+    min-height: 76px;
+    padding: 12px 40px 0 36px;
+  }
+
+  .nav-phone {
+    display: none;
+  }
+
+  .rail {
+    grid-area: 2 / 1;
+    border-block-start: 0;
+    border-inline-end: var(--border-edge);
+  }
+
+  .rail-inside {
+    position: sticky;
+    inset-block-start: 0;
+    max-height: 100vh;
+    padding: 40px var(--space-12) var(--space-32) var(--space-24);
+    overflow-y: auto;
+  }
+
+  .content {
+    grid-area: 2 / 2;
+    max-width: 1320px;
+    padding: 40px 40px 64px;
+  }
+
+  .lone-page > main {
+    padding-block: 64px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .header-bar {
+    column-gap: 40px;
+    padding-block-start: 0;
+  }
+
+  .header-nav {
+    order: 0;
+    flex-basis: auto;
+  }
+
+  .nav-link {
+    min-height: 76px;
+  }
 }
 
 /* Native dialog modal scroll lock per Modern Web Guidance */
@@ -276,11 +950,93 @@ dialog::backdrop {
 }
 
 @media (max-width: 767px) {
-  h1 {
-    font-size: var(--text-28);
+  /* The screen is the sheet: no box around a part, only a line between two of them. */
+  :root,
+  :root[data-theme="dark"] {
+    --panel-pad: 0px;
+    --page: var(--panel);
   }
-  h2 {
-    font-size: var(--text-21);
+
+  /* What stands under the name of a page keeps clear of it. The way back stays close. */
+  .title-row {
+    row-gap: var(--space-12);
+  }
+
+  .title-row > .back-row {
+    margin-block-end: calc(-1 * var(--space-8));
+  }
+
+  h1 {
+    font-size: var(--text-30);
+  }
+
+  /* Here the side bar stands under the page, so it waits for it. Under the loading screen it would jump away from a thumb. */
+  .frame:has([aria-busy="true"]) > .rail {
+    display: none;
+  }
+
+  .account {
+    display: none;
+  }
+
+  .frame-short .header-bar {
+    padding-block-end: 0;
+  }
+
+  .frame-short .nav-list {
+    justify-content: space-between;
+    gap: 0 var(--space-12);
+  }
+}
+
+/* Only on a screen: whoever prints with the menu open wants the page. */
+@media screen and (max-width: 767px) {
+  .frame:not(.frame-short) .menu-button {
+    display: inline-flex;
+  }
+
+  .frame:not(.frame-short) .header-nav,
+  .frame:not(.frame-short) > .rail {
+    display: none;
+  }
+
+  /* The open menu takes the place of the page. */
+  .frame:has(.menu-button[aria-expanded="true"]) .header-nav,
+  .frame:has(.menu-button[aria-expanded="true"]) > .rail {
+    display: block;
+  }
+
+  .frame:has(.menu-button[aria-expanded="true"]) > .content {
+    display: none;
+  }
+
+  .frame:not(.frame-short) .nav-list {
+    display: grid;
+    padding-block: var(--space-12);
+  }
+
+  .frame:not(.frame-short) .nav-link {
+    width: 100%;
+    padding: 0 0 0 13px;
+    border-block-end: 0;
+    border-inline-start: 3px solid transparent;
+  }
+
+  .frame:not(.frame-short) .nav-link-on {
+    border-color: var(--link);
+  }
+}
+
+/* Nothing under a page that is not there yet. */
+.content:has([aria-busy="true"]) .page-foot {
+  display: none;
+}
+
+/* Windows' high contrast takes our red away, so what is chosen gets the system's own colour for that. */
+@media (forced-colors: active) {
+  .nav-link-on,
+  a.filter-link[aria-current] {
+    border-color: Highlight;
   }
 }
 
@@ -294,7 +1050,23 @@ dialog::backdrop {
 }
 
 @media print {
-  body {
+  /* Paper is white, whatever the screen was. */
+  :root,
+  :root[data-theme="dark"] {
+    --ink: #141011;
+    --muted: #52484a;
+    --link: #141011;
+    --panel: none;
+    --surface: none;
+    --attention: none;
+    --soft: none;
+    --panel-pad: 0px;
+    color-scheme: light;
+  }
+
+  /* 11 points: the size for a screen is too large for paper, and wide tables would not fit. */
+  html {
+    font-size: 15px;
     background: none;
   }
 
@@ -303,14 +1075,18 @@ dialog::backdrop {
   }
 
   .screen-only,
-  body > header,
-  body > [role="status"],
-  .skip-link {
-    display: none;
+  .skip-link,
+  header,
+  nav,
+  button,
+  [role="status"] {
+    display: none !important;
   }
 
+  .frame,
+  .content,
   .shell-main {
-    max-width: none;
+    display: block;
     padding: 0;
   }
 

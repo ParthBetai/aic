@@ -4,7 +4,9 @@ You look after your startups: their sessions, their notes and what happens next.
 
 **Signing in.** Enter your email and the six-digit code we send you, then the code from your authenticator app. Keep your recovery codes somewhere safe.
 
-**Start with Today.** It lists what waits for you, the oldest and most serious first. Most items take one tap and you stay on the page.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, press Menu first.
+
+**Start with Today.** It lists what waits for you, the oldest and most serious first. Most items take one press and you stay on the page.
 
 | It says | You can |
 | --- | --- |
@@ -16,7 +18,15 @@ You look after your startups: their sessions, their notes and what happens next.
 
 After a reminder the item rests for two days. It comes back if nobody answers.
 
-**Scheduling.** Mentoring, Schedule a session. If the mentor or the startup is busy, or the mentor is not usually free then, you are told. You can go ahead anyway. The founders and the mentor get an email.
+**Progress** shows one startup at a time.
+
+1. Choose a startup on the left. What is late comes first.
+2. Beside it you see who helps it. A plus means that a mentor is still missing.
+3. Under that is what to do next, the most urgent first, with a button for each.
+
+Below are this month's sessions and the people who are late.
+
+**Scheduling.** Sessions, Schedule a session. If the mentor or the startup is busy, or the mentor is not usually free then, you are told. You can go ahead anyway. The founders and the mentor get an email.
 
 **Moving or cancelling.** Open the session. Write why. Everyone in it can read the reason, and earlier times stay on record.
 

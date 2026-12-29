@@ -2,21 +2,15 @@ import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
 import { PrintButton } from "@/components/app/PrintButton";
 import { AppLink } from "@/components/ui/AppLink";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextAreaField } from "@/components/ui/Field";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import {
-  countMonth,
-  isMonth,
-  MEASURE_KEYS,
-  shiftMonth,
-  SPLIT_KEYS,
-  type CountRow,
-  type Split,
-} from "@/features/reports/counts";
+import { countMonth, isMonth, MEASURE_KEYS, shiftMonth, SPLIT_KEYS, type CountRow, type Split } from "@/features/reports/counts";
 import { listReportNotes, noteScope } from "@/features/reports/notes";
 import type { Stage, Vertical } from "@/features/startups/repo";
 import { fill } from "@/i18n/fill";
@@ -62,14 +56,16 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       })),
     ];
     return (
-      <DataTable
-        key={split ?? "total"}
-        id={`counts-${split ?? "total"}`}
-        caption={caption}
-        columns={columns}
-        rows={rows}
-        getRowKey={(row) => row.id}
-      />
+      <Panel key={split ?? "total"} id={split ?? "total"} title={caption} about={split ? dict.panels.counts : text.note} showAbout={!split}>
+        <DataTable
+          id={`counts-${split ?? "total"}`}
+          caption={caption}
+          captionHidden
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.id}
+        />
+      </Panel>
     );
   };
   const splitTitle: Record<Split, string> = {
@@ -80,24 +76,39 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const isEmpty = counts.cohort.length === 0;
 
   return (
-    <AppShell page={page} title={fill(text.monthTitle, { month: monthName })} active="reports" returnTo={`/reports?month=${month}`}>
-      <div className="stack-12">
+    <AppShell page={page} title={fill(text.monthTitle, { month: monthName })}>
+      <div className="title-row">
         <h1>{fill(text.monthTitle, { month: monthName })}</h1>
-        <p className="print-only">
-          {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, { name: user.fullName, date: formatIstDate(new Date(), dict.brand.dateLocale) })}
-        </p>
-        <nav aria-label={text.title} className="row-wrap screen-only">
-          <AppLink href={`/reports?month=${shiftMonth(month, -1)}`}>{text.earlier}</AppLink>
-          <AppLink href={`/reports?month=${shiftMonth(month, 1)}`}>{text.later}</AppLink>
-        </nav>
-        <p>{text.note}</p>
-        <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
+        <div className="row-wrap">
+          <nav aria-label={text.title} className="row-wrap">
+            <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="ghost">
+              {text.earlier}
+            </ButtonLink>
+            <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="ghost">
+              {text.later}
+            </ButtonLink>
+          </nav>
+          <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
+        </div>
       </div>
-      <section className="stack-12" aria-labelledby="notes-heading">
-        <h2 id="notes-heading">{text.notesTitle}</h2>
+      <p className="print-only">
+        {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
+          name: user.fullName,
+          date: formatIstDate(new Date(), dict.brand.dateLocale),
+        })}
+      </p>
+      {isEmpty ? (
+        <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
+      ) : (
+        <>
+          {table(null, text.total, dict.sessions.title, counts.total)}
+          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], dict.startups[split], counts[split]))}
+        </>
+      )}
+      <Panel id="notes" title={text.notesTitle} about={dict.panels.reportNotes}>
         {notes.length === 0 ? <p className="muted-text">{text.notesEmpty}</p> : null}
         {notes.map((note) => (
-          <div key={note.scope} className="stack-4">
+          <div key={note.scope} className={`stack-4 ${styles.card}`}>
             <p className={styles.userText}>{note.body}</p>
             <p className="muted-text">
               {fill(text.noteBy, { name: note.author, date: formatIstDate(note.updatedAt, dict.brand.dateLocale) })}
@@ -106,7 +117,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         ))}
         <div className="screen-only">
           <Disclosure summary={ownNote ? text.noteChange : text.noteWrite}>
-            <ApiForm key={month} action="/api/reports/note" values={{ month }} submitLabel={text.noteSave} failedText={dict.errors.notSaved}>
+            <ApiForm
+              key={month}
+              action="/api/reports/note"
+              values={{ month }}
+              submitLabel={text.noteSave}
+              failedText={dict.errors.notSaved}
+            >
               <TextAreaField
                 id="body"
                 name="body"
@@ -119,15 +136,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </ApiForm>
           </Disclosure>
         </div>
-      </section>
-      {isEmpty ? (
-        <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
-      ) : (
-        <>
-          {table(null, text.total, dict.sessions.title, counts.total)}
-          {SPLIT_KEYS.map((split) => table(split, splitTitle[split], dict.startups[split], counts[split]))}
-        </>
-      )}
+      </Panel>
     </AppShell>
   );
 }

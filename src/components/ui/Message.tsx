@@ -4,7 +4,7 @@ import styles from "@/components/ui/ui.module.css";
 export type MessageTone = "info" | "success" | "warning" | "error";
 
 const toneClass: Record<MessageTone, string> = {
-  info: styles.messageInfo ?? "",
+  info: "",
   success: styles.messageSuccess ?? "",
   warning: styles.messageWarning ?? "",
   error: styles.messageError ?? "",

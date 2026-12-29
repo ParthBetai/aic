@@ -3,7 +3,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { readLocalInbox } from "@/lib/email";
+import { GUIDE_OFF, guideCookie } from "@/lib/guide";
 import { testDbUrls } from "../support/test-db";
+
+/** For someone who has stopped the walkthrough. Without it, the first visit to each page opens it. */
+export const shownAround = (personId: string) => ({ name: guideCookie(personId), value: GUIDE_OFF, url: "http://127.0.0.1:3010" });
 
 export async function ownerQuery<T extends object>(sql: string, params: unknown[] = []): Promise<T[]> {
   const client = new Client({ connectionString: testDbUrls("aic_test_e2e").owner });
@@ -74,6 +78,8 @@ export async function pressOn(page: Page, target: Locator, key: "Enter" | "Space
 }
 
 export async function requestCodeAndSignIn(page: Page, email: string): Promise<void> {
+  const [known] = await ownerQuery<{ id: string }>("SELECT person_id AS id FROM contact_emails WHERE email_normalized = $1", [email.toLowerCase()]);
+  if (known) await page.context().addCookies([shownAround(known.id)]);
   await typeInto(page, page.locator("#signin-email"), email);
   // Enter does nothing until the page can act on it, so that nothing typed is lost.
   await expect(page.locator("main form button[type=submit]")).toBeEnabled();
@@ -115,6 +121,7 @@ export async function openAs(browser: Browser, personId: string, options: Browse
     // The development server, which cannot use a cookie that needs https.
     { name: "aic_session", value: token, url: "http://127.0.0.1:3011", httpOnly: true, sameSite: "Lax" },
     { name: "aic_lang", value: lang, url: "http://127.0.0.1:3010" },
+    shownAround(personId),
   ]);
   return { context, page: await context.newPage() };
 }

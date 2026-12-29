@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AppHeader } from "@/components/ui/AppHeader";
+import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { Panel } from "@/components/ui/Panel";
 import { MfaForm } from "@/components/auth/MfaForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
@@ -25,15 +25,17 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
   const dict = getDictionary(locale);
 
   return (
-    <>
-      <AppHeader title={dict.auth.mfaRequiredTitle} locale={locale} returnTo={viaSignIn("/mfa", next)} />
-      <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "640px" }}>
-        <div className="stack-8">
-          <h1 tabIndex={-1} style={{ textWrap: "balance" }}>
-            {enrollment.alreadyEnrolled ? dict.auth.mfaRequiredTitle : dict.auth.mfaEnrollTitle}
-          </h1>
-        </div>
-        <Panel padding={24}>
+    <div className="lone-page">
+      <PageTitle>{dict.auth.mfaRequiredTitle}</PageTitle>
+      <AppHeader locale={locale} />
+      <main id="main-content" className="shell-main lone">
+        <h1 tabIndex={-1}>{dict.auth.mfaRequiredTitle}</h1>
+        <Panel
+          id="second"
+          title={enrollment.alreadyEnrolled ? dict.auth.mfaCodeTitle : dict.auth.mfaEnrollTitle}
+          about={enrollment.alreadyEnrolled ? dict.auth.mfaWhy : dict.auth.mfaEnrollIntro}
+          showAbout
+        >
           <MfaForm
             next={next}
             labels={dict.auth}
@@ -44,6 +46,6 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
           />
         </Panel>
       </main>
-    </>
+    </div>
   );
 }

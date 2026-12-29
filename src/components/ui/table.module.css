@@ -1,0 +1,213 @@
+.wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.caption {
+  padding-block-end: var(--space-16);
+  text-align: left;
+  font-weight: 500;
+}
+
+/* Rows are parted by a line and by air. The head is quiet, because the page names the table already. */
+.th {
+  padding: 0 var(--space-24) var(--space-12) 0;
+  border-bottom: var(--border-edge);
+  color: var(--muted);
+  font-size: var(--text-16);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+/* The name of a number is wider than the number. Where room is short it breaks, so that the names of the rows need not. */
+.thNumeric {
+  white-space: normal;
+}
+
+.rowHeader,
+.td {
+  padding: var(--space-16) var(--space-24) var(--space-16) 0;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table tr > :last-child {
+  padding-inline-end: 0;
+}
+
+.rowHeader {
+  min-width: 9.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* What belongs to a name stands under it, in grey, and takes no column of its own. */
+.rowHeader p {
+  font-weight: 400;
+}
+
+.table tbody tr + tr > * {
+  border-top: var(--border-edge);
+}
+
+.thNumeric,
+.tdNumeric {
+  text-align: right;
+}
+
+.tdNumeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.thNumeric:not(:last-child),
+.tdNumeric:not(:last-child) {
+  padding-inline-end: 48px;
+}
+
+.tdNowrap {
+  white-space: nowrap;
+}
+
+/* Short and fixed, and would only break in an awkward place. */
+.td :global(.tag) {
+  white-space: nowrap;
+}
+
+/* A 44px target around the names without making the rows taller. */
+.td a,
+.rowHeader a {
+  display: inline-block;
+  min-width: 44px;
+  max-width: 100%;
+  margin-block: -10px;
+  padding-block: 10px;
+  color: var(--ink);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+/* A short value stays on one line, and only a long one is broken. */
+@container (width >= 856px) {
+  /* A circle and a name. */
+  .rowHeader:has(:global(.person)) {
+    min-width: 12.5rem;
+  }
+
+  .td:not(.tdNumeric) {
+    min-width: 7.5rem;
+  }
+}
+
+/* In a table of numbers it is the numbers that need the room. */
+@container (600px <= width < 856px) {
+  .rowHeader:has(+ .tdNumeric) {
+    min-width: 7.25rem;
+  }
+}
+
+@container (600px <= width < 1000px) {
+  .th,
+  .rowHeader,
+  .td {
+    padding-inline-end: var(--space-16);
+  }
+}
+
+@container (600px <= width < 760px) {
+  .th,
+  .rowHeader,
+  .td {
+    padding-inline-end: var(--space-12);
+  }
+
+  .thNumeric:not(:last-child),
+  .tdNumeric:not(:last-child) {
+    padding-inline-end: var(--space-24);
+  }
+}
+
+/* Too narrow for columns: each record is a name, how it is, and a line for each fact. */
+@container (width < 600px) {
+  .table,
+  .caption,
+  .table thead,
+  .table tbody,
+  .rowHeader,
+  .td {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-16);
+  }
+
+  .table tbody tr:first-child {
+    padding-block-start: 0;
+  }
+
+  .table tbody tr + tr {
+    border-top: var(--border-edge);
+  }
+
+  .table tbody tr + tr > * {
+    border-top: 0;
+  }
+
+  .rowHeader {
+    order: -2;
+    min-width: 0;
+    padding: var(--space-4) 0;
+    font-weight: 500;
+  }
+
+  .td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-16);
+    min-height: 36px;
+    padding: 0;
+    text-align: right;
+  }
+
+  .td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font-size: var(--text-16);
+    text-align: left;
+  }
+
+  /* How it is needs no name, and stands right under whose it is. */
+  .state {
+    order: -1;
+    justify-content: flex-start;
+    padding-block-end: var(--space-4);
+    text-align: left;
+  }
+
+  .state::before {
+    content: none;
+  }
+
+  .thNumeric:not(:last-child),
+  .tdNumeric:not(:last-child) {
+    padding-inline-end: 0;
+  }
+}

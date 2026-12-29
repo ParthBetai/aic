@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, type ButtonSize } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
-import { APP_CONFIG, type SpeechLocale } from "@/config/app";
+import { SPEECH_LOCALES, SPEECH_SERVICE_PLACEHOLDER, type SpeechLocale } from "@/config/app";
+import type { suggestAction } from "@/features/sessions/suggest-action";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { useDeviceValue, writeDevice } from "@/lib/device-store";
@@ -19,8 +21,8 @@ const LANGUAGES: Record<SpeechLocale, string> = { en: "English", hi: "हिन�
 export interface SpeakProps {
   /** Null when AIC has no speech service. Then there is nothing to show and typing is the only way. */
   speech: { allowed: boolean } | null;
-  /** Receives the words. They are not saved anywhere until the page puts them in front of the person. */
-  onWords: (words: string) => void;
+  /** Receives the words, and what can guess an action from them. Nothing is saved until the page puts it in front of the person. */
+  onWords: (words: string, suggest?: typeof suggestAction) => void;
   /** While true, leaving the page would lose what was said. */
   onBusy: (busy: boolean) => void;
   disabled?: boolean;
@@ -42,8 +44,7 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
   const [state, setState] = useState<"ready" | "asking" | "opening" | "listening" | "working">("ready");
   const [message, setMessage] = useState("");
   const chosen = useDeviceValue(LANGUAGE_KEY);
-  const language =
-    APP_CONFIG.speechLocales.find((locale) => locale === chosen) ?? (dict.brand.dateLocale.startsWith("hi") ? "hi" : "en");
+  const language = SPEECH_LOCALES.find((locale) => locale === chosen) ?? (dict.brand.dateLocale.startsWith("hi") ? "hi" : "en");
   const bar = useRef<HTMLDivElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -88,14 +89,14 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
     setState("working");
     setMessage(text.working);
     const encoded = await toBase64(audio).catch(() => "");
-    const result = await postJson<{ words?: string }>(
-      "/api/speech",
-      { audio: encoded, type: audio.type, language },
-      dict.errors.speechFailed
-    );
+    const [result, suggest] = await Promise.all([
+      postJson<{ words?: string }>("/api/speech", { audio: encoded, type: audio.type, language }, dict.errors.speechFailed),
+      // Fetched only for someone who speaks. Without it their words still arrive.
+      import("@/features/sessions/suggest-action").then((module) => module.suggestAction, () => undefined),
+    ]);
     if (gone.current) return;
     if (result.field === "speech_to_text") setAllowed(false);
-    if (result.words) deliver.current(result.words);
+    if (result.words) deliver.current(result.words, suggest);
     setMessage(result.words ? text.added : (result.error ?? dict.errors.speechFailed));
     setState("ready");
   };
@@ -182,10 +183,10 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </>
       ) : state === "asking" ? (
         <section className="stack-12" aria-label={text.askTitle}>
-          <h2 ref={question} tabIndex={-1} className={styles.sideHeading}>
+          <h2 ref={question} tabIndex={-1}>
             {text.askTitle}
           </h2>
-          <p>{fill(text.askBody, { service: APP_CONFIG.speechServicePlaceholder })}</p>
+          <p>{fill(text.askBody, { service: SPEECH_SERVICE_PLACEHOLDER })}</p>
           <div className="row-wrap">
             <Button variant="secondary" size={size} onClick={() => void answer(true)}>
               {text.askYes}
@@ -197,6 +198,13 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
         </section>
       ) : (
         <div className={styles.speakRow}>
+          <SelectField
+            id="speech-language"
+            label={text.language}
+            options={SPEECH_LOCALES.map((locale) => ({ value: locale, label: LANGUAGES[locale] }))}
+            value={language}
+            onChange={(event) => writeDevice(LANGUAGE_KEY, event.target.value)}
+          />
           <Button
             ref={speak}
             variant="secondary"
@@ -210,19 +218,9 @@ export function Speak({ speech, onWords, onBusy, disabled = false, size = "defau
               }
             }}
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-              <rect x="7.25" y="2.5" width="5.5" height="9" rx="2.75" />
-              <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5" />
-            </svg>
+            <Icon name="mic" />
             {text.speak}
           </Button>
-          <SelectField
-            id="speech-language"
-            label={text.language}
-            options={APP_CONFIG.speechLocales.map((locale) => ({ value: locale, label: LANGUAGES[locale] }))}
-            value={language}
-            onChange={(event) => writeDevice(LANGUAGE_KEY, event.target.value)}
-          />
         </div>
       )}
       {message ? (

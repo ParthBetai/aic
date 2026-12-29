@@ -1,0 +1,14 @@
+/* The letters tell people apart. A colour for each would only add noise. */
+.initials {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: var(--text-16);
+  font-weight: 500;
+  line-height: 1;
+}

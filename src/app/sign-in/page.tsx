@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AppHeader } from "@/components/ui/AppHeader";
+import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { Message } from "@/components/ui/Message";
-import { Panel } from "@/components/ui/Panel";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
@@ -13,11 +12,7 @@ import { isDevPagesEnabled } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ signedOut?: string; next?: string }>;
-}) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ signedOut?: string; next?: string }> }) {
   const user = await getCurrentSessionUser();
   const params = await searchParams;
   const next = safeReturnPath(params.next);
@@ -31,12 +26,13 @@ export default async function SignInPage({
   const showDevLinks = isDevPagesEnabled();
 
   return (
-    <>
-      <AppHeader title={dict.auth.signInTitle} locale={locale} returnTo={viaSignIn("/sign-in", next)} />
-      <main id="main-content" className="shell-main stack-24" style={{ maxWidth: "560px" }}>
+    <div className="lone-page">
+      <PageTitle>{dict.auth.signInTitle}</PageTitle>
+      <AppHeader locale={locale} />
+      <main id="main-content" className="shell-main lone">
         <div className="stack-8">
           <h1 tabIndex={-1}>{dict.auth.signInTitle}</h1>
-          <p className="muted-text">{dict.auth.signInIntro}</p>
+          <p>{dict.auth.whatThisIs}</p>
         </div>
 
         {params.signedOut === "1" ? (
@@ -45,11 +41,13 @@ export default async function SignInPage({
           </Message>
         ) : null}
 
-        <Panel padding={24}>
-          <SignInForm
-            demo={isDemo ? DEMO_PEOPLE.map(({ role, email }) => ({ email, label: dict.roles[role] })) : []}
-            next={next} secondStep={viaSignIn("/mfa", next)} labels={dict.auth} requiredText={dict.common.required} />
-        </Panel>
+        <SignInForm
+          demo={isDemo ? DEMO_PEOPLE.map(({ role, email }) => ({ email, label: dict.roles[role] })) : []}
+          next={next}
+          secondStep={viaSignIn("/mfa", next)}
+          labels={dict.auth}
+          requiredText={dict.common.required}
+        />
 
         <p>
           <AppLink href="/notice">{dict.privacy.readNotice}</AppLink>
@@ -62,6 +60,6 @@ export default async function SignInPage({
           </div>
         ) : null}
       </main>
-    </>
+    </div>
   );
 }

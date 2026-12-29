@@ -26,12 +26,12 @@ export function ActionList({
   const required = { required: true, requiredText: dict.common.required };
   const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
   return (
-    <ul className={styles.plainList}>
+    <ul className="plain-list">
       {actions.map((action) => (
         <li key={action.id} className="stack-8">
-          <div className={styles.actionRow}>
+          <div className="action-row">
             <div className={styles.userText}>
-              <p className={action.done ? styles.actionDone : undefined}>{action.action}</p>
+              <p className={action.done ? "action-done" : undefined}>{action.action}</p>
               <p className="muted-text">
                 {fill(text.dueBy, {
                   name: action.ownerName ?? dict.page.formerPerson,
@@ -52,13 +52,8 @@ export function ActionList({
             ) : null}
           </div>
           {user.role === "founder" || action.done ? null : (
-            <Disclosure summary={text.change} about={action.action}>
-              <ApiForm
-                {...form}
-                action={`/api/actions/${action.id}/details`}
-                submitLabel={dict.page.saveChanges}
-                about={action.action}
-              >
+            <Disclosure summary={text.change} about={action.action} isChange>
+              <ApiForm {...form} action={`/api/actions/${action.id}/details`} submitLabel={dict.page.saveChanges} about={action.action}>
                 {/* The key brings in what someone else saved meanwhile, so that an old value is not saved over it. */}
                 <Fragment key={`${action.action}|${action.ownerId}|${action.dueOn}`}>
                   <TextField

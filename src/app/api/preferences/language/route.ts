@@ -9,9 +9,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!assertSameOrigin(request)) return new NextResponse(null, { status: 403 });
   const formData = await request.formData();
   const langValue = formData.get("lang");
-  const returnToValue = formData.get("returnTo");
   const locale = resolveLocale(typeof langValue === "string" ? langValue : null);
-  const returnTo = safeReturnPath(typeof returnToValue === "string" ? returnToValue : "/");
+  const from = URL.parse(request.headers.get("referer") ?? "");
+  const returnTo = safeReturnPath(from ? from.pathname + from.search : "/");
 
   // Emails are written in the language of the account, so it follows the switch.
   const user = await getCurrentSessionUser(undefined, false);

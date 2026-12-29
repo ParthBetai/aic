@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import styles from "@/components/ui/ui.module.css";
 
 export interface EmptyStateProps {
   title: string;
@@ -9,9 +8,9 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, body, action }: EmptyStateProps) {
   return (
-    <div className={styles.emptyState}>
-      <h2 className={styles.sideHeading}>{title}</h2>
-      <p className="muted-text">{body}</p>
+    <div className="empty-state">
+      <h2>{title}</h2>
+      <p>{body}</p>
       {action}
     </div>
   );

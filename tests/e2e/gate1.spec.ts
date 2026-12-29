@@ -20,8 +20,8 @@ const VIEWS = [
   { width: 360, height: 800, lang: "hi" },
 ] as const;
 const WORDS = {
-  en: { signOut: "Sign out", confirm: "Confirm and continue" },
-  hi: { signOut: "साइन आउट करें", confirm: "पुष्टि करें और आगे बढ़ें" },
+  en: { signOut: "Sign out", confirm: "Confirm and continue", stopTour: "Stop the tour" },
+  hi: { signOut: "साइन आउट करें", confirm: "पुष्टि करें और आगे बढ़ें", stopTour: "दिखाना बंद करें" },
 };
 
 for (const view of VIEWS) {
@@ -76,6 +76,11 @@ for (const view of VIEWS) {
           await pressOn(page, page.getByRole("button", { name: words.confirm }), "Enter");
         }
         await page.waitForURL(start);
+        // Someone new is shown around at once, and can stop that without a mouse.
+        const tour = page.getByRole("dialog");
+        await expect(tour.getByRole("heading")).toBeFocused();
+        await pressOn(page, tour.getByRole("button", { name: words.stopTour }), "Enter");
+        await expect(tour).toHaveCount(0);
         // A cookie that lasted only 12 hours signed people out in the middle of their work.
         const cookie = (await page.context().cookies()).find(({ name }) => name === "__Host-aic_session");
         expect((cookie?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(6 * 24 * 3600);

@@ -3,9 +3,10 @@ import { SessionTable } from "@/components/app/SessionTable";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
-import { isListed, listRequests } from "@/features/requests/repo";
+import { isListed, isOpen, listRequests } from "@/features/requests/repo";
 import { listEndedNotes, listSessions } from "@/features/sessions/repo";
 import { withUserDb } from "@/lib/db";
 import { fill } from "@/i18n/fill";
@@ -21,74 +22,68 @@ export default async function SessionsPage() {
     upcoming: await listSessions(client, "f.outcome = 'to_come'", [], "ASC"),
     past: await listSessions(client, "f.outcome IN ('held', 'missed', 'cancelled')", [], "DESC", PAST_LIMIT),
     endedNotes: user.role === "mentor" ? await listEndedNotes(client) : [],
-    requests: STAFF.includes(user.role)
-      ? (await listRequests(client)).filter((request) => isListed(request))
-      : [],
+    requests: STAFF.includes(user.role) ? (await listRequests(client)).filter((request) => isListed(request)) : [],
   }));
   const text = dict.sessions;
   const isStaff = STAFF.includes(user.role);
 
   return (
-    <AppShell page={page} title={text.title} active="sessions" returnTo="/sessions">
-      <div className="stack-12">
+    <AppShell page={page} title={text.title}>
+      <div className="title-row">
         <h1>{text.title}</h1>
-        {isStaff ? (
-          <div className="row-wrap">
-            <ButtonLink href="/sessions/new">{text.schedule}</ButtonLink>
-            <AppLink href="/mentors">{dict.mentors.title}</AppLink>
-          </div>
-        ) : null}
+        {isStaff ? <ButtonLink href="/sessions/new">{text.schedule}</ButtonLink> : null}
       </div>
 
       {requests.length > 0 ? (
-        <section className="stack-8" aria-labelledby="requests-heading">
-          <h2 id="requests-heading">{dict.requests.open}</h2>
-          <ul className={`${styles.plainList} ${styles.narrow}`}>
+        <Panel id="requests" title={dict.requests.open} about={dict.panels.helpRequests}>
+          <ul className="plain-list">
             {requests.map((request) => (
-              <li key={request.id} className={styles.userText}>
-                <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
-                <p className="muted-text">
-                  {request.startupName}
-                  {dict.brand.stop}{" "}
-                  {fill(dict.requests.forStaff[request.state], {
-                    name: request.mentorName ?? dict.page.formerMentor,
-                    date: formatIstDate(request.since, dict.brand.dateLocale),
-                    reason: request.declineReason ?? "",
-                  })}
-                </p>
+              <li key={request.id} className="action-row">
+                <div className={`long ${styles.userText}`}>
+                  <AppLink href={`/requests/${request.id}`}>{request.need}</AppLink>
+                  <p className="muted-text">
+                    {request.startupName}
+                    {dict.brand.stop}{" "}
+                    {fill(dict.requests.forStaff[request.state], {
+                      name: request.mentorName ?? dict.page.formerMentor,
+                      date: formatIstDate(request.since, dict.brand.dateLocale),
+                      reason: request.declineReason ?? "",
+                    })}
+                  </p>
+                </div>
+                {/* Not while a mentor has it to answer, and only an admin decides about a proposal. */}
+                {isOpen(request) && request.state !== "asked" && (request.state !== "approve" || user.role === "admin") ? (
+                  <ButtonLink href={`/requests/${request.id}`} variant="secondary" aria-label={`${dict.requests.choose}: ${request.need}`}>
+                    {dict.requests.choose}
+                  </ButtonLink>
+                ) : null}
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
       {needsUpdate.length + upcoming.length + past.length === 0 ? (
         <EmptyState title={text.emptyTitle} body={isStaff ? text.emptyBodyStaff : text.emptyBody} />
       ) : null}
       {needsUpdate.length > 0 ? (
-        <section className="stack-12">
-          <h2>{text.needsUpdate}</h2>
-          <p className="muted-text">{text.needsUpdateIntro}</p>
+        <Panel id="needs" title={text.needsUpdate} about={text.needsUpdateIntro} showAbout>
           <SessionTable id="needs" caption={text.needsUpdate} captionHidden rows={needsUpdate} dict={dict} />
-        </section>
+        </Panel>
       ) : null}
       {upcoming.length > 0 ? (
-        <section className="stack-12">
-          <h2>{text.upcoming}</h2>
+        <Panel id="coming" title={text.upcoming} about={dict.panels.planned}>
           <SessionTable id="upcoming" caption={text.upcoming} captionHidden rows={upcoming} dict={dict} />
-        </section>
+        </Panel>
       ) : null}
       {past.length > 0 ? (
-        <section className="stack-12">
-          <h2>{text.past}</h2>
-          {past.length === PAST_LIMIT ? <p className="muted-text">{text.pastLimit}</p> : null}
+        <Panel id="earlier" title={text.past} about={dict.panels.earlier}>
+          {past.length === PAST_LIMIT ? <p>{text.pastLimit}</p> : null}
           <SessionTable id="past" caption={text.past} captionHidden rows={past} dict={dict} />
-        </section>
+        </Panel>
       ) : null}
       {endedNotes.length > 0 ? (
-        <section className={`stack-12 ${styles.narrow}`} aria-labelledby="ended-heading">
-          <h2 id="ended-heading">{text.endedNotes}</h2>
-          <p className="muted-text">{text.endedNotesIntro}</p>
-          <ul className={styles.plainList}>
+        <Panel id="ended" title={text.endedNotes} about={text.endedNotesIntro} showAbout>
+          <ul className="plain-list">
             {endedNotes.map((note) => (
               <li key={note.id} className="stack-4">
                 <p className="muted-text">{formatIstDate(note.recordedAt, dict.brand.dateLocale)}</p>
@@ -96,7 +91,7 @@ export default async function SessionsPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
     </AppShell>
   );

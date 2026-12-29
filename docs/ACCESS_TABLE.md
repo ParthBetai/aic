@@ -42,6 +42,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 - `retention_periods()` tells any signed-in person how long each kind of record is kept. The table and the clean-up history are for admins.
 - Fields are guarded as well as records. `session_changes` and `startup_stage_history` are written by triggers alone. A portfolio manager plans a session only in their own name and as planned, and a session keeps its mentor. Notes keep who wrote them and when. A request starts undecided, and only an admin changes one that was declined, withdrawn or accepted. The app can end a sign-in and nothing else about it. Audit entries carry the name of the person signed in, and no profile can be deleted.
 - Nobody changes another person's consents, an admin included. A published notice cannot be changed or deleted. Only the clean-up job removes them.
+- The Progress page is open to all four roles and reads only what the rows above allow. A founder sees that AIC is looking for a mentor, and the name only once that mentor has said yes (`tests/unit/journeys.test.ts`, `tests/e2e/journeys.spec.ts`).
 - `last_cohort_day()` tells a person, or an admin, when the last cohort they were part of ends. It names nothing. `hold_request()` makes a mentor's answer and a change of mentor wait for each other.
 - `take_attempt()` counts tries per person for speech, downloads, saved reports and invitations.
 - The background jobs in `src/jobs/` use `aic_owner`. The running app never does.

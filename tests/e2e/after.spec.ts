@@ -10,6 +10,7 @@ const [ADMIN, SUNITA, FARHAN] = [person(1), person(11), person(21)];
 const PAGES = [
   ["sign in", null, "/sign-in"],
   ["today", ADMIN, "/today"],
+  ["journeys", ADMIN, "/journeys"],
   ["startups", ADMIN, "/startups"],
   ["people", ADMIN, "/people"],
   ["reports", ADMIN, "/reports"],

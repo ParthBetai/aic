@@ -152,13 +152,32 @@ Five reviews each compared one part of the brief with the code and proved on the
 - It shows sign-in codes on the page and asks for no second step, because many people share the invented accounts. A code is shown only for an address ending in `.invalid`, which can belong to nobody.
 - The app still connects with its two limited accounts, so the access rules in a demo are the real ones.
 
-## ElevenLabs look (24 December 2026)
+## AIC look (29 December 2026)
 
-- The user asked for the ElevenLabs design from https://getdesign.md/elevenlabs/design-md. It replaces the colours, fonts, corner sizes and square buttons of section 8 of the brief.
-- Grey text, red and field borders are darker than in that design, to stay within WCAG AA. Amber stays for what needs attention, because the design has no warning colour.
-- EB Garamond stands in for Waldenburg, which needs a paid licence. Its lightest weight is 400, not 300.
-- The pictures in `docs/screenshots` show the look that was approved at each gate, before this change.
-- Its gradient orbs, hero sizes and 96px gaps are for marketing pages and are left out. Touch targets stay at 44px and text at 14px or more.
+- The user sent a picture of a CRM (StratusCRM) and AIC's logo, and asked for that layout in AIC's colours. After seeing it they asked for the simplest version of it: one that someone old and new to computers can use the first time, with plain edges and bars, and a walkthrough of every part. Where the picture and simplicity differ, simplicity wins.
+- On 30 December they found that version crowded and clumsy and asked for a lighter one. Three directions were tried on copies of the real pages, and the airy one, closest to the picture, was built. The Progress page went from 51 boxes to 10, and on a phone the page now starts at 100 pixels instead of 259.
+- Kept from the picture: the menu on top, the words down the side, white sheets with much room, a startup joined to its mentors by lines, the table, the rings and dark colours. Left out, because each has to be learned first: dragging cards, buttons with only an icon, menus behind three dots, stars, a filter by person, pills and fading colours.
+- **What every page keeps to.** Each part is one white sheet with a thin line around it, and nothing inside it is boxed again. Lists and tables have a thin line between rows. On a phone the screen is the sheet, with a line between parts.
+- **A box does something, and a word with a line under it only leads somewhere.** Both are just as high to press. A list has one strong button, on the most urgent row. One thing has one name: the side bar, the button and the page all say "Schedule a session".
+- On Progress the startups stand on the left. Beside them is who helps the chosen one and, under that, what to do next. Three columns side by side left the last one too narrow, so its words broke and its buttons crowded.
+- A part whose name would repeat the name of the page does not show it (`hideTitle`). A screen reader and the walkthrough still have it. Startups shows one box to type a name in, and cohort, stage and field are folded away. A report begins with its numbers and ends with the note.
+- A list has three or four columns. What belongs to a name stands under it in grey, as the cohort, stage and field of a startup do. With six columns the words broke, and on a tablet the last one was cut off.
+- Names that open a record are black. Red is kept for what can be done, for where someone is, and for what is late. Every icon has its word beside it. Text is 16 pixels or larger, and what can be pressed is at least 44 high.
+- The sentence that explains a part is heard in the walkthrough. It stands on the page only before someone has an account, and where it says something they need while they act (`showAbout`). `Panel` does not compile without it, so no part can be added that nobody explains.
+- The side bar holds only what is wanted from anywhere. The colours are on the account page, printing is at the foot of a page, and a page of one record has a way back above its name.
+- On a phone the menu and the side bar wait behind a button with the word Menu and the red number. A founder has five words, which fit, so they stay in sight.
+- **The walkthrough** (`src/components/app/Guide.tsx`) opens by itself the first time someone opens a page, and shows its parts one by one. It takes the names of the parts from the page itself, so the two cannot differ. The first one also explains every word of the menu and the side bar. The part that is explained stands at the top of the window and the words below it, so the one never covers the other. "Stop the tour" ends it for every page, and "Show me around" starts it again. The cookie `aic_guide_…` holds the pages one person has been shown, or `off`. It has one name for each person, so that the second to use a computer is shown around too.
+- The menu keeps AIC's own pages. The picture's Leads, Opportunities and Quotes have no records here, so they have no menu items.
+- **One thing, one name.** The job after a session is called "Write the notes" everywhere on the screen, never a wrap-up. The code, and this file, keep the word wrap-up for the three steps. A session is called a session, and the walkthrough says once that it is a meeting. A vertical is a "field". Cohort, anchor mentor and specialist are AIC's own words, so they stay and are explained where they stand.
+- An action finished under "Unfinished from last time" stays in the list, crossed out, for twelve hours. Before, the row vanished under the hand that pressed the button.
+- People are shown by their initials. The app holds no photos, and faces of strangers beside real names would be wrong.
+- **The Progress page stores nothing new.** Startups, mentors, sessions and next actions are read as they are, so there is no new table and no new access rule. A button in a row does exactly what it does elsewhere, through the same routes. `src/features/journeys/board.ts` holds the rules.
+- A founder's board says that AIC is looking for a mentor. It never holds the name of one who has not said yes, not even in data the page does not show.
+- The frame (menu and side bar) is in `src/app/(app)/layout.tsx` and stays while pages change. It decides nothing about access: every page still checks for itself.
+- The red number beside "Waiting for you" counts the same list as the Today page, so the two cannot disagree.
+- The logo in `src/components/ui/Logo.tsx` was drawn again from a picture 101 pixels wide. Replace it once AIC sends the original file.
+- Icons are drawn once in each page (`IconSet`) and not in the scripts, layout styles that only the server uses are global, and the walkthrough is fetched only when it opens. This keeps every page under 150 KB of script.
+- The pictures in `docs/screenshots/gate1` to `gate3` show earlier looks. `docs/screenshots/look` shows this one.
 
 ## Package justifications
 
@@ -168,7 +187,9 @@ Five reviews each compared one part of the brief with the code and proved on the
 - `zod@4.6.7`: Shared edge schema validation for forms and API routes.
 - `nodemailer@11.1.0`: SMTP transport for Mailpit or AIC's production relay.
 - `qrcode@1.5.4`: Offline server-side QR code PNG generation for TOTP enrollment.
-- `@fontsource/eb-garamond@5.3.1`, `@fontsource/inter@5.3.2`, `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Self-hosted typography with zero external CDN requests.
+- `@fontsource-variable/outfit@6.0.0`: The round typeface closest to the picture, free to use (OFL). One file holds every weight.
+- `@fontsource/inter@5.3.2`: The rupee sign, which Outfit does not have.
+- `@fontsource/noto-sans-devanagari@5.3.2`, `@fontsource/noto-sans-bengali@5.3.1`: Hindi and Bengali. All fonts are served by the app itself.
 - `typescript@5.9.3`: Strict type checking compatible with `eslint-config-next@16.5.3`.
 - `eslint@9.39.5`, `eslint-config-next@16.5.3`: Flat-config static analysis including React, hooks, and Next rules.
 - `vitest@5.1.2`: Unit and database integration test runner.

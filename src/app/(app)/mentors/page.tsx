@@ -4,6 +4,7 @@ import { AppLink } from "@/components/ui/AppLink";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextAreaField, TextField } from "@/components/ui/Field";
+import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import styles from "@/components/ui/ui.module.css";
@@ -30,7 +31,12 @@ export default async function MentorsPage() {
       key: "name",
       header: text.mentor,
       isRowHeader: true,
-      render: (row) => <AppLink href={`/mentors/${row.id}`}>{row.name}</AppLink>,
+      render: (row) => (
+        <span className="person">
+          <Initials name={row.name} />
+          <AppLink href={`/mentors/${row.id}`}>{row.name}</AppLink>
+        </span>
+      ),
     },
     {
       key: "expertise",
@@ -40,9 +46,7 @@ export default async function MentorsPage() {
     {
       key: "verticals",
       header: text.verticals,
-      render: (row) =>
-        row.verticals.map((vertical) => dict.values.vertical[vertical as Vertical]).join(", ") ||
-        dict.common.missingValue,
+      render: (row) => row.verticals.map((vertical) => dict.values.vertical[vertical as Vertical]).join(", ") || dict.common.missingValue,
     },
   ];
   // A portfolio manager sees only some of each mentor's startups, so their total would be wrong.
@@ -51,80 +55,69 @@ export default async function MentorsPage() {
   }
 
   return (
-    <AppShell page={page} title={text.title} active="mentoring" returnTo="/mentors">
-      <div className="stack-12">
+    <AppShell page={page} title={text.title}>
+      <div className="title-row">
         <h1>{text.title}</h1>
-        <p>
-          <AppLink href="/sessions">{dict.sessions.title}</AppLink>
-        </p>
       </div>
       {mentors.length > 0 ? (
-        <DataTable id="mentors" caption={text.caption} captionHidden columns={columns} rows={mentors} getRowKey={(row) => row.id} />
+        <Panel id="all" title={text.caption} about={dict.panels.mentorList} hideTitle>
+          <DataTable id="mentors" caption={text.caption} captionHidden columns={columns} rows={mentors} getRowKey={(row) => row.id} />
+        </Panel>
       ) : (
         <EmptyState title={text.emptyTitle} body={text.emptyBody} />
       )}
       {isAdmin && mentors.length > 0 && startups.length > 0 ? (
-        <Panel className={styles.narrow ?? ""}>
-          <div className="stack-16">
-            <h2>{text.assignTitle}</h2>
-            <p className="muted-text">{text.assignIntro}</p>
-            <ApiForm action="/api/assignments" submitLabel={text.assign} failedText={dict.errors.notSaved} reset>
-              <SelectField
-                id="mentorId"
-                name="mentorId"
-                label={text.mentor}
-                options={[
-                  { value: "", label: dict.page.chooseOne },
-                  ...mentors.map((mentor) => ({
-                    value: mentor.id,
-                    label: `${mentor.name} (${fill(text.loadValue, { n: mentor.anchorLoad })})`,
-                  })),
-                ]}
+        <Panel id="assign" title={text.assignTitle} about={text.assignIntro} showAbout>
+          <ApiForm action="/api/assignments" submitLabel={text.assign} failedText={dict.errors.notSaved} reset>
+            <SelectField
+              id="mentorId"
+              name="mentorId"
+              label={text.mentor}
+              options={[
+                { value: "", label: dict.page.chooseOne },
+                ...mentors.map((mentor) => ({
+                  value: mentor.id,
+                  label: `${mentor.name} (${fill(text.loadValue, { n: mentor.anchorLoad })})`,
+                })),
+              ]}
+              required
+              requiredText={dict.common.required}
+            />
+            <SelectField
+              id="startupId"
+              name="startupId"
+              label={dict.startups.startup}
+              options={[
+                { value: "", label: dict.page.chooseOne },
+                ...startups.map((startup) => ({ value: startup.id, label: startup.name })),
+              ]}
+              required
+              requiredText={dict.common.required}
+            />
+            <div className={styles.formGrid}>
+              <TextField
+                id="startsOn"
+                name="startsOn"
+                type="date"
+                label={text.startsOn}
+                defaultValue={istDay()}
                 required
                 requiredText={dict.common.required}
               />
-              <SelectField
-                id="startupId"
-                name="startupId"
-                label={dict.startups.startup}
-                options={[
-                  { value: "", label: dict.page.chooseOne },
-                  ...startups.map((startup) => ({ value: startup.id, label: startup.name })),
-                ]}
+              <TextField
+                id="months"
+                name="months"
+                type="number"
+                min={1}
+                max={36}
+                label={text.months}
+                defaultValue={APP_CONFIG.anchorMinMonths}
                 required
                 requiredText={dict.common.required}
               />
-              <div className={styles.formGrid}>
-                <TextField
-                  id="startsOn"
-                  name="startsOn"
-                  type="date"
-                  label={text.startsOn}
-                  defaultValue={istDay()}
-                  required
-                  requiredText={dict.common.required}
-                />
-                <TextField
-                  id="months"
-                  name="months"
-                  type="number"
-                  min={1}
-                  max={36}
-                  label={text.months}
-                  defaultValue={APP_CONFIG.anchorMinMonths}
-                  required
-                  requiredText={dict.common.required}
-                />
-              </div>
-              <TextAreaField
-                id="overrideReason"
-                name="overrideReason"
-                label={text.reason}
-                hint={text.reasonHint}
-                maxLength={500}
-              />
-            </ApiForm>
-          </div>
+            </div>
+            <TextAreaField id="overrideReason" name="overrideReason" label={text.reason} hint={text.reasonHint} maxLength={500} />
+          </ApiForm>
         </Panel>
       ) : null}
     </AppShell>

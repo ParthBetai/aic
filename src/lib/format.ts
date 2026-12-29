@@ -1,11 +1,4 @@
-import { APP_CONFIG } from "@/config/app";
-
-const indianCurrencyFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-});
+import { TIME_ZONE } from "@/config/app";
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -14,10 +7,11 @@ function format(input: Date | string, dateLocale: string, options: Intl.DateTime
   const key = `${dateLocale}${Object.keys(options).join()}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: APP_CONFIG.defaultTimeZone, ...options });
+    formatter = new Intl.DateTimeFormat(dateLocale, { timeZone: TIME_ZONE, ...options });
     formatters.set(key, formatter);
   }
-  return formatter.format(new Date(input));
+  // "12:30 am" and "दोपहर 3:55" stay together at the end of a line.
+  return formatter.format(new Date(input)).replace(/\s(?=[ap]m$|\d{1,2}:\d{2}$)/i, "\u00a0");
 }
 
 const DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -35,13 +29,20 @@ const clockOptions = (dateLocale: string): Intl.DateTimeFormatOptions => ({
  */
 export function formatInr(amount: bigint | number): string {
   const whole = typeof amount === "bigint" ? amount : BigInt(Math.trunc(amount));
-  return indianCurrencyFormatter.format(whole);
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(whole);
 }
 
 export const formatIstDate = (input: Date | string, dateLocale: string): string => format(input, dateLocale, DAY);
 
 export const formatIstDateTime = (input: Date | string, dateLocale: string): string =>
   format(input, dateLocale, { ...DAY, ...clockOptions(dateLocale) });
+
+/** Without the year, for a small space where the day is close. */
+export const formatIstSoon = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, { day: "numeric", month: "short", ...clockOptions(dateLocale) });
+
+export const formatIstDay = (input: Date | string, dateLocale: string): string =>
+  format(input, dateLocale, { day: "numeric", month: "short" });
 
 export const formatIstTime = (input: Date | string, dateLocale: string): string =>
   format(input, dateLocale, clockOptions(dateLocale));

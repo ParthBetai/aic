@@ -1,15 +1,17 @@
+// On their own, because the browser needs these and not the rest.
+export const TIME_ZONE = "Asia/Kolkata";
+export const SPEECH_LOCALES = ["en", "hi", "bn"] as const;
+export const SPEECH_SERVICE_PLACEHOLDER = "[AIC speech service]";
+
 export const APP_CONFIG = {
   productName: process.env.APP_NAME ?? "AIC Workspace",
   organisationPlaceholder: "[AIC organisation name]",
   contactEmailPlaceholder: "[AIC contact email]",
   grievanceOfficerPlaceholder: "[AIC Grievance Officer name and email]",
-  speechServicePlaceholder: "[AIC speech service]",
   keepReasonPlaceholder: "[Reason for keeping records, confirmed by AIC's legal adviser]",
   dataBoardPlaceholder: "[Data Protection Board of India reporting link]",
-  defaultTimeZone: "Asia/Kolkata",
   defaultLocale: "en" as const,
   supportedLocales: ["en", "hi"] as const,
-  speechLocales: ["en", "hi", "bn"] as const,
   sessionIdleHours: 12,
   /** Nobody stays signed in longer than this, however much they use it. */
   sessionMaxDays: 7,
@@ -27,4 +29,4 @@ export const APP_CONFIG = {
 } as const;
 
 export type AppLocale = (typeof APP_CONFIG.supportedLocales)[number];
-export type SpeechLocale = (typeof APP_CONFIG.speechLocales)[number];
+export type SpeechLocale = (typeof SPEECH_LOCALES)[number];

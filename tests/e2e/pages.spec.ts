@@ -20,6 +20,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     id: ADMIN,
     pages: [
       ["today", "/today"],
+      ["journeys", "/journeys"],
       ["me", "/me"],
       ["people", "/people"],
       ["person", `/people/${SUNITA}`],
@@ -43,6 +44,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     id: SUNITA,
     pages: [
       ["home", "/home"],
+      ["journeys", "/journeys"],
       ["me", "/me"],
       ["startup", `/startups/${KAVERI}`],
       ["sessions", "/sessions"],
@@ -58,6 +60,7 @@ const PAGES: ReadonlyArray<{ who: string; id: string; pages: ReadonlyArray<reado
     id: FARHAN,
     pages: [
       ["home", "/home"],
+      ["journeys", "/journeys"],
       ["help", "/help"],
       ["my-data", "/my-data"],
       ["startups", "/startups"],

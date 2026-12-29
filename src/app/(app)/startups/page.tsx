@@ -1,13 +1,12 @@
 import { AppShell } from "@/components/app/AppShell";
 import { StartupList } from "@/components/app/StartupList";
-import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { requirePage } from "@/features/auth/guard";
 import { plannedByStartup } from "@/features/reports/counts";
 import { listStartups, nextSessionByStartup } from "@/features/startups/repo";
 import { withUserDb } from "@/lib/db";
-import { formatIstDateTime, istDay } from "@/lib/format";
+import { formatIstSoon, istDay } from "@/lib/format";
 
 export default async function StartupsPage() {
   const page = await requirePage();
@@ -22,25 +21,28 @@ export default async function StartupsPage() {
       return {
         ...startup,
         sessionsThisMonth: planned.get(startup.id) ?? 0,
-        nextSession: at ? formatIstDateTime(at, dict.brand.dateLocale) : null,
+        nextSession: at ? formatIstSoon(at, dict.brand.dateLocale) : null,
       };
     });
   });
 
   return (
-    <AppShell page={page} title={dict.startups.title} active="startups" returnTo="/startups">
-      <div className="stack-12">
+    <AppShell page={page} title={dict.startups.title}>
+      <div className="title-row">
         <h1>{dict.startups.title}</h1>
         {user.role === "admin" ? (
           <div className="row-wrap">
             <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>
-            <AppLink href="/cohorts">{dict.startups.cohorts}</AppLink>
+            <ButtonLink href="/cohorts" variant="ghost">
+              {dict.startups.cohorts}
+            </ButtonLink>
           </div>
         ) : null}
       </div>
       {rows.length > 0 ? (
         <StartupList
           userId={user.id}
+          about={dict.panels.startupList}
           month={month}
           rows={rows}
           labels={dict.startups}

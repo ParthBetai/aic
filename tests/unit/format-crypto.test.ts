@@ -27,7 +27,7 @@ describe("format helpers", () => {
   it("formats UTC timestamps in Asia/Kolkata", () => {
     // 2026-12-23T20:00:00Z is 24 Dec 2026 in IST (+05:30)
     expect(formatIstDate("2026-12-23T20:00:00Z", "en-IN")).toContain("24 Dec 2026");
-    expect(formatIstDateTime("2026-12-23T10:25:00Z", "hi-IN")).toBe("23 दिस॰ 2026, दोपहर 3:55");
+    expect(formatIstDateTime("2026-12-23T10:25:00Z", "hi-IN")).toBe("23 दिस॰ 2026, दोपहर\u00a03:55");
   });
 
   it("computes initials cleanly", () => {

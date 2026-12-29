@@ -1,7 +1,7 @@
-import { APP_CONFIG } from "@/config/app";
+import { SPEECH_LOCALES } from "@/config/app";
 import { lastSentence } from "@/features/sessions/last-sentence";
 
-const MONTH_LOCALES = APP_CONFIG.speechLocales;
+const MONTH_LOCALES = SPEECH_LOCALES;
 const TOMORROW = ["tomorrow", "कल", "আগামীকাল"];
 const DAY_MS = 86_400_000;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);

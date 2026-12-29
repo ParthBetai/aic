@@ -1,5 +1,4 @@
-import { ApiForm } from "@/components/app/ApiForm";
-import styles from "@/components/ui/ui.module.css";
+import { TodayActions } from "@/components/app/TodayActions";
 import type { SlotRow } from "@/features/mentoring/repo";
 import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
@@ -32,19 +31,21 @@ export function AvailabilityList({
     return <p>{empty}</p>;
   }
   return (
-    <ul className={styles.plainList} aria-label={dict.mentors.timesCaption}>
+    <ul className="plain-list" aria-label={dict.mentors.timesCaption}>
       {slots.map((slot) => {
         const when = `${slotDay(slot, dict)}, ${clock(slot.start, dict)} - ${clock(slot.end, dict)}`;
         return (
-          <li key={slot.id} className={styles.actionRow}>
+          <li key={slot.id} className="action-row">
             <span>{when}</span>
             {editable ? (
-              <ApiForm
-                action={`/api/availability/${slot.id}/remove`}
-                submitLabel={dict.mentors.remove}
+              <TodayActions
+                actions={[
+                  { label: dict.mentors.remove, url: `/api/availability/${slot.id}/remove`, body: {}, done: dict.mentors.removed },
+                ]}
                 about={when}
+                undoLabel={dict.common.undo}
                 failedText={dict.errors.noAnswer}
-                variant="secondary"
+                mainFirst={false}
               />
             ) : null}
           </li>

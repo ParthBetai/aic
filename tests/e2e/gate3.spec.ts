@@ -4,7 +4,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { computeTotpCode } from "@/lib/crypto";
 import { readLocalInbox } from "@/lib/email";
 import { formatIstDate, istDay } from "@/lib/format";
-import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn } from "./helpers";
+import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn, shownAround } from "./helpers";
 
 test.afterEach(closePages);
 
@@ -127,13 +127,13 @@ test("mentor and founder homes start with what they owe, and clear when done", a
   const mentor = (await openAs(browser, own.mentor, phone)).page;
   await mentor.goto("/");
   await expect(mentor).toHaveURL(/\/home$/);
-  await expect(mentor.getByRole("heading", { level: 2 }).first()).toHaveText("To wrap up");
+  await expect(mentor.locator("main h2").first()).toHaveText("Notes to write");
   await checkPage(mentor, "mentor home", `${SHOTS}/home-mentor-owes-360.png`);
-  await mentor.getByRole("link", { name: "Wrap up: Kiln trial" }).click();
+  await mentor.getByRole("link", { name: "Write the notes: Kiln trial" }).click();
   await mentor.getByRole("button", { name: "No, they didn't come" }).click();
   await expect(mentor.getByText("The session is marked as missed.", { exact: false })).toBeVisible();
   await mentor.goto("/home");
-  await expect(mentor.getByText("Every session is wrapped up.")).toBeVisible();
+  await expect(mentor.getByText("You have written the notes of every session.")).toBeVisible();
 
   const founder = (await openAs(browser, own.founder, phone)).page;
   await founder.goto("/home");
@@ -152,7 +152,7 @@ test("a request goes from a founder to a mentor who accepts, and comes back when
   const need = "Need help writing a compliance checklist for hospital pilots.";
   const founder = (await openAs(browser, own.founder, phone)).page;
   await founder.goto("/home");
-  await founder.getByRole("link", { name: "Ask for help" }).click();
+  await founder.locator("main").getByRole("link", { name: "Ask for help" }).click();
   await founder.getByLabel("What do you need help with?").fill(need);
   await founder.getByRole("button", { name: "Ask for help" }).click();
   await expect(founder.getByText("AIC is looking for a mentor.")).toBeVisible();
@@ -265,7 +265,7 @@ test("a mentor says yes to speaking, and speaks in three languages", async ({ br
   await checkPage(page, "filled in", `${SHOTS}/speak-4-filled-in-360.png`);
 
   // Saying no elsewhere stops it at once, even on a page already open.
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await ownerQuery(
     `INSERT INTO consents (person_id, purpose, notice_version, choice, recorded_at) VALUES ($1, 'speech_to_text', '1.0-draft', 'withdrawn', now())`,
     [own.mentor]
@@ -368,12 +368,15 @@ test("the monthly report prints the same figures as the dashboard, with a note f
   }
   const pdf = await page.pdf({ preferCSSPageSize: true, ...(process.env.SAVE_SHOTS ? { path: `${SHOTS}/report-en.pdf` } : {}) });
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  // The paper is 182 mm wide inside its margins. Nothing may be cut off at that width.
-  await page.setViewportSize({ width: 687, height: 1000 });
-  const cutOff = await page.locator("table").evaluateAll((tables) =>
-    tables.filter((table) => table.scrollWidth > (table.parentElement?.clientWidth ?? 0)).length
-  );
-  expect(cutOff).toBe(0);
+  // The paper is 182 mm wide inside its margins, and 210 mm with them, which is the width the layout rules go by.
+  for (const width of [687, 794]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const cutOff = await page.locator("table").evaluateAll((tables) =>
+      tables.filter((table) => table.scrollWidth > (table.parentElement?.clientWidth ?? 0)).length
+    );
+    expect(cutOff, `tables cut off at ${width}`).toBe(0);
+    expect((await page.locator("main").boundingBox())?.width, `text squeezed at ${width}`).toBeGreaterThan(width - 40);
+  }
 
   // The admin reads it, and a manager who looks after other startups does not.
   const admin = (await openAs(browser, person(1), desktop, "hi")).page;
@@ -390,7 +393,7 @@ test("a person sees, corrects, downloads and controls their own data", async ({ 
   const own = await ownStartup(280, "Lantern Test");
   const { page } = await openAs(browser, own.founder, phone);
   await page.goto("/me");
-  await page.getByRole("link", { name: "My data" }).click();
+  await page.getByRole("main").getByRole("link", { name: "My data" }).click();
   await page.getByLabel("Phone number").fill("12");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Enter a phone number like", { exact: false })).toBeVisible();
@@ -530,13 +533,14 @@ test("a role change warns first, then signs the person out at once", async ({ br
   await theirs.goto("/home");
   await expect(theirs).toHaveURL(/\/sign-in/);
   await admin.goto("/people");
+  await admin.getByRole("region", { name: "Recent changes" }).locator("summary").click();
   await expect(admin.getByRole("row", { name: /Changed the role: person/ }).first()).toBeVisible();
 });
 
 test("a form sent before its page is ready keeps what was typed", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.route(/\.js(\?|$)/, (route) => route.abort());
-  for (const [url, label] of [["/startups/new", "Startup name"], ["/my-data", "Full name"], ["/sign-in?signedOut=1", "Email"]] as const) {
+  for (const [url, label] of [["/startups/new", "Startup name"], ["/my-data", "Full name"], ["/sign-in?signedOut=1", "Email address"]] as const) {
     if (url.startsWith("/sign-in")) await page.context().clearCookies();
     await page.goto(url);
     const field = page.getByLabel(label).first();
@@ -627,7 +631,7 @@ test("an admin puts right a mentor's profile, free times and dates", async ({ br
   await expect(admin.getByText("kilns, glazing")).toBeVisible();
 
   await admin.locator("summary", { hasText: "Add time" }).click();
-  await admin.getByLabel("Date").fill("2027-01-04");
+  await admin.getByRole("main").getByLabel("Date").fill("2027-01-04");
   await admin.getByLabel("From").fill("10:00");
   await admin.getByLabel("To", { exact: false }).last().fill("12:00");
   await admin.getByRole("button", { name: "Add time" }).click();
@@ -782,6 +786,7 @@ test("an invitation can be replaced and withdrawn, and never goes to someone who
   expect(notice.split("\n\n").length).toBeGreaterThan(4);
   await admin.getByRole("button", { name: "Withdraw: waiting@aic.test.invalid" }).click();
   await expect(row).toHaveCount(0);
+  await admin.getByRole("region", { name: "Recent changes" }).locator("summary").click();
   await expect(admin.getByRole("row", { name: /Withdrew: invitation/ })).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByText("This invitation is not valid")).toBeVisible();
@@ -794,6 +799,7 @@ test("emails follow the language switch, and a new code comes with one press", a
   await founder.getByRole("button", { name: "हिन्दी" }).click();
   await expect(founder.locator("html")).toHaveAttribute("lang", "hi");
   const visitor = await (await browser.newContext({ baseURL: "http://127.0.0.1:3010" })).newPage();
+  await visitor.context().addCookies([shownAround(own.founder)]);
   const email = "person380founder@aic.test.invalid";
   await visitor.goto("/sign-in");
   await visitor.locator("#signin-email").fill(email);
@@ -805,7 +811,7 @@ test("emails follow the language switch, and a new code comes with one press", a
   await visitor.getByRole("button", { name: "Send a new code" }).click();
   await expect.poll(() => latestEmailText(email)).not.toBe(before);
   await visitor.locator("#signin-code").fill(/\b(\d{6})\b/.exec(latestEmailText(email))?.[1] ?? "");
-  await visitor.getByRole("button", { name: "Verify and sign in" }).click();
+  await visitor.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(visitor).toHaveURL(/\/home$/);
 });
 
