@@ -57,7 +57,8 @@ function buttonsFor(role: UserRole, dict: Dictionary): { icon: IconName; href: s
 
 /** Stays in place while the pages inside it change. Each page still checks for itself who is asking. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const user = await getCurrentSessionUser(undefined, false);
+  // When the database is away, the page inside says so in the reader's language. The frame must not fail first.
+  const user = await getCurrentSessionUser(undefined, false).catch(() => null);
   if (!user || (user.mfaRequired && !user.mfaVerified)) return children;
   const jar = await cookies();
   const locale = resolveLocale(jar.get(LOCALE_COOKIE_NAME)?.value ?? user.language);
@@ -69,7 +70,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     : user.role === "mentor"
       ? "/home#invitations-heading"
       : "/help#requests-heading";
-  const lateAt = isStaff ? "/sessions#needs-heading" : user.role === "mentor" ? "/home#wrap-up-heading" : "/home#actions-heading";
+  // Where the number is counted from, so that it always leads to what it counts.
+  const lateAt = isStaff ? "/today#decisions-heading" : user.role === "mentor" ? "/home#wrap-up-heading" : "/home#actions-heading";
   return (
     <div className="frame">
       <AppHeader
@@ -92,6 +94,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <Rail
         links={buttonsFor(user.role, dict)}
         late={{ icon: "alert", href: lateAt, label: dict.sessions.needsUpdate, count: "late", countText }}
+        writesReports={isStaff}
         theme={resolveTheme(jar.get(THEME_COOKIE)?.value)}
         labels={dict.frame}
         failedText={dict.errors.noAnswer}

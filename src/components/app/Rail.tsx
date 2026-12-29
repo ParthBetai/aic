@@ -14,13 +14,15 @@ const A_YEAR = 31_536_000;
 export interface RailProps {
   links: ReadonlyArray<{ icon: IconName; href: string; label: string }>;
   late: WaitingLinkProps;
+  /** AIC's own reports are written down when they leave the app. Other people print only what is theirs. */
+  writesReports: boolean;
   theme: Theme;
   labels: Dictionary["frame"];
   failedText: string;
 }
 
 /** The buttons down the side: the same on every page, and each one does something there. */
-export function Rail({ links, late, theme: first, labels, failedText }: RailProps) {
+export function Rail({ links, late, writesReports, theme: first, labels, failedText }: RailProps) {
   const router = useRouter();
   const path = usePathname();
   const [theme, setTheme] = useState(first);
@@ -36,8 +38,7 @@ export function Rail({ links, late, theme: first, labels, failedText }: RailProp
     setTimeout(() => setTold(""), 5000);
   };
   const print = async () => {
-    // A report that leaves the app is written down, whichever button did it.
-    const answer = path.startsWith("/reports") ? await postJson("/api/reports/export", {}, failedText) : {};
+    const answer = writesReports && path.startsWith("/reports") ? await postJson("/api/reports/export", {}, failedText) : {};
     if (answer.error) setTold(answer.error);
     else window.print();
   };

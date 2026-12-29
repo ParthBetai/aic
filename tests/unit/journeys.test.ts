@@ -49,11 +49,10 @@ describe("the journeys board", () => {
     expect(JSON.stringify(buildBoard(data({ requests: [request("asked")] }), admin, dict))).toContain("Meera Secret");
   });
 
-  it("puts what is late first, and sends the rest to the startup", () => {
+  it("puts what is late first, and keeps every row", () => {
     const actions = ["2020-01-01", "2030-01-01", "2030-01-02", "2030-01-03"].map((due, index) => action(`${index}`, "f1", due));
     const { steps } = buildBoard(data({ actions, sessions: [session("s1", "m1", { late: false })] }), admin, dict);
-    expect(steps.map((row) => row.title)).toEqual(["Action 0", "Session s1", "Action 1", "3 more"]);
-    expect(steps.at(-1)?.href).toBe("/startups/a");
+    expect(steps.map((row) => row.title)).toEqual(["Action 0", "Session s1", "Action 1", "Action 2", "Action 3", "Schedule a session"]);
   });
 
   it("offers a task only where it can be done", () => {
@@ -76,6 +75,10 @@ describe("the journeys board", () => {
   it("counts what waits on each person, late ones first", () => {
     const { people } = buildBoard(data({ sessions: [session("s1", "m1"), session("s2", "m1", { late: false })], actions: [action("1", "f1", "2030-01-01")] }), admin, dict);
     expect(people.map(({ name, todo, late }) => [name, todo, late])).toEqual([["Sunita Rao", 2, 1], ["Farhan", 1, 0]]);
+    const waitingOn = (state: RequestState) => buildBoard(data({ requests: [request(state)] }), admin, dict).people.map(({ name, todo }) => [name, todo]);
+    expect(waitingOn("asked")).toEqual([["Meera Secret", 1], ["Sunita Rao", 0]]);
+    // Only proposed: the admin has to decide, and the mentor knows nothing yet.
+    expect(waitingOn("approve")).toEqual([["Sunita Rao", 0]]);
   });
 });
 

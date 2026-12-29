@@ -2,7 +2,7 @@ import type { PoolClient } from "pg";
 import type { SessionUser } from "@/features/auth/types";
 import { listDataRequests } from "@/features/privacy/repo";
 import { listInvitations, listRequests } from "@/features/requests/repo";
-import { buildToday } from "@/features/today/items";
+import { buildToday, type TodayItem } from "@/features/today/items";
 import { listLateSessions, listOwnActions, listStartupSummaries, listSuggestedTimes } from "@/features/today/repo";
 import type { Dictionary } from "@/i18n/en";
 import { queryOne } from "@/lib/db";
@@ -20,6 +20,11 @@ export async function loadToday(client: PoolClient, month: string) {
   };
 }
 
+export function countDecisions(decisions: ReadonlyArray<TodayItem>): WaitingCounts {
+  const kind = (start: string) => decisions.filter((item) => item.id.startsWith(start)).length;
+  return { all: decisions.length, requests: kind("request-"), late: kind("late-") };
+}
+
 export async function countWaiting(client: PoolClient, user: SessionUser, dict: Dictionary): Promise<WaitingCounts> {
   const today = istDay();
   if (user.role === "founder") {
@@ -31,7 +36,5 @@ export async function countWaiting(client: PoolClient, user: SessionUser, dict: 
     const late = (await queryOne<{ n: number }>(client, "SELECT count(*)::int AS n FROM session_facts WHERE needs_wrap_up", []))?.n ?? 0;
     return { all: late + requests, requests, late };
   }
-  const { decisions } = buildToday(await loadToday(client, today.slice(0, 7)), user.role === "admin", dict);
-  const kind = (start: string) => decisions.filter((item) => item.id.startsWith(start)).length;
-  return { all: decisions.length, requests: kind("request-"), late: kind("late-") };
+  return countDecisions(buildToday(await loadToday(client, today.slice(0, 7)), user.role === "admin", dict).decisions);
 }

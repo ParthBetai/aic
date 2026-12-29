@@ -1,5 +1,5 @@
 /** Sizes of the board, in pixels at the usual text size. The style sheet uses the same ones. */
-export const ROW_HEIGHT = 68;
+export const ROW_HEIGHT = 62;
 export const GAP_WIDTH = 40;
 const CORNER = 10;
 

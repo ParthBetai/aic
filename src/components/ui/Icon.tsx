@@ -16,9 +16,7 @@ export type IconName =
   | "mail"
   | "bell"
   | "done"
-  | "more"
-  | "edit"
-  | "people";
+  | "more";
 
 /** Refers to a drawing in IconSet, which the root layout puts on every page. */
 export function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {

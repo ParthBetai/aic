@@ -25,11 +25,10 @@ export function RoundLink({ icon, label, line, dot = false, ...rest }: Shape & L
   );
 }
 
-export function RoundButton({ icon, label, line, dot = false, ...rest }: Shape & Omit<ComponentPropsWithRef<"button">, "children">) {
+export function RoundButton({ icon, label, line, ...rest }: Omit<Shape, "dot"> & Omit<ComponentPropsWithRef<"button">, "children">) {
   return (
     <button type="button" className={shape(line, rest["aria-pressed"] === true)} aria-label={label} {...rest}>
       <Icon name={icon} filled={icon === "star" && rest["aria-pressed"] === true} />
-      {dot ? <span className="dot" /> : null}
     </button>
   );
 }

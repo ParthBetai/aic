@@ -22,8 +22,6 @@ const LINES: Record<IconName, string> = {
   bell: "M6.5 17v-6a5.5 5.5 0 0 1 11 0v6M4.5 17h15M10 20h4",
   done: "M3 12.5l4 4 8.5-9M12 15.5l1 1 8.5-9",
   more: "M6 12h.01M12 12h.01M18 12h.01",
-  edit: "M5 19l1-4L16 5l3 3L9 18Z",
-  people: "M9 11.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5M15.5 5.8a3 3 0 0 1 0 5.4M17 14.3c2.1.7 3.5 2.4 3.5 4.7",
 };
 
 /** Every icon once, out of sight. Written into the page, so that the scripts need not carry the drawings. */

@@ -9,7 +9,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
     <html lang="en">
       <body>
         <title>{boundaryText.en.title}</title>
-        <main className="shell-main">
+        <main className="shell-main last-resort">
           {Object.entries(boundaryText).map(([lang, text]) => (
             <section key={lang} lang={lang} className="stack-12">
               <h1>{text.title}</h1>

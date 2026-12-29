@@ -48,8 +48,8 @@ export interface BoardRow {
   title: string;
   detail: string;
   href: string;
-  /** done: nothing to do. date: it has a day. todo: somebody has to act. missing: not there yet. more: the rest. */
-  mark: "done" | "date" | "todo" | "missing" | "more";
+  /** done: nothing to do. date: it has a day. todo: somebody has to act. missing: not there yet. */
+  mark: "done" | "date" | "todo" | "missing";
   late: boolean;
   /** Where its calendar button leads, and what that button is called. */
   date: { href: string; label: string } | null;
@@ -70,12 +70,10 @@ export interface Board {
   people: BoardPerson[];
 }
 
-/** Rows one startup may take in a column. What is left over is one line that leads to the startup. */
-const MOST_ROWS = 4;
 /** The busiest. shortcut: with more than these waiting, the rest are found through their startup; add a list if that gets slow. */
 const MOST_PEOPLE = 8;
 
-const ORDER: Record<BoardRow["mark"], number> = { date: 1, todo: 2, missing: 3, done: 4, more: 5 };
+const ORDER: Record<BoardRow["mark"], number> = { date: 1, todo: 2, missing: 3, done: 4 };
 const byNeed = (a: BoardRow, b: BoardRow) => Number(b.late) - Number(a.late) || ORDER[a.mark] - ORDER[b.mark];
 
 export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "role">, dict: Dictionary): Board {
@@ -148,20 +146,6 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
       });
     }
 
-    const cap = (rows: BoardRow[]): BoardRow[] => {
-      const sorted = rows.sort(byNeed);
-      if (sorted.length <= MOST_ROWS) return sorted;
-      const more = sorted.length - MOST_ROWS + 1;
-      const rest = {
-        id: `more-${sorted[0]?.id}`,
-        from: null,
-        title: fill(text.others, { n: more }),
-        detail: startup.name,
-        href: path,
-        mark: "more" as const,
-      };
-      return [...sorted.slice(0, MOST_ROWS - 1), { ...base, ...rest }];
-    };
     const going = howItIsGoing(startup, dict);
     const next = sessions.find((one) => one.outcome === "to_come");
     const row: BoardRow = {
@@ -191,9 +175,8 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     };
     return {
       row,
-      everyone: [...mentors, ...steps],
-      mentors: cap(mentors),
-      steps: cap(steps),
+      mentors: mentors.sort(byNeed),
+      steps: steps.sort(byNeed),
       needs: [...mentors, ...steps].filter((one) => one.late).length,
     };
   };
@@ -248,7 +231,8 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     return {
       id: one.id,
       from: one.startupId,
-      personId: named ? one.mentorId : null,
+      // Until an admin says yes, nothing waits on the mentor.
+      personId: named && one.state === "asked" ? one.mentorId : null,
       person: named,
       title: one.need,
       detail: isStaff ? text.request[state] : text.looking,
@@ -264,7 +248,7 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
     .sort((a, b) => b.needs - a.needs || Number(b.row.mark === "todo") - Number(a.row.mark === "todo"));
 
   const people = new Map<string, BoardPerson>();
-  for (const { personId, person, mark, late } of parts.flatMap((part) => part.everyone)) {
+  for (const { personId, person, mark, late } of parts.flatMap((part) => [...part.mentors, ...part.steps])) {
     if (!personId || !person) continue;
     const known = people.get(personId) ?? { id: personId, name: person, todo: 0, late: 0 };
     people.set(personId, { ...known, todo: known.todo + Number(mark === "todo"), late: known.late + Number(mark === "todo" && late) });

@@ -368,12 +368,15 @@ test("the monthly report prints the same figures as the dashboard, with a note f
   }
   const pdf = await page.pdf({ preferCSSPageSize: true, ...(process.env.SAVE_SHOTS ? { path: `${SHOTS}/report-en.pdf` } : {}) });
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-  // The paper is 182 mm wide inside its margins. Nothing may be cut off at that width.
-  await page.setViewportSize({ width: 687, height: 1000 });
-  const cutOff = await page.locator("table").evaluateAll((tables) =>
-    tables.filter((table) => table.scrollWidth > (table.parentElement?.clientWidth ?? 0)).length
-  );
-  expect(cutOff).toBe(0);
+  // The paper is 182 mm wide inside its margins, and 210 mm with them, which is the width the layout rules go by.
+  for (const width of [687, 794]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const cutOff = await page.locator("table").evaluateAll((tables) =>
+      tables.filter((table) => table.scrollWidth > (table.parentElement?.clientWidth ?? 0)).length
+    );
+    expect(cutOff, `tables cut off at ${width}`).toBe(0);
+    expect((await page.locator("main").boundingBox())?.width, `text squeezed at ${width}`).toBeGreaterThan(width - 40);
+  }
 
   // The admin reads it, and a manager who looks after other startups does not.
   const admin = (await openAs(browser, person(1), desktop, "hi")).page;

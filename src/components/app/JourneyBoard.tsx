@@ -16,6 +16,8 @@ import { fill } from "@/i18n/fill";
 import { postJson } from "@/lib/post-json";
 
 const STARTUPS_SHOWN = 2;
+/** Rows one startup takes in a column before the rest fold into one. */
+const ROWS_SHOWN = 4;
 const FEWEST_ROWS = 5;
 const PERSON_WIDTH = 57;
 /** Where the lines of the first, second and third row turn, so that they do not lie on each other. */
@@ -32,7 +34,14 @@ export interface JourneyBoardProps {
   tools: ReactNode;
 }
 
-function Lines({ from, to, height }: { from: ReadonlyArray<BoardRow>; to: ReadonlyArray<BoardRow>; height: number }) {
+/** Stands for the rows of one startup that do not fit, until someone asks for them. */
+interface Fold {
+  id: string;
+  startup: BoardRow;
+  count: number;
+}
+
+function Lines({ from, to, height }: { from: ReadonlyArray<BoardRow | Fold>; to: ReadonlyArray<BoardRow | Fold>; height: number }) {
   const port = (x: number, y: number, tone = "") => (
     <g className={tone}>
       <circle cx={x} cy={y} r={9} className={styles.halo} />
@@ -42,6 +51,7 @@ function Lines({ from, to, height }: { from: ReadonlyArray<BoardRow>; to: Readon
   return (
     <svg className={styles.lines} viewBox={`0 0 ${GAP_WIDTH} ${height}`} aria-hidden="true">
       {to.map((row, index) => {
+        if (!("from" in row)) return null;
         const parent = from.findIndex((one) => one.id === row.from);
         if (parent < 0) return null;
         const [start, end] = [middleOf(parent, from.length, height), middleOf(index, to.length, height)];
@@ -65,7 +75,8 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
   const hintId = useId();
   const area = useRef<HTMLDivElement>(null);
   const told = useRef<HTMLParagraphElement>(null);
-  const [who, setWho] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [unfolded, setUnfolded] = useState<ReadonlyArray<string>>([]);
   const [first, setFirst] = useState(0);
   const [task, setTask] = useState<Task | null>(null);
   const [wire, setWire] = useState<string | null>(null);
@@ -77,16 +88,23 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
     if (said) told.current?.focus();
   }, [said]);
 
+  // Someone whose last task was just finished is no longer among the people, and then everyone is shown again.
+  const who = board.people.some((person) => person.id === picked) ? picked : null;
   const everyRow = [...board.mentors, ...board.steps];
   const wanted = who
     ? board.startups.filter((row) => everyRow.some((one) => one.startupId === row.id && one.personId === who))
     : board.startups;
   const start = first < wanted.length ? first : 0;
   const startups = wanted.slice(start, start + STARTUPS_SHOWN);
-  const ofShown = (rows: ReadonlyArray<BoardRow>) => startups.flatMap((startup) => rows.filter((row) => row.startupId === startup.id));
-  const columns = [startups, ofShown(board.mentors), ofShown(board.steps)] as const;
+  const foldOf = (rows: ReadonlyArray<BoardRow>) =>
+    startups.flatMap((startup): (BoardRow | Fold)[] => {
+      const own = rows.filter((row) => row.startupId === startup.id);
+      if (own.length <= ROWS_SHOWN || unfolded.includes(startup.id)) return own;
+      return [...own.slice(0, ROWS_SHOWN - 1), { id: `fold-${startup.id}`, startup, count: own.length - ROWS_SHOWN + 1 }];
+    });
+  const columns = [startups, foldOf(board.mentors), foldOf(board.steps)] as const;
   const height = Math.max(FEWEST_ROWS, ...columns.map((rows) => rows.length)) * ROW_HEIGHT;
-  const fits = task ? columns.flat().filter((row) => row.deeds[task]).length : 0;
+  const fits = task ? columns.flat().filter((row) => "deeds" in row && row.deeds[task]).length : 0;
 
   const pick = (next: Task | null) => {
     setTask(next);
@@ -97,8 +115,11 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
     setBusy(true);
     const answer = await postJson(url, body, failedText);
     setBusy(false);
-    setSaid(answer.error ? { text: answer.error } : then);
-    if (!answer.error) router.refresh();
+    // A saved change can still come with bad news, such as an email that did not go out. A failed undo may be tried again.
+    if (answer.error) setSaid({ text: answer.error, ...(then ? {} : { undo: { url, body } }) });
+    else setSaid(then && { ...then, text: answer.notice ?? then.text });
+    // After a refusal too: someone else may have been quicker.
+    router.refresh();
   };
   const run = (deed: Deed) => {
     pick(null);
@@ -194,25 +215,39 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
           <Initials name={row.person} />
         ) : (
           <span className={styles.missing}>
-            <Icon name={row.mark === "more" ? "more" : "plus"} />
+            <Icon name="plus" />
           </span>
         )}
         <p className={styles.words}>
           <Link href={row.href}>{row.title}</Link>
           <span>{row.detail}</span>
-          {isStartup || row.mark === "more" ? null : <span className={styles.of}>{row.startupName}</span>}
+          {isStartup ? null : <span className={styles.of}>{row.startupName}</span>}
         </p>
         <div className={styles.buttons}>{buttonsOf(row)}</div>
       </li>
     );
   };
 
-  const column = (id: string, heading: ReactNode, rows: ReadonlyArray<BoardRow>, before?: ReadonlyArray<BoardRow>) => (
+  const foldRow = ({ id, startup, count }: Fold) => (
+    <li key={id} className={styles.row}>
+      <span className={styles.missing}>
+        <Icon name="more" />
+      </span>
+      <p className={styles.words}>
+        <button type="button" onClick={() => setUnfolded([...unfolded, startup.id])}>
+          {fill(labels.others, { n: count })}
+        </button>
+        <span>{startup.title}</span>
+      </p>
+    </li>
+  );
+
+  const column = (id: string, heading: ReactNode, rows: ReadonlyArray<BoardRow | Fold>, before?: ReadonlyArray<BoardRow | Fold>) => (
     <section className={styles.column} aria-labelledby={`${id}-heading`}>
       <div className={styles.heading}>{heading}</div>
       <div className={styles.sheet} style={{ "--height": `${height / 16}rem` } as CSSProperties}>
         {before ? <Lines from={before} to={rows} height={height} /> : null}
-        <ul>{rows.map((row) => rowOf(row, !before))}</ul>
+        <ul>{rows.map((row) => ("count" in row ? foldRow(row) : rowOf(row, !before)))}</ul>
       </div>
     </section>
   );
@@ -243,7 +278,7 @@ export function JourneyBoard({ board, tasks, names, labels, headings, undoLabel,
                 className={styles.person}
                 aria-pressed={who === person.id}
                 onClick={() => {
-                  setWho(who === person.id ? null : person.id);
+                  setPicked(who === person.id ? null : person.id);
                   setFirst(0);
                 }}
               >

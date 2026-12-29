@@ -10,7 +10,7 @@ import { requirePage, STAFF } from "@/features/auth/guard";
 import { listSessions } from "@/features/sessions/repo";
 import { buildToday } from "@/features/today/items";
 import { greeting, howItIsGoing, waited } from "@/features/today/rules";
-import { loadToday } from "@/features/today/waiting";
+import { countDecisions, loadToday } from "@/features/today/waiting";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatIstDateTime, formatIstTime, istDay } from "@/lib/format";
@@ -36,7 +36,7 @@ export default async function TodayPage() {
   const next = data.next[0];
 
   return (
-    <AppShell page={page} title={dict.nav.today}>
+    <AppShell page={page} title={dict.nav.today} waiting={countDecisions(decisions)}>
       <div className="title-row">
         <h1>{greeting(user.fullName, dict)}</h1>
       </div>

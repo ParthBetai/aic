@@ -185,7 +185,7 @@
   line-height: 1.3;
 }
 
-.words > a {
+.words > :is(a, button) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -196,23 +196,33 @@
 }
 
 /* The whole row opens the record. Its buttons lie on top. */
-.words > a::after {
+.words > :is(a, button)::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 24px;
 }
 
-.row:hover .words > a {
+.row:hover .words > :is(a, button) {
   text-decoration: underline;
 }
 
-.words > a:focus-visible {
+.words > :is(a, button):focus-visible {
   outline: none;
 }
 
-.words > a:focus-visible::after {
+.words > :is(a, button):focus-visible::after {
   outline: 2px solid var(--primary);
+}
+
+.words > button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .words > span {
@@ -223,7 +233,7 @@
 }
 
 .todo .words > a,
-.big .words > a {
+.big .words > :is(a, button) {
   color: var(--ink);
   font-weight: 500;
 }
@@ -495,8 +505,8 @@
   }
 }
 
-/* The people are cut out of the board only where they stand in its top edge. */
-@media (min-width: 1190px) {
+/* The people are cut out of the board exactly when they stand in its top edge. */
+@container (width >= 1040px) {
   .board::before {
     mask-image: var(--notch, none), linear-gradient(#000 0 0);
     mask-position: 50% 0, 0 0;

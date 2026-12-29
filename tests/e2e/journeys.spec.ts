@@ -84,6 +84,34 @@ test("a manager gives tasks to rows by clicking, by dragging and from a row's ow
   expect(errors).toEqual([]);
 });
 
+test("work that is folded away can be found, by unfolding it and by its person, and bad news about an email is passed on", async ({ browser }) => {
+  const own = await ownStartup(530, "Ragi Test");
+  const helper = person(533);
+  await ownerQuery(`INSERT INTO profiles (id, full_name, role, status, adult_confirmed_at) VALUES ($1, 'Zed Helper', 'founder', 'active', now())`, [helper]);
+  await ownerQuery(`INSERT INTO startup_members (startup_id, founder_id) VALUES ($1, $2)`, [own.startup, helper]);
+  await ownerQuery(`INSERT INTO next_actions (session_id, action, owner_id, due_on) SELECT session_id, 'Paint the shed', $2, CURRENT_DATE + 20 FROM next_actions WHERE id = $1`, [own.action, helper]);
+  const { page } = await openAs(browser, own.manager, desktop);
+  await page.goto("/journeys");
+  const startups = page.getByRole("region", { name: /^Startups/ }).getByRole("listitem");
+  const hidden = page.getByRole("link", { name: "Paint the shed" });
+  await expect(startups).toHaveCount(1);
+  await expect(hidden).toHaveCount(0);
+  await page.getByRole("button", { name: "Zed Helper, 1 to do" }).click();
+  await expect(startups).toHaveCount(1);
+  await page.getByRole("button", { name: "2 more" }).click();
+  await expect(hidden).toBeVisible();
+  await page.getByRole("button", { name: "What you can do: Paint the shed" }).click();
+  await page.getByRole("listitem").filter({ hasText: "Paint the shed" }).getByRole("button", { name: "Mark done", exact: true }).click();
+  // That was all Zed had to do. The board goes back to everyone instead of standing empty.
+  await expect(page.getByRole("button", { name: /^Zed Helper/ })).toHaveCount(0);
+  await expect(startups).toHaveCount(1);
+
+  await page.route("**/nudge", (route) => route.fulfill({ json: { message: "ok", notice: "Saved, but the email did not go out." } }));
+  await page.getByRole("button", { name: "What you can do: Tank survey" }).click();
+  await page.getByRole("listitem").filter({ hasText: "Tank survey" }).getByRole("button", { name: "Send a reminder", exact: true }).click();
+  await expect(page.getByText("Saved, but the email did not go out.")).toBeFocused();
+});
+
 test("the board shows one person's startups, and the next ones", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.goto("/journeys");
@@ -95,8 +123,9 @@ test("the board shows one person's startups, and the next ones", async ({ browse
   const someone = page.getByRole("group", { name: "Show one person's startups" }).getByRole("button").first();
   await someone.click();
   await expect(someone).toHaveAttribute("aria-pressed", "true");
+  await expect(startups.first()).toBeVisible();
   const name = (await someone.locator("span").last().innerText()).split(",")[0] ?? "";
-  await expect(page.locator("main")).toContainText(name);
+  await expect(page.locator("[class*=columns]")).toContainText(name);
 });
 
 test("a founder's board keeps back the mentor AIC has only asked, and another founder's work", async ({ browser }) => {
@@ -144,7 +173,9 @@ test("the frame stays while pages change, tells what waits, and its buttons work
   await page.goto("/today");
   await page.locator("header").evaluate((header) => header.setAttribute("data-same", "yes"));
   await expect(page.getByRole("link", { name: "Waiting for you: 1" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Needs an update: 1" })).toBeVisible();
+  await page.getByRole("link", { name: "Needs an update: 1" }).click();
+  await expect(page).toHaveURL(/\/today#decisions-heading$/);
+  await expect(page.getByRole("region", { name: "Waiting for you" })).toContainText("Tank survey");
 
   const menu = page.getByRole("navigation", { name: "Primary" });
   await menu.getByRole("link", { name: "Startups" }).click();
@@ -178,4 +209,15 @@ test("the frame stays while pages change, tells what waits, and its buttons work
   await buttons.getByRole("button", { name: "Print or save this page" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   expect(await ownerQuery("SELECT 1 FROM audit_log WHERE actor_id = $1 AND action = 'report_exported'", [own.manager])).toHaveLength(1);
+
+  // A founder prints their own list without being asked for a right only AIC has.
+  const founder = (await openAs(browser, own.founder, desktop)).page;
+  await founder.goto("/journeys");
+  await founder.getByRole("link", { name: /^Held, / }).click();
+  await expect(founder.getByRole("heading", { level: 1 })).toContainText("Held");
+  await founder.evaluate(() => {
+    window.print = () => document.body.setAttribute("data-printed", "yes");
+  });
+  await founder.getByRole("button", { name: "Print or save this page" }).click();
+  await expect(founder.locator("body")).toHaveAttribute("data-printed", "yes");
 });
