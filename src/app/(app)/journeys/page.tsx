@@ -1,18 +1,17 @@
 import { AppShell } from "@/components/app/AppShell";
 import { JourneyBoard } from "@/components/app/JourneyBoard";
 import { Rings } from "@/components/app/Rings";
-import { OutcomeTag } from "@/components/app/SessionTable";
-import { AppLink } from "@/components/ui/AppLink";
-import { DataTable, type TableColumn } from "@/components/ui/DataTable";
+import { SessionTable } from "@/components/app/SessionTable";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import { requirePage } from "@/features/auth/guard";
 import { buildBoard, taskNames, TASKS } from "@/features/journeys/board";
-import { loadJourneys, type JourneySession } from "@/features/journeys/repo";
-import { fill } from "@/i18n/fill";
+import { loadJourneys } from "@/features/journeys/repo";
+import { listSessions } from "@/features/sessions/repo";
+import { count, fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
-import { formatIstSoon, formatMonth, istDay } from "@/lib/format";
+import { formatMonth, istDay } from "@/lib/format";
 
 export default async function JourneysPage() {
   const page = await requirePage();
@@ -20,7 +19,10 @@ export default async function JourneysPage() {
   const text = dict.journeys;
   const month = istDay().slice(0, 7);
   const monthName = formatMonth(month, dict.brand.dateLocale);
-  const data = await withUserDb(user.id, (client) => loadJourneys(client, month));
+  const { data, sessions } = await withUserDb(user.id, async (client) => ({
+    data: await loadJourneys(client, month),
+    sessions: await listSessions(client, "f.month = $1 AND f.outcome <> 'cancelled'", [month], "DESC"),
+  }));
   const total = data.counts?.planned ?? 0;
   const ring = (key: "held" | "to_come") => {
     const value = data.counts?.[key] ?? 0;
@@ -34,24 +36,19 @@ export default async function JourneysPage() {
     };
   };
   const board = buildBoard(data, user, dict);
-  const sessions = data.sessions.filter((session) => session.month === month).reverse();
-  const columns: ReadonlyArray<TableColumn<JourneySession>> = [
-    {
-      key: "session",
-      header: dict.sessions.session,
-      isRowHeader: true,
-      render: (row) => <AppLink href={`/sessions/${row.id}`}>{row.title}</AppLink>,
-    },
-    { key: "status", state: true, header: dict.common.status, render: (row) => <OutcomeTag outcome={row.outcome} dict={dict} /> },
-    { key: "starts", header: text.starts, nowrap: true, render: (row) => formatIstSoon(row.startsAt, dict.brand.dateLocale) },
-    { key: "mentor", header: dict.sessions.mentor, render: (row) => row.mentorName ?? dict.page.formerMentor },
-  ];
+  const late = board.startups.filter((row) => row.late).length;
 
   return (
-    <AppShell page={page} title={text.title}>
-      <div className="title-row">
-        <h1>{text.title}</h1>
-      </div>
+    <AppShell
+      page={page}
+      title={text.title}
+      lead={
+        <>
+          <span>{total > 0 ? fill(text.lead, { n: data.counts?.held ?? 0, total, month: monthName }) : text.monthEmpty}</span>{" "}
+          {late > 0 ? <span>{count(late, text.leadLate)}</span> : null}
+        </>
+      }
+    >
       {data.startups.length > 0 ? (
         <JourneyBoard
           board={board}
@@ -77,7 +74,7 @@ export default async function JourneysPage() {
                   <Initials name={person.name} />
                   <div>
                     <p>{person.name}</p>
-                    <p>{fill(text.personLate, { n: person.todo, late: person.late })}</p>
+                    <p className="muted-text">{fill(text.personLate, { n: person.todo, late: person.late })}</p>
                   </div>
                 </li>
               ))}
@@ -87,13 +84,13 @@ export default async function JourneysPage() {
       </div>
       <Panel id="month" title={fill(text.month, { month: monthName })} about={dict.panels.month}>
         {sessions.length > 0 ? (
-          <DataTable
+          <SessionTable
             id="month-sessions"
             caption={fill(text.month, { month: monthName })}
             captionHidden
-            columns={columns}
             rows={sessions}
-            getRowKey={(row) => row.id}
+            role={user.role}
+            dict={dict}
           />
         ) : (
           <p>{text.monthEmpty}</p>

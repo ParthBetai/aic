@@ -7,7 +7,6 @@ import { requirePage } from "@/features/auth/guard";
 import { listCohorts, listManagers } from "@/features/startups/repo";
 import { withUserDb } from "@/lib/db";
 import { Panel } from "@/components/ui/Panel";
-import { BackLink } from "@/components/ui/BackLink";
 
 export default async function NewStartupPage() {
   const page = await requirePage({ roles: ["admin"] });
@@ -18,11 +17,7 @@ export default async function NewStartupPage() {
   }));
 
   return (
-    <AppShell page={page} title={dict.startups.addTitle}>
-      <div className="title-row">
-        <BackLink href="/startups">{dict.nav.startups}</BackLink>
-        <h1>{dict.startups.addTitle}</h1>
-      </div>
+    <AppShell page={page} title={dict.startups.addTitle} back={{ href: "/startups", label: dict.nav.startups }}>
       <Panel id="new" title={dict.panels.startupFormTitle} about={dict.panels.startupForm} hideTitle>
         {cohorts.length > 0 ? (
           <ApiForm action="/api/startups" submitLabel={dict.startups.add} failedText={dict.errors.notSaved}>

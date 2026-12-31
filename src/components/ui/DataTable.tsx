@@ -10,6 +10,10 @@ export interface TableColumn<T> {
   state?: boolean;
   /** For dates: never broken over two lines. */
   nowrap?: boolean;
+  /** Left out of the short record of a narrow screen. */
+  wideOnly?: boolean;
+  /** Its share of the page's 1240 pixels, so that the columns of all lists begin at the same edges. */
+  width?: number;
   render: (row: T) => ReactNode;
 }
 
@@ -44,9 +48,8 @@ export function DataTable<T>({
               <th
                 key={col.key}
                 scope="col"
-                className={[styles.th, col.numeric ? styles.thNumeric : ""]
-                  .filter(Boolean)
-                  .join(" ")}
+                className={styles.th}
+                style={col.width ? { width: `${(col.width / 12.4).toFixed(2)}%` } : undefined}
               >
                 {col.header}
               </th>
@@ -66,7 +69,13 @@ export function DataTable<T>({
                     <td
                       key={col.key}
                       data-label={col.header}
-                      className={[styles.td, col.numeric ? styles.tdNumeric : "", col.nowrap ? styles.tdNowrap : "", col.state ? styles.state : ""]
+                      className={[
+                        styles.td,
+                        col.numeric ? styles.tdNumeric : "",
+                        col.nowrap ? styles.tdNowrap : "",
+                        col.state ? styles.state : "",
+                        col.wideOnly ? styles.wideOnly : "",
+                      ]
                         .filter(Boolean)
                         .join(" ")}
                     >

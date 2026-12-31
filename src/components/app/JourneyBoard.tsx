@@ -30,9 +30,75 @@ interface Line {
   id: string;
   path: string;
   isLate: boolean;
+  /** Where it leaves the words of a mentor. */
+  dot?: { cx: number; cy: number };
 }
 
-/** The startups on the left. Beside them, for the chosen one, the people who help it and under those what to do next. */
+/** Lines from the chosen startup to those who help it, and from them to what they do next. They say in a picture what the headings say. */
+function linesOf(box: HTMLElement, board: Board, startupId: string): Line[] {
+  // Only there do the three parts stand side by side.
+  if (!window.matchMedia("(min-width: 1240px)").matches) return [];
+  const home = box.getBoundingClientRect();
+  const places = (parts: string) =>
+    [...box.querySelectorAll(parts)].map((part) => {
+      const { left, right, top, bottom } = part.getBoundingClientRect();
+      return { left: left - home.left, right: right - home.left, top: top - home.top, bottom: bottom - home.top, y: (top + bottom) / 2 - home.top };
+    });
+  const circle = (id: string) => places(`[data-row="${id}"] > :first-child`)[0];
+  // Lines from one place part together, and only behind the words that one of them passes on its way up or down.
+  const fan = (x: number, y: number, rows: BoardRow[], words: ReturnType<typeof places>) => {
+    const ends = rows.flatMap((row) => {
+      const at = circle(row.id);
+      return at ? [{ row, x: at.left - 8, y: at.y }] : [];
+    });
+    const [high, low] = [Math.min(y, ...ends.map((end) => end.y)), Math.max(y, ...ends.map((end) => end.y))];
+    const passed = words.filter(({ top, bottom }) => Math.min(bottom, low) - Math.max(top, high) > 40);
+    const turn = Math.max(x, ...passed.map(({ right }) => right + 8));
+    return ends.map((end) => {
+      const bend = (end.x - turn) * 0.55;
+      const path = `M${x} ${y}H${turn}C${turn + bend} ${y} ${end.x - bend} ${end.y} ${end.x} ${end.y}`;
+      return { id: end.row.id, path, isLate: end.row.late };
+    });
+  };
+
+  const [pill, first] = [places(`[data-row="${startupId}"]`)[0], circle(startupId)];
+  if (!pill || !first) return [];
+  const mentors = board.mentors.filter((row) => row.startupId === startupId);
+  // What somebody else has to do after a session with this mentor is not theirs.
+  const stepsOf = (mentor: BoardRow) =>
+    board.steps.filter((step) => step.from === mentor.id && (!step.person || step.personId === mentor.personId));
+  const wordsOf = (rows: BoardRow[]) => rows.flatMap((row) => places(`[data-row="${row.id}"] p`));
+  const others = places('[aria-pressed="false"] > :last-child, [aria-labelledby="choose-heading"] a');
+  const edge = Math.max(...wordsOf(mentors.filter((row) => stepsOf(row).length > 0)).map(({ right }) => right)) + 20;
+  return [
+    ...fan(pill.right, first.y, mentors, others),
+    ...mentors.flatMap((mentor) => {
+      const cy = circle(mentor.id)?.y ?? 0;
+      return fan(edge, cy, stepsOf(mentor), wordsOf(mentors)).map((line) => ({ ...line, dot: { cx: edge, cy } }));
+    }),
+  ].sort((a, b) => Number(a.isLate) - Number(b.isLate));
+}
+
+/** Its large number is drawn before it. On a wide screen the chosen startup is in sight beside it, so its name is only heard. */
+function StepName({ n, name, seen }: { n: number; name: string; seen?: string }) {
+  return (
+    <>
+      <span className={styles.number}>
+        {n}
+        <span>. </span>
+      </span>
+      {seen ? (
+        <span data-seen={seen} className={styles.short}>
+          <span>{name}</span>
+        </span>
+      ) : (
+        <span>{name}</span>
+      )}
+    </>
+  );
+}
+
+/** The startups on the left. Beside them, for the chosen one, the people who help it and what to do next. */
 export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, failedText }: JourneyBoardProps) {
   const router = useRouter();
   const area = useRef<HTMLDivElement>(null);
@@ -51,30 +117,17 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
     if (said) told.current?.focus();
   }, [said]);
 
-  // Lines from the startup to those who help it. They say in a picture what the headings say, so they come once the rows have their places.
+  // They come once the rows have their places. A message above the steps moves those, and the height of the board can stay as it was.
   useEffect(() => {
     const box = area.current;
-    if (!box) return;
-    const draw = () => {
-      const home = box.getBoundingClientRect();
-      const at = (id: string, part = "") => box.querySelector(`[data-row="${id}"]${part}`)?.getBoundingClientRect();
-      setLines(
-        board.mentors.flatMap((row): Line[] => {
-          const [from, to] = [row.from ? at(row.from) : undefined, at(row.id, " > :first-child")];
-          // Under each other on a narrow screen: no lines there.
-          if (!from || !to || to.left <= from.right) return [];
-          // As high as the middle of a circle in its row, so that the line to the first mentor is straight.
-          const [x1, y1] = [from.right - home.left + 8, from.top + 20 - home.top];
-          const [x2, y2] = [to.left - home.left - 8, to.top + to.height / 2 - home.top];
-          const path = Math.abs(y1 - y2) < 3 ? `M${x1} ${y1}H${x2}` : `M${x1} ${y1}H${(x1 + x2) / 2}V${y2}H${x2}`;
-          return [{ id: row.id, isLate: row.late, path }];
-        })
-      );
-    };
+    const id = startup?.id;
+    if (!box || !id) return;
+    const draw = () => setLines(linesOf(box, board, id));
     const watch = new ResizeObserver(draw);
     watch.observe(box);
+    void document.fonts.ready.then(draw);
     return () => watch.disconnect();
-  }, [board, startup?.id]);
+  }, [board, startup?.id, said]);
 
   const send = async ({ url, body }: Change, then: { text: string; undo?: Change } | null) => {
     setBusy(true);
@@ -107,8 +160,8 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
   const deedsOf = (row: BoardRow) => tasks.flatMap((task): [Task, Deed][] => (row.deeds[task] ? [[task, row.deeds[task]]] : []));
   // One strong button: the first thing there is to do.
   const urgent = steps.find((row) => deedsOf(row).length > 0)?.id;
-  const rowOf = (row: BoardRow) => (
-    <li key={row.id} data-row={row.id} className={styles.row}>
+  const rowOf = (row: BoardRow, kind = "") => (
+    <li key={row.id} data-row={row.id} className={`${styles.row} ${kind}`}>
       {row.person ? (
         <Initials name={row.person} />
       ) : (
@@ -117,7 +170,15 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
         </span>
       )}
       <div className={styles.words}>
-        <p>{row.href ? <AppLink href={row.href}>{row.title}</AppLink> : row.title}</p>
+        <p>
+          {row.href ? (
+            <AppLink href={row.href} {...(row.short ? { "aria-label": row.title } : {})}>
+              {row.short ?? row.title}
+            </AppLink>
+          ) : (
+            row.title
+          )}
+        </p>
         {row.late || row.detail ? (
           <p>
             {row.late ? <Tag tone="attention">{labels.late}</Tag> : null} {row.detail}
@@ -131,6 +192,16 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
         )}
       </div>
     </li>
+  );
+
+  const nameOf = (row: BoardRow) => (
+    <>
+      <Initials name={row.title} kind="startup" />
+      <span className={styles.name}>
+        <strong>{row.title}</strong>
+        {row.late ? <Tag tone="attention">{row.detail}</Tag> : <span>{row.detail}</span>}
+      </span>
+    </>
   );
 
   const choose = (id: string) => {
@@ -151,14 +222,13 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
   const isOnly = board.startups.length === 1;
   return (
     <div ref={area} className={styles.board}>
-      <Panel id="choose" title={isOnly ? labels.only : labels.choose} about={isOnly ? about.only : about.choose}>
-        <ul className={`${styles.list} ${styles.choices}`}>
+      <Panel id="choose" title={<StepName n={1} name={isOnly ? labels.only : labels.choose} />} about={isOnly ? about.only : about.choose}>
+        <ul className={styles.list}>
           {board.startups.map((row) => (
             <li key={row.id}>
               {isOnly ? (
                 <Link href={`/startups/${row.id}`} data-row={row.id} className={`${styles.startup} ${styles.on}`}>
-                  <strong>{row.title}</strong>
-                  <span>{row.detail}</span>
+                  {nameOf(row)}
                 </Link>
               ) : (
                 <button
@@ -168,19 +238,33 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
                   aria-pressed={row.id === startup.id}
                   onClick={() => choose(row.id)}
                 >
-                  <strong>{row.title}</strong>
-                  <span>{row.detail}</span>
+                  {nameOf(row)}
                 </button>
               )}
             </li>
           ))}
         </ul>
+        {isOnly ? null : (
+          <div className={styles.buttons}>
+            <ButtonLink href={`/startups/${startup.id}`} variant="ghost">
+              {fill(labels.open, { startup: startup.title })}
+            </ButtonLink>
+          </div>
+        )}
       </Panel>
-      <Panel id="mentors" title={fill(labels.mentorsOf, { startup: startup.title })} about={about.mentorsOf}>
-        {mentors.length > 0 ? <ul className={styles.list}>{mentors.map(rowOf)}</ul> : <p>{labels.noMentors}</p>}
+      <Panel
+        id="mentors"
+        title={<StepName n={2} name={fill(labels.mentorsOf, { startup: startup.title })} seen={labels.mentors} />}
+        about={about.mentorsOf}
+      >
+        {mentors.length > 0 ? <ul className={styles.list}>{mentors.map((row) => rowOf(row))}</ul> : <p>{labels.noMentors}</p>}
         <div className={styles.buttons}>{deedsOf(startup).map(([task, deed]) => buttonFor(task, startup, deed, "ghost"))}</div>
       </Panel>
-      <Panel id="steps" title={fill(labels.steps, { startup: startup.title })} about={about.steps}>
+      <Panel
+        id="steps"
+        title={<StepName n={3} name={fill(labels.nextFor, { startup: startup.title })} seen={labels.next} />}
+        about={about.steps}
+      >
         <div className={said ? styles.told : styles.silent}>
           <p ref={told} tabIndex={-1} role="status">
             {said?.text}
@@ -191,19 +275,15 @@ export function JourneyBoard({ board, tasks, names, labels, about, undoLabel, fa
             </Button>
           ) : null}
         </div>
-        {steps.length > 0 ? <ul className={styles.list}>{steps.map(rowOf)}</ul> : <p>{labels.noSteps}</p>}
-        {isOnly ? null : (
-          <div className={styles.buttons}>
-            <ButtonLink href={`/startups/${startup.id}`} variant="ghost">
-              {fill(labels.open, { startup: startup.title })}
-            </ButtonLink>
-          </div>
-        )}
+        {steps.length > 0 ? <ul className={styles.list}>{steps.map((row) => rowOf(row, styles.steps))}</ul> : <p>{labels.noSteps}</p>}
       </Panel>
       <svg className={styles.lines} aria-hidden="true">
         {lines.map((line) => (
           <path key={line.id} d={line.path} className={line.isLate ? styles.late : undefined} />
         ))}
+        {lines.map((line) =>
+          line.dot ? <circle key={line.id} {...line.dot} r="4" className={line.isLate ? styles.late : undefined} /> : null
+        )}
       </svg>
     </div>
   );

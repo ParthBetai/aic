@@ -63,7 +63,7 @@ export function MfaForm({ next, labels, requiredText, alreadyEnrolled, qrDataUrl
 
   if (recoveryCodes) {
     return (
-      <div className="stack-16">
+      <div className="stack-24">
         <Message tone="warning" title={labels.mfaRecoveryTitle}>
           {labels.mfaRecoveryIntro}
         </Message>
@@ -96,7 +96,7 @@ export function MfaForm({ next, labels, requiredText, alreadyEnrolled, qrDataUrl
   }
 
   return (
-    <div className="stack-16">
+    <div className="stack-24">
       {!alreadyEnrolled && qrDataUrl && secretBase32 ? (
         <div className="stack-12">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -108,7 +108,7 @@ export function MfaForm({ next, labels, requiredText, alreadyEnrolled, qrDataUrl
         </div>
       ) : null}
 
-      <form method="post" onSubmit={handleSubmit} className="stack-16" noValidate>
+      <form method="post" onSubmit={handleSubmit} className="stack-24" noValidate>
         <TextField
           id="mfa-code"
           name="code"

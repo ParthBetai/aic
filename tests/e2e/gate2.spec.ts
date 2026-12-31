@@ -78,7 +78,8 @@ for (const path of PATHS) {
     // Schedule
     await pm.goto("/startups");
     await pm.getByRole("link", { name: path.startup, exact: true }).click();
-    // The side bar has the same words. The button on the page brings the startup with it.
+    // The page before has the same words at its top. The button on this one brings the startup with it.
+    await expect(pm.getByRole("heading", { level: 1, name: path.startup })).toBeVisible();
     await pm.getByRole("main").getByRole("link", { name: "Schedule a session" }).click();
     await pm.getByLabel("Startup and mentor").selectOption({ label: await optionLike(pm, path.mentorName) });
     await pm.locator("#title").fill(title);
@@ -121,7 +122,9 @@ for (const path of PATHS) {
     if (path.tag === "360") {
       await checkPage(mentor, "wrap up step 2 offline", shot("4-wrap-up-notes-offline"));
       await pressOn(mentor, mentor.getByRole("button", { name: "Next" }), "Enter");
+      await expect(mentor.getByRole("heading", { name: "What happens next?" })).toBeFocused();
       await expect(mentor.locator("#wrap-action")).toHaveValue("Farhan and Aarti will call them.");
+      await expect(mentor.getByText("Who is doing it? Press one name.")).toBeVisible();
       await pressOn(mentor, mentor.getByRole("button", { name: path.founderName }), "Space");
       await mentor.locator("#wrap-due").fill(istDay(new Date(Date.now() + 7 * 86_400_000)));
       await checkPage(mentor, "wrap up step 3 offline", shot("5-wrap-up-who-offline"));
@@ -276,6 +279,7 @@ test("anchor limits: the fourth startup is refused, an unusual length needs a re
     );
   }
   await admin.reload();
+  await admin.locator("summary", { hasText: "Assign an anchor mentor" }).click();
   await assign("Test Fullmentor", "Satpura Cold Chain", "6");
   await expect(admin.getByText("This mentor already supports 3 startups, which is the most allowed.")).toBeVisible();
 
@@ -284,8 +288,8 @@ test("anchor limits: the fourth startup is refused, an unusual length needs a re
   await expect(admin.locator("#overrideReason")).toBeFocused();
   await admin.locator("#overrideReason").fill("The grant runs for a full year.");
   await admin.getByRole("button", { name: "Assign mentor" }).click();
-  await expect(admin.getByText("Kavita Sen is now an anchor for 1 of 2 to 3 startups.", { exact: false })).toBeVisible();
-  await expect(admin.getByRole("row", { name: /Kavita Sen/ })).toContainText("1 of 2 to 3");
+  await expect(admin.getByText("Kavita Sen is now an anchor for 1 startup.", { exact: false })).toBeVisible();
+  await expect(admin.getByRole("row", { name: /Kavita Sen/ })).toContainText(/1 startup(?!s)/);
   await checkPage(admin, "mentors after assigning", `${SHOTS}/mentors-assigned-1440.png`);
   await ownerQuery("DELETE FROM profiles WHERE id = $1", [person(99)]);
 });
@@ -433,6 +437,7 @@ for (const [view, n] of [[desktop, 90], [phone, 92]] as const) {
     // The database refuses this character, which is the easiest honest way to make a page fail.
     await page.goto("/reports/list?month=2026-12&count=held&by=stage&value=%00");
     await expect(page.getByRole("heading", { name: "This page did not load" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print this page" })).toHaveCount(0);
     await checkPage(page, `error ${width}`, `${SHOTS}/state-error-${width}.png`);
   });
 }

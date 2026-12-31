@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Message } from "@/components/ui/Message";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
+import { Disclosure } from "@/components/ui/Disclosure";
 import type { ActiveSessionSummary } from "@/features/auth/repo";
 import { useUnsentSession } from "@/features/sessions/draft-store";
 import type { Dictionary } from "@/i18n/en";
+import { fill } from "@/i18n/fill";
 import { clearDevice } from "@/lib/device-store";
 import { formatIstDateTime } from "@/lib/format";
 import { postJson } from "@/lib/post-json";
@@ -20,6 +22,8 @@ export interface SessionControlsProps {
   commonLabels: Dictionary["common"];
   dateLocale: string;
 }
+
+const SHOWN = 5;
 
 /** A full page load, so nothing the person had open stays in this tab's memory. */
 // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- an in-page move would keep it
@@ -77,6 +81,10 @@ export function SessionControls({
     setBusy(false);
   };
 
+  // This device is never among those that are folded away.
+  const newest = [...sessions].sort((a, b) => Number(b.id === currentSessionId) - Number(a.id === currentSessionId));
+  const older = newest.splice(SHOWN);
+
   const deviceName = (row: ActiveSessionSummary) =>
     `${row.userAgentSummary || labels.otherDevice}${row.id === currentSessionId ? ` (${labels.currentDevice})` : ""}`;
   const lastSeen = (row: ActiveSessionSummary) => formatIstDateTime(row.lastSeenAt, dateLocale);
@@ -86,11 +94,13 @@ export function SessionControls({
       key: "device",
       header: labels.deviceHeader,
       isRowHeader: true,
+      width: 710,
       render: deviceName,
     },
     {
       key: "lastSeen",
       header: labels.lastActiveHeader,
+      width: 260,
       render: lastSeen,
     },
     {
@@ -110,7 +120,7 @@ export function SessionControls({
   ];
 
   return (
-    <div className="stack-16">
+    <div className="stack-40">
       {statusMessage ? <Message tone="error">{statusMessage}</Message> : null}
       {warned ? <Message tone="warning">{labels.signOutUnsent}</Message> : null}
       <div className="row-wrap">
@@ -126,9 +136,21 @@ export function SessionControls({
         caption={labels.sessionsHeading}
         captionHidden
         columns={columns}
-        rows={sessions}
+        rows={newest}
         getRowKey={(row) => row.id}
       />
+      {older.length > 0 ? (
+        <Disclosure summary={fill(labels.moreDevices, { n: older.length })}>
+          <DataTable
+            id="more-sessions"
+            caption={fill(labels.moreDevices, { n: older.length })}
+            captionHidden
+            columns={columns}
+            rows={older}
+            getRowKey={(row) => row.id}
+          />
+        </Disclosure>
+      ) : null}
     </div>
   );
 }

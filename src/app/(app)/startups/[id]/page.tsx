@@ -8,6 +8,7 @@ import { TextAreaField, TextField } from "@/components/ui/Field";
 import { Initials } from "@/components/ui/Initials";
 import { Tag } from "@/components/ui/Tag";
 import { Panel } from "@/components/ui/Panel";
+import records from "@/components/app/records.module.css";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
 import { listAssignments } from "@/features/mentoring/repo";
@@ -18,7 +19,6 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatInr, formatIstDate, formatIstDateTime } from "@/lib/format";
-import { BackLink } from "@/components/ui/BackLink";
 
 const NEXT_LIMIT = 5;
 const SHOW = ["all", "sessions", "stages"] as const;
@@ -90,34 +90,37 @@ export default async function StartupPage({
   const filterLabel: Record<Show, string> = { all: text.showAll, sessions: text.showSessions, stages: text.showStages };
 
   return (
-    <AppShell page={page} title={startup.name}>
-      <div className="title-row">
-        <BackLink href={user.role === "founder" ? "/home" : "/startups"}>
-          {user.role === "founder" ? dict.nav.home : dict.nav.startups}
-        </BackLink>
-        <h1 className={styles.userText}>{startup.name}</h1>
-        {user.role === "mentor" ? null : (
-          <div className="row-wrap">
+    <AppShell
+      page={page}
+      title={startup.name}
+      lead={startup.synopsis || text.noSynopsis}
+      back={user.role === "founder" ? { href: "/home", label: dict.nav.home } : { href: "/startups", label: dict.nav.startups }}
+      tag={startup.status === "active" ? null : <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>}
+      actions={
+        user.role === "mentor" ? null : (
+          <>
             {isStaff ? <ButtonLink href={`/sessions/new?startup=${id}`}>{dict.sessions.schedule}</ButtonLink> : null}
-            <ButtonLink href={`${path}/edit`} variant="ghost">
+            <ButtonLink href={`${path}/edit`} variant={isStaff ? "secondary" : "primary"}>
               {text.edit}
             </ButtonLink>
-          </div>
-        )}
-      </div>
-      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.startupFacts}>
-        <p className={styles.userText}>{startup.synopsis || text.noSynopsis}</p>
-        <p className="traits">
+          </>
+        )
+      }
+    >
+      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.startupFacts} hideTitle>
+        <dl className="strip">
           {[
-            dict.values.stage[startup.stage],
-            dict.values.vertical[startup.vertical],
-            startup.cohortName,
-            dict.values.productStatus[startup.productStatus],
-          ].map((trait) => (
-            <span key={trait}>{trait}</span>
+            [text.stage, dict.values.stage[startup.stage]],
+            [text.vertical, dict.values.vertical[startup.vertical]],
+            [text.cohort, startup.cohortName],
+            [text.productStatus, dict.values.productStatus[startup.productStatus]],
+          ].map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
           ))}
-          {startup.status === "active" ? null : <Tag tone="attention">{dict.values.startupStatus[startup.status]}</Tag>}
-        </p>
+        </dl>
       </Panel>
 
       <div className="split">
@@ -137,14 +140,14 @@ export default async function StartupPage({
               ))}
             </nav>
             {timeline.length > 0 ? (
-              <ol className="plain-list">
+              <ol className={records.timeline}>
                 {timeline.map((entry) => (
-                  <li key={entry.id} className="stack-4">
+                  <li key={entry.id} className={entry.kind === "session" ? records.met : undefined}>
                     <p className="muted-text">{formatIstDate(entry.at, dict.brand.dateLocale)}</p>
                     <h3 className={styles.entryTitle}>
                       {entry.kind === "session" ? <AppLink href={`/sessions/${entry.id}`}>{entry.title}</AppLink> : stageTitle(entry, dict)}
                     </h3>
-                    <p className="one-line">{timelineLine(entry, dict)}</p>
+                    <p className={records.said}>{timelineLine(entry, dict)}</p>
                   </li>
                 ))}
               </ol>
@@ -159,17 +162,21 @@ export default async function StartupPage({
                   {figures.map((row) => (
                     <li key={row.year}>
                       <h3 className={styles.entryTitle}>{row.year}</h3>
-                      <dl className="facts facts-numbers">
-                        <dt>{text.revenue}</dt>
-                        <dd className="numeric">{formatInr(BigInt(row.revenue))}</dd>
-                        <dt>{text.funding}</dt>
-                        <dd className="numeric">{formatInr(BigInt(row.funding))}</dd>
+                      <dl className={records.amounts}>
+                        <div>
+                          <dt>{text.revenue}</dt>
+                          <dd>{formatInr(BigInt(row.revenue))}</dd>
+                        </div>
+                        <div>
+                          <dt>{text.funding}</dt>
+                          <dd>{formatInr(BigInt(row.funding))}</dd>
+                        </div>
                       </dl>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p>{text.figuresEmpty}</p>
+                <p className="muted-text">{text.figuresEmpty}</p>
               )}
               <p className="muted-text">{text.figuresWho}</p>
               {user.role === "mentor" ? null : (
@@ -178,7 +185,6 @@ export default async function StartupPage({
                     action={`/api/startups/${id}/figures`}
                     submitLabel={text.saveFigures}
                     failedText={dict.errors.notSaved}
-                    variant="secondary"
                   >
                     <TextField id="year" name="year" label={text.year} placeholder="2026-27" required requiredText={dict.common.required} />
                     <TextField
@@ -265,49 +271,49 @@ export default async function StartupPage({
               </li>
             </ul>
             {isStaff ? (
-              <Disclosure id="find-heading" summary={dict.requests.askTitle} open={ask === "1"}>
-                <ApiForm
-                  action="/api/requests"
-                  values={{ startupId: id }}
-                  submitLabel={dict.requests.findTitle}
-                  failedText={dict.errors.notSaved}
-                  variant="secondary"
-                >
-                  <TextAreaField
-                    id="need"
-                    name="need"
-                    label={dict.requests.need}
-                    hint={dict.requests.needHint}
-                    maxLength={1000}
-                    required
-                    requiredText={dict.common.required}
-                  />
-                </ApiForm>
-              </Disclosure>
-            ) : null}
-            {user.role === "admin" ? (
-              <Disclosure summary={text.inviteFounder}>
-                <p className="muted-text">{text.inviteFounderIntro}</p>
-                <ApiForm
-                  action="/api/auth/invitations"
-                  values={{ role: "founder", startupId: id }}
-                  submitLabel={text.inviteButton}
-                  successText={dict.auth.inviteSent}
-                  failedText={dict.auth.inviteFailed}
-                  variant="secondary"
-                  reset
-                >
-                  <TextField
-                    id="founder-email"
-                    name="email"
-                    type="email"
-                    autoComplete="off"
-                    label={dict.auth.emailLabel}
-                    required
-                    requiredText={dict.common.required}
-                  />
-                </ApiForm>
-              </Disclosure>
+              <div>
+                <Disclosure id="find-heading" summary={dict.requests.askTitle} open={ask === "1"}>
+                  <ApiForm
+                    action="/api/requests"
+                    values={{ startupId: id }}
+                    submitLabel={dict.requests.findTitle}
+                    failedText={dict.errors.notSaved}
+                  >
+                    <TextAreaField
+                      id="need"
+                      name="need"
+                      label={dict.requests.need}
+                      hint={dict.requests.needHint}
+                      maxLength={1000}
+                      required
+                      requiredText={dict.common.required}
+                    />
+                  </ApiForm>
+                </Disclosure>
+                {user.role === "admin" ? (
+                  <Disclosure summary={text.inviteFounder}>
+                    <p className="muted-text">{text.inviteFounderIntro}</p>
+                    <ApiForm
+                      action="/api/auth/invitations"
+                      values={{ role: "founder", startupId: id }}
+                      submitLabel={text.inviteButton}
+                      successText={dict.auth.inviteSent}
+                      failedText={dict.auth.inviteFailed}
+                      reset
+                    >
+                      <TextField
+                        id="founder-email"
+                        name="email"
+                        type="email"
+                        autoComplete="off"
+                        label={dict.auth.emailLabel}
+                        required
+                        requiredText={dict.common.required}
+                      />
+                    </ApiForm>
+                  </Disclosure>
+                ) : null}
+              </div>
             ) : null}
           </Panel>
         </div>

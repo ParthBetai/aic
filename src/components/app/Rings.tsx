@@ -21,7 +21,7 @@ export function Rings({ rings, total }: { rings: ReadonlyArray<Ring>; total: num
         <li key={ring.key}>
           <Link href={ring.href}>
             <span aria-hidden="true" className={styles.ring}>
-              <svg viewBox="0 0 200 200">
+              <svg viewBox="13 13 174 174">
                 <circle cx="100" cy="100" r={RADIUS} />
                 {ring.value > 0 ? (
                   <circle

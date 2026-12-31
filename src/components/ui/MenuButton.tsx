@@ -8,12 +8,12 @@ import { useWaiting } from "@/lib/waiting";
 export interface MenuButtonProps {
   open: string;
   close: string;
-  /** What the red number counts, for someone who only hears it. */
+  /** What the number counts, for someone who only hears it. */
   waiting: string;
   guide: string;
 }
 
-/** On a phone the menu and the side bar open in place of the page. Styles do the showing, and show this button only there. */
+/** On a phone the menu opens in place of the page. Styles do the showing, and show this button only there. */
 export function MenuButton({ open: openText, close, waiting, guide }: MenuButtonProps) {
   const path = usePathname();
   const n = useWaiting();
@@ -32,7 +32,7 @@ export function MenuButton({ open: openText, close, waiting, guide }: MenuButton
     };
     // A word can lead to this same page, and the walkthrough explains it. So the page is back before the press is dealt with.
     const onClick = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest("#main-menu a, #side-bar a, #guide-start")) setOpenAt(null);
+      if (event.target instanceof Element && event.target.closest("#main-menu a, #guide-start")) setOpenAt(null);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("click", onClick, true);
@@ -48,14 +48,14 @@ export function MenuButton({ open: openText, close, waiting, guide }: MenuButton
       id="menu-button"
       className="menu-button"
       aria-expanded={isOpen}
-      aria-controls="main-menu side-bar"
+      aria-controls="main-menu guide-start"
       data-guide={guide}
       onClick={() => setOpenAt(isOpen ? null : path)}
     >
       <Icon name="menu" />
       <span>{isOpen ? close : openText}</span>
       {n > 0 && !isOpen ? (
-        <span className="rail-count">
+        <span className="count">
           <span className="visually-hidden">{waiting} </span>
           {n}
         </span>

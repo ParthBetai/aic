@@ -3,6 +3,7 @@ import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { JoinForm } from "@/components/auth/JoinForm";
 import { Message } from "@/components/ui/Message";
+import { PageTop } from "@/components/ui/PageTop";
 import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { resolveTrustedClientIp } from "@/features/auth/rules";
@@ -34,11 +35,8 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
     <div className="lone-page">
       <PageTitle>{dict.auth.joinTitle}</PageTitle>
       <AppHeader locale={locale} />
-      <main id="main-content" className="shell-main lone lone-wide">
-        <div className="stack-8">
-          <h1 tabIndex={-1}>{dict.auth.joinTitle}</h1>
-          <p>{dict.auth.joinIntro}</p>
-        </div>
+      <main id="main-content" className="shell-main lone">
+        <PageTop title={dict.auth.joinTitle} lead={dict.auth.joinIntro} tall />
 
         {lookup.rateLimited ? (
           <Message tone="error">{dict.auth.tooManyAttemptsError}</Message>
@@ -56,7 +54,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
               <p className="muted-text">
                 {dict.auth.noticeVersionLabel}: {lookup.noticeVersion}
               </p>
-              <p className={`${styles.userText} ${styles.card}`}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
+              <p className={styles.userText}>{locale === "hi" ? lookup.noticeBodyHi : lookup.noticeBodyEn}</p>
             </Panel>
 
             <Panel id="details" title={dict.privacy.details} about={dict.panels.joinForm} showAbout>

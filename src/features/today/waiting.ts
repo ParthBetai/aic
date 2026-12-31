@@ -8,7 +8,7 @@ import type { Dictionary } from "@/i18n/en";
 import { queryOne } from "@/lib/db";
 import { istDay } from "@/lib/format";
 
-/** Everything the Today page decides on. The number in the side bar counts the same list, so the two always agree. */
+/** Everything the Today page decides on. The number beside "Waiting for you" counts the same list, so the two always agree. */
 export async function loadToday(client: PoolClient, month: string) {
   return {
     late: await listLateSessions(client),

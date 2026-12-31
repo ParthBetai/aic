@@ -4,7 +4,7 @@ See your sessions, what you agreed to do, and ask for help.
 
 **Signing in.** Enter your email and the six-digit code we send you. There is no password.
 
-**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, it is at the end of the page.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the top.
 
 **Home** shows your next session, your next actions and your mentors. Press Mark done when an action is finished.
 

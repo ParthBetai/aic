@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageTop } from "@/components/ui/PageTop";
 import { Card } from "@/components/ui/Panel";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import { readLocalInbox } from "@/lib/email";
@@ -31,10 +32,10 @@ export default async function DevInboxPage() {
         ]}
       />
       <main id="main-content" className="shell-main">
-        <div className="stack-8">
-          <h1 tabIndex={-1}>Local test inbox</h1>
-          <p className="muted-text">Development only. Blocked in production. Catches emails written when EMAIL_TRANSPORT=file.</p>
-        </div>
+        <PageTop
+          title="Local test inbox"
+          lead="Development only. Blocked in production. Catches emails written when EMAIL_TRANSPORT=file."
+        />
 
         {emails.length === 0 ? (
           <EmptyState title="No messages yet" body="Request a sign-in code or send an invitation to see it captured here." />

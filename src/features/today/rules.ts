@@ -21,6 +21,12 @@ export function waited(since: Date, dict: Dictionary, now = new Date()): string 
   return n === 0 ? dict.today.waitedToday : fill(dict.today.waited, { days: days(n, dict) });
 }
 
+/** Today, always, and after it the days that have a session, each with its own. The sessions come the earliest first. */
+export function byDay<T extends { startsAt: Date }>(sessions: ReadonlyArray<T>, now = new Date()): { day: string; sessions: T[] }[] {
+  const days = new Set([istDay(now), ...sessions.map((session) => istDay(session.startsAt))]);
+  return [...days].map((day) => ({ day, sessions: sessions.filter((session) => istDay(session.startsAt) === day) }));
+}
+
 export function greeting(name: string, dict: Dictionary, now = new Date()): string {
   const clock = istClock(now);
   const text = clock < "12:00" ? dict.today.morning : clock < "17:00" ? dict.today.afternoon : dict.today.evening;

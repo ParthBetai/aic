@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { expect, test, type Browser } from "@playwright/test";
 import { computeTotpCode } from "@/lib/crypto";
 import { readLocalInbox } from "@/lib/email";
-import { formatIstDate, istDay } from "@/lib/format";
+import { formatIstDate, formatIstDay, istDay } from "@/lib/format";
 import { checkPage, closePages, englishWords, latestEmailText, openAs, ownerQuery, requestCodeAndSignIn, shownAround } from "./helpers";
 
 test.afterEach(closePages);
@@ -93,8 +93,14 @@ for (const [view, tag, n] of [[desktop, "1440", 200], [phone, "360", 210]] as co
     await checkPage(page, `today resolved ${tag}`, `${SHOTS}/today-resolved-${tag}.png`);
 
     await page.reload();
-    await expect(page.getByText("Nothing is waiting for you.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "The next session is Filter pricing", exact: false })).toBeVisible();
+    await expect(page.locator(".field").getByText("Nothing is waiting for you.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Waiting for you" })).toContainText("You are up to date.");
+    // The time that was confirmed stands under its own day.
+    const [planned] = await ownerQuery<{ at: Date }>("SELECT starts_at AS at FROM sessions WHERE id = $1", [moved]);
+    const day = page.getByRole("region", { name: "Next sessions" }).getByRole("listitem").filter({ hasText: "Filter pricing" });
+    await expect(day.getByRole("heading")).toHaveText(formatIstDay(planned?.at ?? "", "en-IN"));
+    await expect(day).toContainText(`Clearwater Test ${tag}, Test Mentor, `);
+    await expect(day.getByRole("link", { name: "Filter pricing" })).toHaveAttribute("href", `/sessions/${moved}`);
     await expect(page.getByText("Test Mentor was reminded on", { exact: false })).toBeVisible();
     await checkPage(page, `today clear ${tag}`, `${SHOTS}/today-clear-${tag}.png`);
 
@@ -611,10 +617,38 @@ test("a Hindi reader meets no English when signing in, joining, or when somethin
 });
 
 test("a link that looks like a button stays readable under the pointer", async ({ browser }) => {
-  const { page } = await openAs(browser, person(1), desktop);
-  await page.goto("/startups");
-  await page.locator("main").getByRole("link", { name: "Add a startup" }).hover();
-  await checkPage(page, "hovered button link");
+  const { page, context } = await openAs(browser, person(1), desktop);
+  for (const theme of ["light", "dark"]) {
+    await context.addCookies([{ name: "aic_theme", value: theme, url: "http://127.0.0.1:3010" }]);
+    // One stands on the page, the other in the red at its top.
+    for (const [url, name] of [["/startups", "Add a startup"], ["/startups/30000000-0000-4000-8000-000000000001", "Schedule a session"]] as const) {
+      await page.goto(url);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.locator("main").getByRole("link", { name }).hover();
+      await checkPage(page, `hovered button link ${name} ${theme}`);
+    }
+  }
+});
+
+test("the account page shows this device and the newest ones, and folds the rest", async ({ browser }) => {
+  const own = await ownStartup(470, "Tamarind Test");
+  const { page } = await openAs(browser, own.founder, phone);
+  // All of them were used later than this one, which must be in sight all the same.
+  await ownerQuery(
+    `INSERT INTO auth_sessions (person_id, token_hash, expires_at, last_seen_at, user_agent_summary)
+     SELECT $1, md5('device' || n), now() + INTERVAL '1 hour', now() + make_interval(mins => n), 'Device ' || n FROM generate_series(1, 7) n`,
+    [own.founder]
+  );
+  await page.goto("/me");
+  const devices = page.getByRole("region", { name: "Where you are signed in" });
+  const shown = devices.getByRole("rowheader").filter({ visible: true });
+  await expect(shown).toHaveCount(5);
+  await expect(shown.first()).toContainText("(This device)");
+  await expect(shown.nth(1)).toHaveText("Device 7");
+  await devices.locator("summary", { hasText: "Show 3 more" }).click();
+  await expect(shown).toHaveCount(8);
+  await expect(shown.last()).toHaveText("Device 1");
+  await checkPage(page, "many devices");
 });
 
 const signedIn = async (browser: Browser, id: string, view = desktop) => (await openAs(browser, id, view)).page;
@@ -808,6 +842,7 @@ test("emails follow the language switch, and a new code comes with one press", a
   await expect.poll(() => readLocalInbox().some((message) => message.to === email)).toBe(true);
   const before = latestEmailText(email);
   expect(before).toMatch(/[\u0900-\u097F]/);
+  await expect(visitor.getByText(`Open the inbox of ${email}, `, { exact: false })).toBeVisible();
   await visitor.getByRole("button", { name: "Send a new code" }).click();
   await expect.poll(() => latestEmailText(email)).not.toBe(before);
   await visitor.locator("#signin-code").fill(/\b(\d{6})\b/.exec(latestEmailText(email))?.[1] ?? "");

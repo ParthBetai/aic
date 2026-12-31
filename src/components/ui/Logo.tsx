@@ -1,21 +1,15 @@
-/** AIC's logo, drawn again from a small picture so that it stays sharp. shortcut: swap in the original drawing once AIC sends it. */
+/** AIC's logo in the colour of the text around it, drawn again from a small picture so that it stays sharp. shortcut: swap in the original drawing once AIC sends it. */
 export function Logo() {
   return (
     <svg viewBox="0 0 114 78" aria-hidden="true">
-      <defs>
-        <linearGradient id="aic-red" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="49">
-          <stop stopColor="var(--logo-top)" />
-          <stop offset="1" stopColor="var(--logo-low)" />
-        </linearGradient>
-      </defs>
       <path
-        fill="url(#aic-red)"
+        fill="currentColor"
         fillRule="evenodd"
         d="M49.4 48H37V25.3A12.2 12.2 0 1 0 33.4 34V48.2A24.3 24.3 0 1 1 49.4 25.3ZM53.4 19.6C57 23 62 23.4 66.2 21V48H53.4ZM55.6 1.4H66.2V17.8C62.6 19 58.8 17.4 58.2 13.4C57.6 9 57.6 5 55.6 1.4Z"
       />
       <path
         fill="none"
-        stroke="url(#aic-red)"
+        stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         d="M71.6 14.8A22 22 0 0 1 111.5 15.5M110.6 15.5a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M76 18.8A16.4 16.4 0 0 1 104.7 14.8M103.8 14.8a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M75.1 18.8a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M86.2 14.7A11 11 0 0 1 98.2 15.7M85.3 14.7a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M69.5 22.1A22 22 0 0 0 96 45.9M95.1 45.9a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M75 25A16.4 16.4 0 0 0 104 34.9M103.1 34.9a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M81.1 28.2A11 11 0 0 0 98.2 33.1M80.2 28.2a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0M103.1 43.1A22 22 0 0 0 110.5 35.4M109.6 35.4a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0"

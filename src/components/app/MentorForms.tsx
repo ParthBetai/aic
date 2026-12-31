@@ -20,7 +20,6 @@ export function ProfileForm({ mentor, dict, forMentor }: MentorFormProps & { men
       values={forMentor ? { mentorId: forMentor } : {}}
       submitLabel={dict.page.saveChanges}
       failedText={dict.errors.notSaved}
-      variant="secondary"
     >
       <TextField
         id="headline"
@@ -63,7 +62,6 @@ export function AddTimeForm({ dict, forMentor }: MentorFormProps) {
       values={forMentor ? { mentorId: forMentor } : {}}
       submitLabel={text.addTime}
       failedText={dict.errors.notSaved}
-      variant={forMentor ? "secondary" : "primary"}
       reset
     >
       <SelectField

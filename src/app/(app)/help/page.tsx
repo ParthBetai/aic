@@ -28,10 +28,7 @@ export default async function HelpPage() {
   }));
 
   return (
-    <AppShell page={page} title={text.askTitle}>
-      <div className="title-row">
-        <h1>{text.askTitle}</h1>
-      </div>
+    <AppShell page={page} title={text.askTitle} here="/help">
       <div className="pair">
         <Panel id="ask" title={dict.panels.askHelpTitle} about={dict.panels.askHelp} hideTitle>
           {startups.length > 0 ? (

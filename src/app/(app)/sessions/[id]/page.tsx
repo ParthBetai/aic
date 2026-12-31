@@ -20,7 +20,6 @@ import { speechFor } from "@/features/speech/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDateTime, istClock, istDay } from "@/lib/format";
-import { BackLink } from "@/components/ui/BackLink";
 
 export default async function SessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,21 +47,28 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const mentorName = session.mentorName ?? dict.page.formerMentor;
   const isWebLink = /^https?:\/\//i.test(session.place);
   const isEarly = session.startsAt > new Date();
-  const form = { failedText: dict.errors.notSaved, variant: "secondary" as const };
+  const form = { failedText: dict.errors.notSaved };
 
   return (
-    <AppShell page={page} title={session.title} canSend={canWrite}>
-      <div className="title-row">
-        <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
-        <h1 className={styles.userText}>{session.title}</h1>
-        <OutcomeTag outcome={session.outcome} dict={dict} />
-        {isWebLink && session.outcome === "to_come" ? (
+    <AppShell
+      page={page}
+      title={session.title}
+      back={{ href: "/sessions", label: dict.nav.sessions }}
+      tag={<OutcomeTag outcome={session.outcome} dict={dict} />}
+      actions={
+        isWebLink && session.outcome === "to_come" ? (
           <a href={session.place} target="_blank" rel="noreferrer" className={`${styles.button} ${styles.buttonPrimary}`}>
             {text.join}
           </a>
-        ) : null}
-      </div>
-      <Panel id="facts" title={dict.panels.sessionFactsTitle} about={dict.panels.sessionFacts}>
+        ) : user.role === "mentor" && session.outcome === "needs_update" ? (
+          <ButtonLink href={`/sessions/${id}/wrap-up`} aria-label={dict.room.wrapUp}>
+            {dict.today.writeNotes}
+          </ButtonLink>
+        ) : null
+      }
+      canSend={canWrite}
+    >
+      <Panel id="facts" title={dict.panels.sessionFactsTitle} about={dict.panels.sessionFacts} hideTitle>
         <dl className="strip">
           <div>
             <dt>{text.when}</dt>
@@ -118,17 +124,12 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
                   }}
                   submitLabel={text.suggestionConfirm}
                   confirmLabel={text.moveAnyway}
-                  {...form}
+                  variant="secondary"
                   failedText={dict.errors.noAnswer}
                 />
               ) : null}
             </div>
           </Message>
-        ) : null}
-        {user.role === "mentor" && session.outcome === "needs_update" ? (
-          <div>
-            <ButtonLink href={`/sessions/${id}/wrap-up`}>{dict.room.wrapUp}</ButtonLink>
-          </div>
         ) : null}
       </Panel>
 

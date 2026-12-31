@@ -1,5 +1,6 @@
 import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
+import lists from "@/components/app/lists.module.css";
 import { PrintButton } from "@/components/app/PrintButton";
 import { AppLink } from "@/components/ui/AppLink";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -7,6 +8,7 @@ import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextAreaField } from "@/components/ui/Field";
+import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { requirePage, STAFF } from "@/features/auth/guard";
@@ -16,6 +18,9 @@ import type { Stage, Vertical } from "@/features/startups/repo";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate, formatMonth, istDay } from "@/lib/format";
+
+/** What each column takes of the page, so that they begin at the edges where everything else does. */
+const WIDTHS = { planned: 175, held: 175, missed: 130, to_come: 130, needs_update: 160, notes_overdue: 110 };
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const page = await requirePage({ roles: STAFF });
@@ -40,13 +45,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           : text.total;
   const table = (split: Split | null, caption: string, header: string, rows: ReadonlyArray<CountRow>) => {
     const columns: ReadonlyArray<TableColumn<CountRow>> = [
-      { key: "group", header, isRowHeader: true, render: (row) => (split ? groupLabel(split, row) : dict.startups.showAll) },
+      { key: "group", header, isRowHeader: true, width: 360, render: (row) => <span className={lists.group}>{split ? groupLabel(split, row) : dict.startups.showAll}</span> },
       ...MEASURE_KEYS.map((key) => ({
         key,
         header: text[key],
         numeric: true,
+        width: WIDTHS[key],
         render: (row: CountRow) => (
           <AppLink
+            className={[lists.number, split ? "" : lists.large, row[key] === 0 ? lists.none : ""].filter(Boolean).join(" ")}
             href={`/reports/list?month=${month}&count=${key}${split ? `&by=${split}&value=${encodeURIComponent(row.id)}` : ""}`}
             aria-label={`${text[key]}, ${groupLabel(split, row)}: ${row[key]}`}
           >
@@ -77,26 +84,23 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <AppShell page={page} title={fill(text.monthTitle, { month: monthName })}>
-      <div className="title-row">
-        <h1>{fill(text.monthTitle, { month: monthName })}</h1>
-        <div className="row-wrap">
-          <nav aria-label={text.title} className="row-wrap">
-            <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="ghost">
-              {text.earlier}
-            </ButtonLink>
-            <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="ghost">
-              {text.later}
-            </ButtonLink>
-          </nav>
-          <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
-        </div>
-      </div>
       <p className="print-only">
         {fill(user.role === "admin" ? text.madeForAll : text.madeForOwn, {
           name: user.fullName,
           date: formatIstDate(new Date(), dict.brand.dateLocale),
         })}
       </p>
+      <div className={`screen-only ${lists.turn}`}>
+        <nav aria-label={text.title}>
+          <ButtonLink href={`/reports?month=${shiftMonth(month, -1)}`} variant="secondary">
+            {text.earlier}
+          </ButtonLink>
+          <ButtonLink href={`/reports?month=${shiftMonth(month, 1)}`} variant="secondary">
+            {text.later}
+          </ButtonLink>
+        </nav>
+        <PrintButton label={text.print} failedText={dict.errors.noAnswer} />
+      </div>
       {isEmpty ? (
         <EmptyState title={fill(text.emptyTitle, { month: monthName })} body={text.emptyBody} />
       ) : (
@@ -108,11 +112,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Panel id="notes" title={text.notesTitle} about={dict.panels.reportNotes}>
         {notes.length === 0 ? <p className="muted-text">{text.notesEmpty}</p> : null}
         {notes.map((note) => (
-          <div key={note.scope} className={`stack-4 ${styles.card}`}>
-            <p className={styles.userText}>{note.body}</p>
-            <p className="muted-text">
-              {fill(text.noteBy, { name: note.author, date: formatIstDate(note.updatedAt, dict.brand.dateLocale) })}
-            </p>
+          <div key={note.scope} className={`person ${lists.top}`}>
+            <Initials name={note.author} />
+            <div className="stack-4">
+              <div className={styles.userText}>{note.body}</div>
+              <p className="muted-text">
+                {fill(text.noteBy, { name: note.author, date: formatIstDate(note.updatedAt, dict.brand.dateLocale) })}
+              </p>
+            </div>
           </div>
         ))}
         <div className="screen-only">

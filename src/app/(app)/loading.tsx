@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import styles from "@/components/ui/ui.module.css";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 
 export default async function Loading() {
@@ -7,16 +6,18 @@ export default async function Loading() {
   return (
     <main id="main-content" className="shell-main" aria-busy="true">
       <title>{dict.common.loading}</title>
-      <div className="title-row">
-        <p role="status">{dict.common.loading}</p>
+      <div className="field field-waiting">
+        <p role="status" className="visually-hidden">
+          {dict.common.loading}
+        </p>
+        <div className="waiting-line" />
+        <div className="waiting-line" />
       </div>
-      {["45%", "60%"].map((width) => (
-        <div key={width} className={styles.panel}>
-          <div className="skeleton-line" style={{ width: "24%" }} />
-          <div className="skeleton-line" style={{ width }} />
-          <div className="skeleton-line" style={{ width: "80%" }} />
-        </div>
-      ))}
+      <div className="stack-24">
+        {["24%", "45%", "60%"].map((width) => (
+          <div key={width} className="waiting-line" style={{ width }} />
+        ))}
+      </div>
     </main>
   );
 }

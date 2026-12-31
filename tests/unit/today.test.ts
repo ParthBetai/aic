@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DataRequestRow } from "@/features/privacy/repo";
 import { buildToday } from "@/features/today/items";
 import type { LateSession, StartupSummary } from "@/features/today/repo";
-import { greeting, howItIsGoing, waited, type StartupHealth } from "@/features/today/rules";
+import { byDay, greeting, howItIsGoing, waited, type StartupHealth } from "@/features/today/rules";
 import { en } from "@/i18n/en";
 
 const now = new Date();
@@ -84,6 +84,25 @@ describe("today", () => {
     expect(greeting("Rohan Iyer", en, new Date("2026-12-23T06:30:00Z"))).toBe("Good afternoon, Rohan");
     expect(greeting("Rohan Iyer", en, new Date("2026-12-23T11:30:00Z"))).toBe("Good evening, Rohan");
     expect([0, 1, 5].map((n) => waited(daysAgo(n), en))).toEqual(["Since today", "Waiting for 1 day", "Waiting for 5 days"]);
+  });
+});
+
+describe("the next sessions by day", () => {
+  // Already the 24th in India, still the 23rd in London.
+  const read = new Date("2026-12-23T19:00:00Z");
+  const at = (time: string) => ({ startsAt: new Date(`${time}:00+05:30`) });
+  it.each<[string, string[], [string, number][]]>([
+    ["nothing at all", [], [["2026-12-24", 0]]],
+    ["only today", ["2026-12-24T09:00"], [["2026-12-24", 1]]],
+    ["one more day", ["2026-12-24T09:00", "2026-12-26T09:00"], [["2026-12-24", 1], ["2026-12-26", 1]]],
+    ["two more days", ["2026-12-24T09:00", "2026-12-25T00:10", "2027-01-02T23:50"], [["2026-12-24", 1], ["2026-12-25", 1], ["2027-01-02", 1]]],
+    ["several in one day", ["2026-12-24T00:40", "2026-12-24T23:50", "2026-12-25T09:00", "2026-12-25T11:00"], [["2026-12-24", 2], ["2026-12-25", 2]]],
+    ["none today", ["2026-12-25T09:00"], [["2026-12-24", 0], ["2026-12-25", 1]]],
+  ])("%s", (_, times, expected) => {
+    const sessions = times.map(at);
+    const days = byDay(sessions, read);
+    expect(days.map(({ day, sessions: own }) => [day, own.length])).toEqual(expected);
+    expect(days.flatMap((one) => one.sessions)).toEqual(sessions);
   });
 });
 

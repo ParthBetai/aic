@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef } from "react";
 import styles from "@/components/ui/ui.module.css";
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerSolid" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 export type ButtonSize = "default" | "large";
 
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
@@ -13,7 +13,6 @@ const variantClass: Record<ButtonVariant, string> = {
   primary: styles.buttonPrimary ?? "",
   secondary: styles.buttonSecondary ?? "",
   danger: styles.buttonDanger ?? "",
-  dangerSolid: styles.buttonDangerSolid ?? "",
   ghost: styles.buttonGhost ?? "",
 };
 

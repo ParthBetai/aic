@@ -20,26 +20,28 @@ export default async function MePage() {
 
   return (
     <AppShell page={page} title={dict.auth.roleHomeTitle}>
-      <div className="title-row">
-        <h1 tabIndex={-1}>{dict.auth.roleHomeTitle}</h1>
-      </div>
-      <Panel id="you" title={dict.panels.youTitle} about={dict.panels.you}>
-        <div className="person">
-          <Initials name={user.fullName} />
-          <p>
-            <strong>{user.fullName}</strong> ({dict.roles[user.role]})
-          </p>
-        </div>
-        <div>
-          <ButtonLink href="/my-data">{dict.privacy.myData}</ButtonLink>
-        </div>
-      </Panel>
+      <div className="pair">
+        <Panel id="you" title={dict.panels.youTitle} about={dict.panels.you}>
+          <div className="person">
+            <Initials name={user.fullName} />
+            <div>
+              <p>{user.fullName}</p>
+              <p className="muted-text">{dict.roles[user.role]}</p>
+            </div>
+          </div>
+          <div>
+            <ButtonLink href="/my-data" variant="secondary">
+              {dict.privacy.myData}
+            </ButtonLink>
+          </div>
+        </Panel>
 
-      <Panel id="colours" title={dict.panels.coloursTitle} about={dict.panels.colours} showAbout>
-        <div>
-          <ThemeButton theme={theme} labels={dict.frame} />
-        </div>
-      </Panel>
+        <Panel id="colours" title={dict.panels.coloursTitle} about={dict.panels.colours} showAbout>
+          <div>
+            <ThemeButton theme={theme} labels={dict.frame} />
+          </div>
+        </Panel>
+      </div>
 
       <Panel id="devices" title={dict.auth.sessionsHeading} about={dict.auth.sessionsIntro} showAbout>
         <SessionControls
@@ -63,6 +65,7 @@ export default async function MePage() {
                 key: "record",
                 header: dict.auth.recordHeader,
                 isRowHeader: true,
+                width: 710,
                 render: (key) => dict.roleRules[key].record,
               },
               { key: "access", header: dict.roles[user.role], render: (key) => dict.roleRules[key][user.role] },

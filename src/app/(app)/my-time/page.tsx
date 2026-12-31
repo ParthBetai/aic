@@ -17,9 +17,6 @@ export default async function MyTimePage() {
 
   return (
     <AppShell page={page} title={text.myTimeTitle}>
-      <div className="title-row">
-        <h1>{text.myTimeTitle}</h1>
-      </div>
       <div className="split">
         <div className="split-main">
           <Panel id="times" title={text.times} about={text.myTimeIntro} showAbout>

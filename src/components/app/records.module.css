@@ -1,0 +1,149 @@
+/* The parts that only the page of one record has. */
+
+/* What happened, along one thin line. A session is a full dot, a change of stage an open one. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline > li {
+  position: relative;
+  padding: 0 0 var(--space-32) var(--space-40);
+}
+
+.timeline > li:last-child {
+  padding-block-end: 0;
+}
+
+.timeline > li::before {
+  content: "";
+  position: absolute;
+  inset: 6px auto auto 0;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--link);
+  border-radius: 50%;
+}
+
+.timeline > .met::before {
+  background: var(--link);
+}
+
+.timeline > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 17px auto -6px 4.75px;
+  border-inline-start: 1.5px solid var(--curve);
+}
+
+/* The beginning of the notes. All of them are on the page of the session. */
+.said {
+  max-height: 3lh;
+  overflow: hidden;
+}
+
+/* Amounts, large and light, each under its name. */
+.amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-24) 0;
+  margin: var(--space-16) 0 0;
+}
+
+.amounts dt {
+  color: var(--muted);
+  font-size: var(--text-16);
+}
+
+.amounts dd {
+  margin: 0;
+  color: var(--link);
+  font-size: var(--text-26);
+  font-weight: 300;
+}
+
+.lines,
+.steps {
+  list-style: none;
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+}
+
+/* What to do, in order, with the number where the circles of other lists stand. */
+.steps {
+  counter-reset: step;
+  gap: var(--space-24);
+}
+
+.steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-16);
+  align-items: baseline;
+}
+
+.steps > li::before {
+  content: counter(step);
+  color: var(--link);
+  font-size: var(--text-26);
+  font-weight: 300;
+  line-height: 1;
+}
+
+/* Rows with a button, ending where the fields of the forms around them end. */
+.rows {
+  max-width: 530px;
+}
+
+/* Mentors to compare. Where there is room, what is said about each stands on the same lines. */
+.mentors {
+  list-style: none;
+  display: grid;
+  gap: var(--space-64);
+  margin: 0;
+  padding: 0;
+}
+
+.mentors > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-24);
+}
+
+.mentors :global(.person) {
+  align-items: flex-start;
+}
+
+.mentors ul {
+  gap: var(--space-4);
+}
+
+.mentors h4 {
+  margin-block-end: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-16);
+  font-weight: 400;
+}
+
+@media (min-width: 960px) {
+  .mentors {
+    grid-template-columns: 360fr 350fr 530fr;
+    gap: 0;
+  }
+
+  .mentors > li {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    gap: var(--space-24);
+    padding-inline-end: var(--space-32);
+  }
+
+  .amounts {
+    grid-template-columns: 360fr 286fr;
+  }
+}

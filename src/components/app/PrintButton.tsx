@@ -16,9 +16,7 @@ export function PrintButton({ label, failedText }: { label: string; failedText: 
     <div className="stack-8 screen-only">
       {error ? <Message tone="error">{error}</Message> : null}
       <div>
-        <Button variant="secondary" onClick={() => void print()}>
-          {label}
-        </Button>
+        <Button variant="secondary" onClick={() => void print()}>{label}</Button>
       </div>
     </div>
   );

@@ -9,7 +9,6 @@ import { listCohorts, type CohortRow } from "@/features/startups/repo";
 import type { Dictionary } from "@/i18n/en";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
-import { BackLink } from "@/components/ui/BackLink";
 
 function CohortForm({ dict, cohort }: { dict: Dictionary; cohort: CohortRow | null }) {
   const id = cohort?.id ?? "new";
@@ -18,7 +17,6 @@ function CohortForm({ dict, cohort }: { dict: Dictionary; cohort: CohortRow | nu
     <ApiForm
       action="/api/cohorts"
       submitLabel={cohort ? dict.page.saveChanges : dict.startups.addCohort}
-      variant={cohort ? "secondary" : "primary"}
       failedText={dict.errors.notSaved}
       reset={!cohort}
       {...(cohort ? { values: { id: cohort.id } } : {})}
@@ -45,11 +43,7 @@ export default async function CohortsPage() {
   const cohorts = await withUserDb(user.id, listCohorts);
 
   return (
-    <AppShell page={page} title={dict.startups.cohorts}>
-      <div className="title-row">
-        <BackLink href="/startups">{dict.nav.startups}</BackLink>
-        <h1>{dict.startups.cohorts}</h1>
-      </div>
+    <AppShell page={page} title={dict.startups.cohorts} back={{ href: "/startups", label: dict.nav.startups }}>
       <div className="pair">
         <Panel id="add" title={dict.startups.addCohort} about={dict.panels.addCohort}>
           <CohortForm dict={dict} cohort={null} />

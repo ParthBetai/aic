@@ -11,12 +11,12 @@
 }
 
 .caption {
-  padding-block-end: var(--space-16);
+  padding-block-end: var(--space-24);
   text-align: left;
   font-weight: 500;
 }
 
-/* Rows are parted by a line and by air. The head is quiet, because the page names the table already. */
+/* One line under the names of the columns. The rows are parted by air. */
 .th {
   padding: 0 var(--space-24) var(--space-12) 0;
   border-bottom: var(--border-edge);
@@ -25,21 +25,18 @@
   font-weight: 400;
   text-align: left;
   vertical-align: bottom;
-  white-space: nowrap;
-}
-
-/* The name of a number is wider than the number. Where room is short it breaks, so that the names of the rows need not. */
-.thNumeric {
-  white-space: normal;
 }
 
 .rowHeader,
 .td {
   padding: var(--space-16) var(--space-24) var(--space-16) 0;
-  color: var(--ink);
   font-weight: 400;
   text-align: left;
   vertical-align: middle;
+}
+
+.table tbody tr:first-child > * {
+  padding-block-start: var(--space-24);
 }
 
 .table tr > :last-child {
@@ -51,35 +48,13 @@
   overflow-wrap: anywhere;
 }
 
-/* What belongs to a name stands under it, in grey, and takes no column of its own. */
-.rowHeader p {
-  font-weight: 400;
-}
-
-.table tbody tr + tr > * {
-  border-top: var(--border-edge);
-}
-
-.thNumeric,
-.tdNumeric {
-  text-align: right;
-}
-
 .tdNumeric {
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.thNumeric:not(:last-child),
-.tdNumeric:not(:last-child) {
-  padding-inline-end: 48px;
-}
-
-.tdNowrap {
-  white-space: nowrap;
 }
 
 /* Short and fixed, and would only break in an awkward place. */
+.tdNumeric,
+.tdNowrap,
 .td :global(.tag) {
   white-space: nowrap;
 }
@@ -92,8 +67,11 @@
   max-width: 100%;
   margin-block: -10px;
   padding-block: 10px;
-  color: var(--ink);
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.rowHeader a {
+  font-size: var(--text-20);
+  line-height: 1.3;
 }
 
 /* A short value stays on one line, and only a long one is broken. */
@@ -108,31 +86,16 @@
   }
 }
 
-/* In a table of numbers it is the numbers that need the room. */
-@container (600px <= width < 856px) {
-  .rowHeader:has(+ .tdNumeric) {
-    min-width: 7.25rem;
-  }
-}
-
 @container (600px <= width < 1000px) {
   .th,
   .rowHeader,
   .td {
     padding-inline-end: var(--space-16);
   }
-}
 
-@container (600px <= width < 760px) {
-  .th,
-  .rowHeader,
-  .td {
-    padding-inline-end: var(--space-12);
-  }
-
-  .thNumeric:not(:last-child),
-  .tdNumeric:not(:last-child) {
-    padding-inline-end: var(--space-24);
+  /* In a table of numbers it is the numbers that need the room. */
+  .rowHeader:has(+ .tdNumeric) {
+    min-width: 7.25rem;
   }
 }
 
@@ -140,74 +103,113 @@
 @container (width < 600px) {
   .table,
   .caption,
-  .table thead,
   .table tbody,
-  .rowHeader,
-  .td {
+  .rowHeader {
     display: block;
   }
 
-  .table thead {
+  .table thead,
+  .td.wideOnly {
     display: none;
   }
 
   .table tr {
     display: flex;
     flex-direction: column;
-    padding-block: var(--space-16);
-  }
-
-  .table tbody tr:first-child {
-    padding-block-start: 0;
   }
 
   .table tbody tr + tr {
-    border-top: var(--border-edge);
-  }
-
-  .table tbody tr + tr > * {
-    border-top: 0;
+    margin-block-start: var(--space-32);
   }
 
   .rowHeader {
     order: -2;
     min-width: 0;
-    padding: var(--space-4) 0;
-    font-weight: 500;
+  }
+
+  .table tbody tr:nth-child(n) > * {
+    padding: 0;
+  }
+
+  .rowHeader :global(.person) {
+    align-items: flex-start;
+  }
+
+  /* The facts come right under the name, beside the circle and not below it. */
+  .rowHeader :global(.person) > :first-child {
+    margin-block-end: -22px;
+  }
+
+  .rowHeader:has(:global(.person)) ~ .td {
+    margin-inline-start: var(--space-64);
   }
 
   .td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-16);
-    min-height: 36px;
-    padding: 0;
-    text-align: right;
+    display: block;
+    font-size: var(--text-16);
+    line-height: 1.5;
   }
 
   .td::before {
-    content: attr(data-label);
-    flex: none;
+    content: attr(data-label) ":";
+    margin-inline-end: var(--space-8);
     color: var(--muted);
-    font-size: var(--text-16);
-    text-align: left;
   }
 
-  /* How it is needs no name, and stands right under whose it is. */
+  /* A button says itself what it does. */
+  .td:has(> button) {
+    margin-block-start: var(--space-8);
+  }
+
+  .td:has(> button)::before {
+    content: none;
+  }
+
+  /* Several numbers stand side by side in pairs, each under its name, and the whole of its place can be pressed. */
+  .table tr:has(> .tdNumeric + .tdNumeric) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-16);
+  }
+
+  .table tr:has(> .tdNumeric + .tdNumeric) > :not(.tdNumeric) {
+    grid-column: 1 / -1;
+  }
+
+  .tdNumeric:is(:has(+ .tdNumeric), .tdNumeric + .tdNumeric) {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    min-height: 48px;
+  }
+
+  .tdNumeric:is(:has(+ .tdNumeric), .tdNumeric + .tdNumeric)::before {
+    content: attr(data-label);
+  }
+
+  .tdNumeric:is(:has(+ .tdNumeric), .tdNumeric + .tdNumeric) a {
+    margin: 0;
+    padding: 0;
+  }
+
+  .tdNumeric:is(:has(+ .tdNumeric), .tdNumeric + .tdNumeric) a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* How it is needs no name. */
   .state {
     order: -1;
-    justify-content: flex-start;
-    padding-block-end: var(--space-4);
-    text-align: left;
   }
 
   .state::before {
     content: none;
   }
 
-  .thNumeric:not(:last-child),
-  .tdNumeric:not(:last-child) {
-    padding-inline-end: 0;
+  /* Why it is so stands on the page of the thing itself. */
+  .state p {
+    display: none;
   }
 }

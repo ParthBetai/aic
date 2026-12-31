@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import lists from "@/components/app/lists.module.css";
 import { AppLink } from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
+import { Initials } from "@/components/ui/Initials";
+import { SessionCount, unitOf } from "@/components/ui/SessionCount";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { TextField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField, type SelectOption } from "@/components/ui/SelectField";
@@ -36,9 +40,11 @@ export interface StartupListProps {
   labels: Dictionary["startups"];
   values: Pick<Dictionary["values"], "stage" | "vertical">;
   allLabel: string;
+  /** What an admin can do with the whole list. */
+  actions: ReactNode;
 }
 
-export function StartupList({ userId, about, month, rows, labels, values, allLabel }: StartupListProps) {
+export function StartupList({ userId, about, month, rows, labels, values, allLabel, actions }: StartupListProps) {
   // Kept on the device, never in the address, because a search can be a name.
   const key = `aic-startup-filters:${userId}`;
   const filters: Filters = { ...NONE, ...(JSON.parse(useDeviceValue(key) ?? "{}") as Partial<Filters>) };
@@ -66,16 +72,20 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
       key: "name",
       header: labels.startup,
       isRowHeader: true,
+      width: 710,
       render: (row) => (
-        <>
-          <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>
-          <p className="muted-text">
-            {values.stage[row.stage]}, {values.vertical[row.vertical]}, {row.cohortName}
-          </p>
-        </>
+        <div className="person">
+          <Initials name={row.name} kind="startup" />
+          <div>
+            <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>
+            <p className="muted-text">
+              {values.stage[row.stage]}, {values.vertical[row.vertical]}, {row.cohortName}
+            </p>
+          </div>
+        </div>
       ),
     },
-    { key: "next", header: labels.nextSession, nowrap: true, render: (row) => row.nextSession ?? labels.noneYet },
+    { key: "next", header: labels.nextSession, nowrap: true, width: 260, render: (row) => row.nextSession ?? labels.noneYet },
     {
       key: "count",
       header: labels.sessionsThisMonth,
@@ -83,9 +93,9 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
       render: (row) => (
         <AppLink
           href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
-          aria-label={`${labels.sessionsThisMonth}, ${row.name}: ${row.sessionsThisMonth}`}
+          aria-label={`${labels.sessionsThisMonth}, ${row.name}: ${unitOf(row.sessionsThisMonth, labels.unit)}`}
         >
-          {row.sessionsThisMonth}
+          <SessionCount n={row.sessionsThisMonth} unit={labels.unit} />
         </AppLink>
       ),
     },
@@ -93,7 +103,7 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
 
   return (
     <Panel id="list" title={labels.caption} about={about} hideTitle>
-      <div className="stack-8 screen-only">
+      <div className={`screen-only ${lists.tools}`}>
         <div className={styles.search}>
           <TextField
             id="startup-search"
@@ -104,7 +114,7 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
           />
         </div>
         <Disclosure summary={labels.moreFilters} open={isUnfolded}>
-          <div className={styles.formGrid}>
+          <div className={`${styles.formGrid} ${lists.filters}`}>
             <SelectField
               id="startup-cohort"
               label={labels.cohort}
@@ -128,7 +138,8 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
             />
           </div>
         </Disclosure>
-        <div className="row-wrap">
+        {actions}
+        <div className={`row-wrap ${lists.shown}`}>
           <p role="status">{isShortened ? fill(labels.showing, { shown: shown.length, total: rows.length }) : null}</p>
           {isShortened ? (
             <Button variant="ghost" onClick={() => writeDevice(key, null)}>
@@ -140,10 +151,7 @@ export function StartupList({ userId, about, month, rows, labels, values, allLab
       {shown.length > 0 ? (
         <DataTable id="startups" caption={labels.caption} captionHidden columns={columns} rows={shown} getRowKey={(row) => row.id} />
       ) : (
-        <div className={styles.card}>
-          <h2>{labels.noMatchTitle}</h2>
-          <p>{labels.noMatchBody}</p>
-        </div>
+        <EmptyState title={labels.noMatchTitle} body={labels.noMatchBody} />
       )}
     </Panel>
   );

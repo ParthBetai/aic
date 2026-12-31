@@ -12,6 +12,8 @@ const NUDGE_REST_DAYS = 2;
 
 export interface TodayItem {
   id: string;
+  /** Whose it is, for the circle beside it. */
+  who: { name: string; kind: "person" | "startup" };
   title: string;
   detail: string;
   since: Date;
@@ -37,6 +39,7 @@ function fromLate(session: LateSession, dict: Dictionary): TodayItem {
   };
   return {
     id: `late-${session.id}`,
+    who: { name: mentor, kind: "person" },
     title: fill(session.answered ? text.notesMissing : text.unanswered, { title: session.title }),
     detail: `${session.startupName}, ${mentor}`,
     since: session.endsAt,
@@ -51,6 +54,7 @@ function fromSuggestion(session: SuggestedTime, dict: Dictionary): TodayItem {
   const text = dict.sessions;
   return {
     id: `time-${session.id}`,
+    who: { name: session.mentorName ?? dict.page.formerMentor, kind: "person" },
     title: fill(dict.today.newTime, {
       name: session.mentorName ?? dict.page.formerMentor,
       when: formatIstDateTime(session.suggestedAt, dict.brand.dateLocale),
@@ -77,6 +81,7 @@ function fromQuiet(startup: StartupSummary, dict: Dictionary): TodayItem {
   const since = startup.lastHeldAt ?? startup.createdAt;
   return {
     id: `quiet-${startup.id}`,
+    who: { name: startup.name, kind: "startup" },
     title: startup.lastHeldAt
       ? fill(text.quietTitle, { name: startup.name, days: days(daysSince(since), dict) })
       : fill(text.neverMetTitle, { name: startup.name }),
@@ -92,7 +97,13 @@ function fromQuiet(startup: StartupSummary, dict: Dictionary): TodayItem {
 function fromRequest(request: RequestRow, isAdmin: boolean, dict: Dictionary): TodayItem | null {
   const text = dict.requests;
   const names = { startup: request.startupName, name: request.mentorName ?? dict.page.formerMentor };
-  const item = { id: `request-${request.id}`, detail: `“${request.need.trim().replace(/[.।]$/, "")}”`, since: request.since, serious: true };
+  const item = {
+    id: `request-${request.id}`,
+    who: { name: request.startupName, kind: "startup" as const },
+    detail: `“${request.need.trim().replace(/[.।]$/, "")}”`,
+    since: request.since,
+    serious: true,
+  };
   const link = (label: string) => [{ href: `/requests/${request.id}`, label }];
   if (request.state === "approve") {
     if (!isAdmin || !request.mentorId) return null;
@@ -124,6 +135,7 @@ function fromDataRequest(request: DataRequestRow, dict: Dictionary): TodayItem {
   const text = dict.today;
   return {
     id: `data-${request.id}`,
+    who: { name: request.personName, kind: "person" },
     title: fill(text.dataRequest, { name: request.personName, type: dict.privacy.types[request.type] }),
     detail: fill(text.dataRequestDue, { date: formatIstDate(request.dueOn, dict.brand.dateLocale) }),
     since: request.createdAt,

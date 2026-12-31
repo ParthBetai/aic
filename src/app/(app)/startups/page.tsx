@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { requirePage } from "@/features/auth/guard";
 import { plannedByStartup } from "@/features/reports/counts";
 import { listStartups, nextSessionByStartup } from "@/features/startups/repo";
+import { count } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstSoon, istDay } from "@/lib/format";
 
@@ -26,19 +27,29 @@ export default async function StartupsPage() {
     });
   });
 
-  return (
-    <AppShell page={page} title={dict.startups.title}>
-      <div className="title-row">
-        <h1>{dict.startups.title}</h1>
-        {user.role === "admin" ? (
-          <div className="row-wrap">
-            <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>
-            <ButtonLink href="/cohorts" variant="ghost">
-              {dict.startups.cohorts}
-            </ButtonLink>
-          </div>
-        ) : null}
+  const actions =
+    user.role === "admin" ? (
+      <div className="row-wrap">
+        <ButtonLink href="/startups/new">{dict.startups.add}</ButtonLink>
+        <ButtonLink href="/cohorts" variant="ghost">
+          {dict.startups.cohorts}
+        </ButtonLink>
       </div>
+    ) : null;
+
+  return (
+    <AppShell
+      page={page}
+      title={dict.startups.title}
+      lead={
+        rows.length > 0 ? (
+          <>
+            <span>{count(rows.length, dict.startups.leadAll)}</span>{" "}
+            <span>{count(rows.filter((row) => row.nextSession).length, dict.startups.leadPlanned)}</span>
+          </>
+        ) : null
+      }
+    >
       {rows.length > 0 ? (
         <StartupList
           userId={user.id}
@@ -48,9 +59,10 @@ export default async function StartupsPage() {
           labels={dict.startups}
           values={{ stage: dict.values.stage, vertical: dict.values.vertical }}
           allLabel={dict.page.all}
+          actions={actions}
         />
       ) : (
-        <EmptyState title={dict.startups.emptyTitle} body={dict.startups.emptyBody} />
+        <EmptyState title={dict.startups.emptyTitle} body={dict.startups.emptyBody} action={actions} />
       )}
     </AppShell>
   );

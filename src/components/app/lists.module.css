@@ -1,0 +1,250 @@
+/* Rows with buttons in them need more room than rows of words. */
+ul.roomy {
+  gap: var(--space-40);
+}
+
+/* The circle stays with the first of many lines. */
+div.top {
+  align-items: flex-start;
+}
+
+/* A circle, words, and one thing to do at the far end of the row. A phone puts it under the words. */
+.roomy > li.withEnd {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+.withEnd > :nth-child(3) {
+  grid-column: 2;
+}
+
+@media (min-width: 768px) {
+  .roomy > li.withEnd {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .withEnd > :nth-child(3) {
+    grid-column: 3;
+    padding-inline-start: var(--space-8);
+  }
+}
+
+/* The days to come, as points on one arc. Each day draws the piece from its own point to the next one, so it may be as tall as it needs. */
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.day {
+  position: relative;
+  padding-inline-start: 80px;
+}
+
+.day:not(:last-child) {
+  min-height: 128px;
+  padding-block-end: var(--space-40);
+}
+
+/* The point, full where there is a session. */
+.day::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 22px auto auto 38px;
+  width: 12px;
+  height: 12px;
+  border: 6px solid var(--link);
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.free::before {
+  border-width: 2px;
+}
+
+.day:nth-child(2):not(:last-child)::before {
+  inset-inline-start: 2px;
+}
+
+.day:only-child {
+  padding-inline-start: 36px;
+}
+
+.day:only-child::before {
+  inset-inline-start: 0;
+}
+
+.arc {
+  position: absolute;
+  inset: 28px auto auto 0;
+  width: 48px;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--link) 50%, var(--page));
+  stroke-width: 1.5px;
+}
+
+.day h3 {
+  color: var(--link);
+  font-size: 1.778rem;
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.day div + div {
+  margin-block-start: var(--space-16);
+}
+
+.day a {
+  display: inline-block;
+  min-width: 44px;
+  max-width: 100%;
+  margin-block: -10px;
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .day:not(:only-child) {
+    padding-inline-start: var(--space-64);
+  }
+}
+
+/* What makes a list shorter: in one row, and the boxes that unfold in the next one, at the edges of the page. */
+.tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-40);
+}
+
+.tools .shown {
+  gap: 0 var(--space-24);
+}
+
+.tools details > div {
+  padding-block-end: var(--space-16);
+}
+
+@media (min-width: 960px) {
+  .tools {
+    grid-template-columns: 320px minmax(0, 1fr);
+    margin-block-end: var(--space-24);
+  }
+
+  /* Beside the box, and so below its name. */
+  .tools > details {
+    grid-area: 1 / 2;
+    margin-block-start: calc(1.45em + var(--space-8));
+  }
+
+  .tools summary {
+    width: fit-content;
+    min-height: 56px;
+  }
+
+  .tools > details ~ * {
+    grid-column: 1 / -1;
+  }
+
+  .tools details > div {
+    margin-inline-start: -360px;
+    padding-block: var(--space-24) 0;
+  }
+
+  .tools .filters {
+    grid-template-columns: minmax(0, 320px) minmax(0, 310px) minmax(0, 320px);
+    gap: var(--space-40);
+  }
+}
+
+/* What can be done with the whole list. Where there is room it stands at the far end of the same row. */
+.tools > details + :not(.shown) {
+  margin-block-start: var(--space-8);
+}
+
+@media (min-width: 1024px) {
+  .tools > details + :not(.shown) {
+    grid-area: 1 / 2;
+    align-self: start;
+    justify-self: end;
+    min-height: 56px;
+    margin-block-start: calc(1.45em + var(--space-8));
+  }
+}
+
+/* The months of a report, and its print, in one row. */
+.turn,
+.turn > nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+
+@media (max-width: 767px) {
+  .turn,
+  .turn > nav {
+    column-gap: var(--space-8);
+  }
+
+  /* So that two of them fit side by side. */
+  .turn > nav > a {
+    padding-inline: var(--space-16);
+  }
+}
+
+/* Two forms side by side begin on the same line, however long the sentence above each is. */
+@media (min-width: 960px) {
+  .even {
+    row-gap: var(--head);
+  }
+
+  .even > section {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+
+  .even > section > * {
+    align-content: start;
+  }
+}
+
+/* A number that leads to what it counts. None at all is grey. */
+a.number {
+  color: var(--link);
+  font-size: var(--text-20);
+  font-weight: 300;
+  font-variant-numeric: normal;
+  line-height: 1.3;
+}
+
+a.large {
+  font-size: var(--text-26);
+}
+
+a.none {
+  color: var(--muted);
+}
+
+/* The few words of a column that is left out of the short record of a narrow screen. */
+.narrowOnly {
+  display: none;
+}
+
+@container (width < 600px) {
+  .narrowOnly {
+    display: inline;
+  }
+
+  .narrowOnly > span {
+    white-space: nowrap;
+  }
+
+  /* Here it is the name of a record, and not of a line of numbers. */
+  .group {
+    font-size: var(--text-20);
+    font-weight: 500;
+  }
+}

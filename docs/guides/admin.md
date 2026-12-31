@@ -4,15 +4,15 @@ You see everything, invite people, and decide who mentors whom.
 
 **Signing in.** Enter your email and the six-digit code we send you. Then enter the code from your authenticator app. Keep your recovery codes somewhere safe. Each works once if you lose your phone.
 
-**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, press Menu first.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the top. On a phone, press Menu first.
 
 **Today** lists what waits for you, the most serious first: requests to approve, sessions nobody has answered, and requests about personal data.
 
 **Progress** shows one startup at a time.
 
 1. Choose a startup on the left. What is late comes first.
-2. Beside it you see who helps it. A plus means that a mentor is still missing.
-3. Under that is what to do next, the most urgent first, with a button for each.
+2. In the middle you see who helps it. A plus means that a mentor is still missing.
+3. On the right is what to do next, the most urgent first, with a button for each. A red line leads to what is late.
 
 Below are this month's sessions and the people who are late.
 

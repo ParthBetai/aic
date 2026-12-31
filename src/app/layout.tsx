@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import "./globals.css";
+import "./frame.css";
 import { fontClasses } from "./fonts";
 import { IconSet } from "@/components/ui/IconSet";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";

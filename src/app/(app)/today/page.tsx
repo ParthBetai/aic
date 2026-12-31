@@ -1,6 +1,9 @@
 import { AppShell } from "@/components/app/AppShell";
+import lists from "@/components/app/lists.module.css";
+import { NextSessions } from "@/components/app/NextSessions";
 import { TodayActions } from "@/components/app/TodayActions";
 import { AppLink } from "@/components/ui/AppLink";
+import { SessionCount, unitOf } from "@/components/ui/SessionCount";
 import { DataTable } from "@/components/ui/DataTable";
 import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
@@ -11,9 +14,11 @@ import { listSessions } from "@/features/sessions/repo";
 import { buildToday } from "@/features/today/items";
 import { greeting, howItIsGoing, waited } from "@/features/today/rules";
 import { loadToday } from "@/features/today/waiting";
-import { fill } from "@/i18n/fill";
+import { count, fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
-import { formatIstDate, formatIstSoon, formatIstTime, istDay } from "@/lib/format";
+import { formatIstDate, formatIstSoon, istDay } from "@/lib/format";
+
+const DAY = "(f.starts_at AT TIME ZONE 'Asia/Kolkata')::date";
 
 export default async function TodayPage() {
   const page = await requirePage({ roles: STAFF });
@@ -26,95 +31,84 @@ export default async function TodayPage() {
     ...(await loadToday(client, month)),
     sessions: await listSessions(
       client,
-      "(f.starts_at AT TIME ZONE 'Asia/Kolkata')::date = $1 AND f.outcome <> 'cancelled'",
+      // Today's, and all of the next two days on which something is planned.
+      `${DAY} = $1 AND f.outcome <> 'cancelled' OR f.outcome = 'to_come' AND ${DAY} IN
+         (SELECT DISTINCT ${DAY} FROM session_facts f WHERE f.outcome = 'to_come' AND ${DAY} > $1 ORDER BY 1 LIMIT 2)`,
       [today],
       "ASC"
     ),
-    next: await listSessions(client, "f.outcome = 'to_come'", [], "ASC", 1),
   }));
   const { decisions, resting } = buildToday(data, user.role === "admin", dict);
-  const next = data.next[0];
+  const todays = data.sessions.filter((session) => istDay(session.startsAt) === today);
 
   return (
-    <AppShell page={page} title={dict.nav.today} waiting={decisions.length}>
-      <div className="title-row">
-        <h1>{greeting(user.fullName, dict)}</h1>
-      </div>
+    <AppShell
+      page={page}
+      title={dict.nav.today}
+      heading={greeting(user.fullName, dict)}
+      lead={
+        <>
+          <span>{count(decisions.length, text.leadWaiting)}</span> <span>{count(todays.length, text.leadToday)}</span>
+        </>
+      }
+      waiting={decisions.length}
+      here="/today"
+      tall
+    >
       <div className="split">
         <div className="split-main">
           <Panel id="decisions" title={text.decisions} about={dict.panels.decisions}>
             {decisions.length > 0 ? (
-              <ul className="plain-list">
+              <ul className={`plain-list ${lists.roomy}`}>
                 {decisions.map((item, index) => (
-                  <li key={item.id} className="stack-16">
-                    <div className={styles.userText}>
-                      <h3 className={styles.entryTitle}>{item.title}</h3>
-                      <p className="muted-text">{fill(text.itemLine, { detail: item.detail, waited: waited(item.since, dict) })}</p>
+                  <li key={item.id} className="person">
+                    <Initials {...item.who} />
+                    <div className="stack-16">
+                      <div className={styles.userText}>
+                        <h3 className={styles.entryTitle}>{item.title}</h3>
+                        <p className="muted-text">{fill(text.itemLine, { detail: item.detail, waited: waited(item.since, dict) })}</p>
+                      </div>
+                      <TodayActions
+                        actions={item.actions}
+                        links={item.links ?? []}
+                        about={item.title}
+                        undoLabel={dict.common.undo}
+                        failedText={dict.errors.noAnswer}
+                        mainFirst={index === 0}
+                      />
                     </div>
-                    <TodayActions
-                      actions={item.actions}
-                      links={item.links ?? []}
-                      about={item.title}
-                      undoLabel={dict.common.undo}
-                      failedText={dict.errors.noAnswer}
-                      mainFirst={index === 0}
-                    />
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className={styles.userText}>
-                {text.nothing}{" "}
-                {next ? (
-                  <AppLink href={`/sessions/${next.id}`}>
-                    {fill(text.nextIs, { title: next.title, when: formatIstSoon(next.startsAt, locale) })}
-                  </AppLink>
-                ) : (
-                  text.noNext
-                )}
-              </p>
+              <p className="muted-text">{text.nothing}</p>
             )}
           </Panel>
           {resting.length > 0 ? (
             <Panel id="resting" title={text.resting} about={dict.panels.resting}>
               <ul className="plain-list">
                 {resting.map((session) => (
-                  <li key={session.id} className={styles.userText}>
-                    <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
-                    <p className="muted-text">
-                      {session.startupName}
-                      {dict.brand.stop}{" "}
-                      {fill(text.remindedOn, {
-                        name: session.mentorName ?? dict.page.formerMentor,
-                        date: formatIstDate(session.nudgedAt ?? session.endsAt, locale),
-                      })}
-                    </p>
+                  <li key={session.id} className="person">
+                    <Initials name={session.mentorName ?? dict.page.formerMentor} />
+                    <div className={styles.userText}>
+                      <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
+                      <p className="muted-text">
+                        {session.startupName}
+                        {dict.brand.stop}{" "}
+                        {fill(text.remindedOn, {
+                          name: session.mentorName ?? dict.page.formerMentor,
+                          date: formatIstDate(session.nudgedAt ?? session.endsAt, locale),
+                        })}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ul>
             </Panel>
           ) : null}
         </div>
-        <Panel id="sessions" title={text.todaysSessions} about={dict.panels.todaySessions} className="split-side">
-          {data.sessions.length > 0 ? (
-            <ul className="plain-list">
-              {data.sessions.map((session) => (
-                <li key={session.id} className="person">
-                  <Initials name={session.mentorName ?? dict.page.formerMentor} />
-                  <div>
-                    <p>
-                      {formatIstTime(session.startsAt, locale)}, <AppLink href={`/sessions/${session.id}`}>{session.title}</AppLink>
-                    </p>
-                    <p className="muted-text">
-                      {session.startupName}, {session.mentorName ?? dict.page.formerMentor}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted-text">{text.noneToday}</p>
-          )}
+        <Panel id="sessions" title={text.nextSessions} about={dict.panels.todaySessions} className="split-side">
+          <NextSessions sessions={data.sessions} dict={dict} />
         </Panel>
       </div>
       <Panel id="startups" title={dict.startups.title} about={dict.panels.todayStartups}>
@@ -130,24 +124,33 @@ export default async function TodayPage() {
                 key: "name",
                 header: dict.startups.startup,
                 isRowHeader: true,
-                render: (row) => <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>,
+                width: 360,
+                render: (row) => (
+                  <div className="person">
+                    <Initials name={row.name} kind="startup" />
+                    <AppLink href={`/startups/${row.id}`}>{row.name}</AppLink>
+                  </div>
+                ),
               },
               {
                 key: "count",
                 header: dict.startups.sessionsThisMonth,
                 numeric: true,
+                wideOnly: true,
+                width: 180,
                 render: (row) => (
                   <AppLink
                     href={`/reports/list?month=${month}&count=planned&by=startup&value=${row.id}`}
-                    aria-label={`${dict.startups.sessionsThisMonth}, ${row.name}: ${row.planned}`}
+                    aria-label={`${dict.startups.sessionsThisMonth}, ${row.name}: ${unitOf(row.planned, dict.startups.unit)}`}
                   >
-                    {row.planned}
+                    <SessionCount n={row.planned} unit={dict.startups.unit} />
                   </AppLink>
                 ),
               },
               {
                 key: "next",
                 header: dict.startups.nextSession,
+                width: 170,
                 render: (row) => (row.nextAt ? formatIstSoon(row.nextAt, locale) : dict.startups.noneYet),
               },
               {

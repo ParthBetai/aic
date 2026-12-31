@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
 import { Message } from "@/components/ui/Message";
+import { PageTop } from "@/components/ui/PageTop";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
 import { getCurrentSessionUser } from "@/features/auth/service";
@@ -30,10 +31,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <PageTitle>{dict.auth.signInTitle}</PageTitle>
       <AppHeader locale={locale} />
       <main id="main-content" className="shell-main lone">
-        <div className="stack-8">
-          <h1 tabIndex={-1}>{dict.auth.signInTitle}</h1>
-          <p>{dict.auth.whatThisIs}</p>
-        </div>
+        <PageTop title={dict.auth.signInTitle} lead={dict.auth.whatThisIs} tall />
 
         {params.signedOut === "1" ? (
           <Message tone="success" title={dict.auth.signedOutTitle}>

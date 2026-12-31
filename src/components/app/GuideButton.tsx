@@ -13,14 +13,15 @@ const fetchGuide = () => import("@/components/app/Guide");
 export interface GuideButtonProps {
   userId: string;
   labels: Dictionary["guide"];
-  onFail: () => void;
+  failedText: string;
 }
 
 /** Shows someone around by itself the first time they open a page, and again whenever they ask. */
-export function GuideButton({ userId, labels, onFail }: GuideButtonProps) {
+export function GuideButton({ userId, labels, failedText }: GuideButtonProps) {
   const page = guideKey(usePathname());
   const cookie = guideCookie(userId);
   const here = useRef(page);
+  const [problem, setProblem] = useState("");
   const [open, setOpen] = useState<(Awaited<ReturnType<typeof fetchGuide>> & { page: string; welcome: boolean }) | null>(null);
 
   const start = useCallback(
@@ -36,7 +37,7 @@ export function GuideButton({ userId, labels, onFail }: GuideButtonProps) {
     here.current = page;
     // Once the page can be seen. Until then its parts may be on the way in, and hidden.
     const timer = setInterval(() => {
-      if (!document.querySelector<HTMLElement>("main [data-guide]")?.offsetParent) return;
+      if (!document.querySelector<HTMLElement>("main section[data-guide]")?.offsetParent) return;
       clearInterval(timer);
       const before = seenPages(cookie);
       if (before.includes(GUIDE_OFF) || before.includes(page)) return;
@@ -50,18 +51,19 @@ export function GuideButton({ userId, labels, onFail }: GuideButtonProps) {
   }, [page, cookie, start]);
 
   return (
-    <>
-      <button type="button" id="guide-start" className="rail-item" onClick={() => void start(true).catch(onFail)}>
+    <div className="help">
+      <button type="button" id="guide-start" className="do" onClick={() => void start(true).catch(() => setProblem(failedText))}>
         <Icon name="help" />
         <span data-about={labels.items.start}>{labels.start}</span>
       </button>
-      {/* Beside the page and not inside the bar, so that it looks the same wherever the button is. */}
+      <p role="alert">{problem}</p>
+      {/* Beside the page and not inside the header, so that it looks the same wherever the button is. */}
       {open?.page === page
         ? createPortal(
             <open.Guide labels={labels} welcome={open.welcome} page={page} cookie={cookie} onClose={() => setOpen(null)} />,
             document.body
           )
         : null}
-    </>
+    </div>
   );
 }

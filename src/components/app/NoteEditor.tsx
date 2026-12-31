@@ -95,7 +95,7 @@ export function NoteEditor({
   const settling = note.conflict !== null && !speaking;
 
   return (
-    <div className="stack-24">
+    <div className="stack-40">
       {settling ? (
         <NoteConflict note={note} text={text} />
       ) : (
@@ -117,68 +117,70 @@ export function NoteEditor({
 
           <fieldset className={styles.fieldset} disabled={locked}>
             <legend className={styles.legend}>{text.agreed}</legend>
-            {filledIn && note.lines.length > 0 ? <p role="status">{dict.speech.actionAdded}</p> : null}
-            {note.lines.map((line, index) => (
-              <div key={line.id} role="group" aria-label={fill(text.action, { n: index + 1 })} className="stack-12">
-                <TextField
-                  id={`action-${line.id}`}
-                  label={fill(text.action, { n: index + 1 })}
-                  maxLength={500}
-                  value={line.action}
-                  {...missing(line, "action")}
-                  onChange={(event) => setLine(line.id, { action: event.target.value })}
-                />
-                <div className={styles.formGrid}>
-                  <SelectField
-                    id={`owner-${line.id}`}
-                    label={text.owner}
-                    options={[
-                      { value: "", label: dict.page.chooseOne },
-                      ...people.map((person) => ({ value: person.id, label: person.name })),
-                    ]}
-                    value={line.ownerId}
-                    {...missing(line, "ownerId")}
-                    onChange={(event) => setLine(line.id, { ownerId: event.target.value })}
-                  />
+            <div className="stack-24">
+              {filledIn && note.lines.length > 0 ? <p role="status">{dict.speech.actionAdded}</p> : null}
+              {note.lines.map((line, index) => (
+                <div key={line.id} role="group" aria-label={fill(text.action, { n: index + 1 })} className="stack-24">
                   <TextField
-                    id={`due-${line.id}`}
-                    type="date"
-                    label={text.due}
-                    value={line.dueOn}
-                    {...missing(line, "dueOn")}
-                    onChange={(event) => setLine(line.id, { dueOn: event.target.value })}
+                    id={`action-${line.id}`}
+                    label={fill(text.action, { n: index + 1 })}
+                    maxLength={500}
+                    value={line.action}
+                    {...missing(line, "action")}
+                    onChange={(event) => setLine(line.id, { action: event.target.value })}
                   />
+                  <div className={styles.formGrid}>
+                    <SelectField
+                      id={`owner-${line.id}`}
+                      label={text.owner}
+                      options={[
+                        { value: "", label: dict.page.chooseOne },
+                        ...people.map((person) => ({ value: person.id, label: person.name })),
+                      ]}
+                      value={line.ownerId}
+                      {...missing(line, "ownerId")}
+                      onChange={(event) => setLine(line.id, { ownerId: event.target.value })}
+                    />
+                    <TextField
+                      id={`due-${line.id}`}
+                      type="date"
+                      label={text.due}
+                      value={line.dueOn}
+                      {...missing(line, "dueOn")}
+                      onChange={(event) => setLine(line.id, { dueOn: event.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Button
+                      variant="ghost"
+                      onClick={() => note.edit({ lines: note.lines.filter((other) => other.id !== line.id) })}
+                    >
+                      {fill(text.removeAction, { n: index + 1 })}
+                    </Button>
+                  </div>
                 </div>
-                <div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => note.edit({ lines: note.lines.filter((other) => other.id !== line.id) })}
-                  >
-                    {fill(text.removeAction, { n: index + 1 })}
-                  </Button>
-                </div>
+              ))}
+              <div>
+                <Button variant="secondary" onClick={addLine}>
+                  {text.addAction}
+                </Button>
               </div>
-            ))}
-            <div>
-              <Button variant="secondary" onClick={addLine}>
-                {text.addAction}
-              </Button>
+              {hasActions || note.lines.length > 0 ? null : (
+                <CheckboxField
+                  id="nothing"
+                  label={text.nothing}
+                  checked={note.nothing}
+                  onChange={(event) => note.edit({ nothing: event.target.checked })}
+                />
+              )}
             </div>
-            {hasActions || note.lines.length > 0 ? null : (
-              <CheckboxField
-                id="nothing"
-                label={text.nothing}
-                checked={note.nothing}
-                onChange={(event) => note.edit({ nothing: event.target.checked })}
-              />
-            )}
           </fieldset>
 
           {note.error ? <Message tone="error">{note.error}</Message> : null}
           {note.finishing ? <Message tone="warning">{text.finishWaiting}</Message> : null}
           {note.notice ? <Message tone="warning">{note.notice}</Message> : null}
           {note.finished === "held" && !note.notice && !note.error ? <Message tone="success">{text.shared}</Message> : null}
-          <div className={styles.ending}>
+          <div>
             <Button variant={isEarly ? "secondary" : "primary"} onClick={finish} disabled={locked || speaking}>
               {alreadyShared ? text.finishMore : text.finish}
             </Button>

@@ -1,4 +1,5 @@
 import { Panel } from "@/components/ui/Panel";
+import { PageTop } from "@/components/ui/PageTop";
 import { cookies } from "next/headers";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
 import { AppLink } from "@/components/ui/AppLink";
@@ -21,8 +22,8 @@ export default async function NoticePage() {
     <div className="lone-page">
       <PageTitle>{dict.auth.noticeHeading}</PageTitle>
       <AppHeader locale={locale} />
-      <main id="main-content" className={`shell-main lone lone-wide ${styles.userText}`}>
-        <h1>{dict.auth.noticeHeading}</h1>
+      <main id="main-content" className={`shell-main lone ${styles.userText}`}>
+        <PageTop title={dict.auth.noticeHeading} tall />
         {current ? (
           <Panel id="current" title={dict.panels.noticeReadTitle} about={dict.panels.noticeRead} showAbout>
             <p>{current[locale]}</p>

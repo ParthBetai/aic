@@ -1,4 +1,3 @@
-import { Initials } from "@/components/ui/Initials";
 import { notFound } from "next/navigation";
 import { ApiForm } from "@/components/app/ApiForm";
 import { AppShell } from "@/components/app/AppShell";
@@ -6,9 +5,11 @@ import { AvailabilityList } from "@/components/app/AvailabilityList";
 import { AppLink } from "@/components/ui/AppLink";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { TextAreaField } from "@/components/ui/Field";
+import { Initials } from "@/components/ui/Initials";
 import { Message } from "@/components/ui/Message";
-import { Card, Panel } from "@/components/ui/Panel";
+import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
+import records from "@/components/app/records.module.css";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
 import { getRequest, isOpen, listCandidates, type RequestRow } from "@/features/requests/repo";
@@ -17,7 +18,6 @@ import type { Dictionary } from "@/i18n/en";
 import { fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
-import { BackLink } from "@/components/ui/BackLink";
 
 const FREE_TIMES_SHOWN = 3;
 
@@ -46,23 +46,28 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
   const isAdmin = user.role === "admin";
   const suggestions = suggestMentors(request, candidates);
   const fits = suggestions.some((mentor) => mentor.matches.length > 0 || mentor.sameVertical);
+  /** Nobody is close, and the heading says so once for all of them. */
+  const isGuess = suggestions.length > 0 && !fits;
   const others = candidates.filter((mentor) => !suggestions.some((suggestion) => suggestion.id === mentor.id));
   const buttonFor = (name: string) => fill(isAdmin ? text.approveAndAsk : text.propose, { name: name.split(" ")[0] ?? name });
   const form = { action: `/api/requests/${id}/mentor`, failedText: dict.errors.noAnswer };
 
   return (
-    <AppShell page={page} title={text.findTitle}>
-      <div className="title-row">
-        <BackLink href="/sessions">{dict.nav.sessions}</BackLink>
-        <h1>{text.findTitle}</h1>
-      </div>
+    <AppShell page={page} title={text.findTitle} back={{ href: "/sessions", label: dict.nav.sessions }}>
       <Panel id="request" title={dict.panels.requestTitle} about={dict.panels.request}>
         <blockquote className={`quote ${styles.userText}`}>{request.need}</blockquote>
-        <p className={styles.userText}>
-          <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>, {dict.values.stage[request.stage]},{" "}
-          {dict.values.vertical[request.vertical]}
-          {dict.brand.stop} {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
-        </p>
+        <div className="person">
+          <Initials name={request.startupName} kind="startup" />
+          <div>
+            <p>
+              <AppLink href={`/startups/${request.startupId}`}>{request.startupName}</AppLink>
+            </p>
+            <p className="muted-text">
+              {dict.values.stage[request.stage]}, {dict.values.vertical[request.vertical]}
+              {dict.brand.stop} {fill(text.askedOn, { date: formatIstDate(request.createdAt, dict.brand.dateLocale) })}
+            </p>
+          </div>
+        </div>
         <Message tone={request.state === "unanswered" || request.state === "refused" ? "warning" : "info"}>
           {fill(text.forStaff[request.state], {
             name: request.mentorName ?? dict.page.formerMentor,
@@ -73,12 +78,11 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
       </Panel>
 
       {isOpen(request) ? (
-        <Panel id="suggestions" title={text.suggestions} about={fits ? dict.panels.suggestions : dict.panels.suggestionsNone}>
+        <Panel id="suggestions" title={isGuess ? text.suggestionsNone : text.suggestions} about={isGuess ? dict.panels.suggestionsNone : dict.panels.suggestions}>
           {suggestions.length > 0 ? (
-            <ul className="side-by-side">
+            <ul className={records.mentors}>
               {suggestions.map((mentor, index) => (
-                <li key={mentor.id}>
-                  <Card className={`stack-12 ${styles.userText}`}>
+                <li key={mentor.id} className={styles.userText}>
                     <div className="person">
                       <Initials name={mentor.name} />
                       <div>
@@ -88,13 +92,13 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
                         <p className="muted-text">{mentor.headline || mentor.expertise.join(", ")}</p>
                       </div>
                     </div>
-                    <p>{whyTheyFit(mentor, request, dict)}</p>
+                    {isGuess ? null : <p>{whyTheyFit(mentor, request, dict)}</p>}
                     <div>
-                      <h4 className={styles.entryTitle}>{text.free}</h4>
+                      <h4>{text.free}</h4>
                       <AvailabilityList slots={mentor.slots.slice(0, FREE_TIMES_SHOWN)} dict={dict} editable={false} />
                     </div>
                     <div>
-                      <h4 className={styles.entryTitle}>{text.load}</h4>
+                      <h4>{text.load}</h4>
                       <p>{inFull(mentor.startupsNow, text.startupsOne, text.startupsMany)}</p>
                       <p className="muted-text">
                         {mentor.helpedBefore > 0 ? inFull(mentor.helpedBefore, text.helpedOne, text.helpedMany) : text.helpedNever}
@@ -106,7 +110,6 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
                       submitLabel={buttonFor(mentor.name)}
                       variant={fits && index === 0 ? "primary" : "secondary"}
                     />
-                  </Card>
                 </li>
               ))}
             </ul>
@@ -116,7 +119,7 @@ export default async function FindMentorPage({ params }: { params: Promise<{ id:
           <div>
             {others.length > 0 ? (
               <Disclosure summary={text.someoneElse}>
-                <ApiForm {...form} submitLabel={isAdmin ? text.approveAndAskThem : text.proposeThem} variant="secondary">
+                <ApiForm {...form} submitLabel={isAdmin ? text.approveAndAskThem : text.proposeThem}>
                   <SelectField
                     id="mentorId"
                     name="mentorId"

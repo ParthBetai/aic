@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppHeader, PageTitle } from "@/components/ui/AppHeader";
+import { PageTop } from "@/components/ui/PageTop";
 import { Panel } from "@/components/ui/Panel";
 import { MfaForm } from "@/components/auth/MfaForm";
 import { safeReturnPath, viaSignIn } from "@/features/auth/rules";
@@ -29,7 +30,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
       <PageTitle>{dict.auth.mfaRequiredTitle}</PageTitle>
       <AppHeader locale={locale} />
       <main id="main-content" className="shell-main lone">
-        <h1 tabIndex={-1}>{dict.auth.mfaRequiredTitle}</h1>
+        <PageTop title={dict.auth.mfaRequiredTitle} tall />
         <Panel
           id="second"
           title={enrollment.alreadyEnrolled ? dict.auth.mfaCodeTitle : dict.auth.mfaEnrollTitle}

@@ -5,7 +5,7 @@ export type MessageTone = "info" | "success" | "warning" | "error";
 
 const toneClass: Record<MessageTone, string> = {
   info: "",
-  success: styles.messageSuccess ?? "",
+  success: "",
   warning: styles.messageWarning ?? "",
   error: styles.messageError ?? "",
 };

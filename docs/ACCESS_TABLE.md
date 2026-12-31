@@ -32,7 +32,7 @@ Access is closed by default and enforced in PostgreSQL via Row Level Security (`
 ## Enforcement notes
 
 - "Active" means `assignment_is_live()`: the status is active and the last day has not passed in India.
-- Portfolio managers see their own part of a mentor's load, so the "n of 2 to 3" figure is shown to admins only.
+- Portfolio managers see their own part of a mentor's load, so the number of startups they anchor is shown to admins only.
 - `session_clashes()` runs for staff only and never names the other startup. `session_recipients()` can be called only by `aic_auth`, to send link-only emails.
 - Mentors may change only a session's outcome and a suggested new time. Sessions, notes and actions check the sender again on every request.
 

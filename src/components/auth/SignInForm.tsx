@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { Message } from "@/components/ui/Message";
 import { Panel } from "@/components/ui/Panel";
+import styles from "@/components/ui/ui.module.css";
 import type { Dictionary } from "@/i18n/en";
+import { fill } from "@/i18n/fill";
 import { useReady } from "@/lib/use-ready";
 
 export interface SignInFormProps {
@@ -93,19 +95,21 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
       showAbout
       id="step"
       title={step === "code" ? labels.stepCode : isDemo ? labels.demoPick : labels.stepEmail}
-      about={step === "code" ? (isDemo ? labels.demoCodeHint : labels.codeHint) : isDemo ? labels.demoIntro : labels.signInIntro}
+      about={step === "code" ? fill(isDemo ? labels.demoCodeHint : labels.codeHint, { email }) : isDemo ? labels.demoIntro : labels.signInIntro}
     >
       {infoMessage ? <Message tone="info">{infoMessage}</Message> : null}
 
       {step === "email" ? (
         // Each form has a key, or React would keep the box and the address typed in it for the code.
-        <form key="email" method="post" onSubmit={handleRequestOtp} className="stack-16" noValidate>
+        <form key="email" method="post" onSubmit={handleRequestOtp} className="stack-24" noValidate>
           {isDemo ? (
             <>
-              <div className="row-wrap">
+              <div className={styles.formGrid}>
                 {demo.map((person) => (
                   <Button
                     key={person.email}
+                    variant="secondary"
+                    size="large"
                     disabled={busy || !ready}
                     onClick={() => {
                       setEmail(person.email);
@@ -137,14 +141,13 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
             autoFocus={email !== ""}
           />
           <div>
-            <Button type="submit" variant={isDemo ? "secondary" : "primary"} disabled={busy || !ready}>
+            <Button type="submit" disabled={busy || !ready}>
               {labels.sendCodeButton}
             </Button>
           </div>
         </form>
       ) : (
-        <form key="code" method="post" onSubmit={handleVerifyOtp} className="stack-16" noValidate>
-          <p className="muted-text">{email}</p>
+        <form key="code" method="post" onSubmit={handleVerifyOtp} className="stack-24" noValidate>
           <TextField
             id="signin-code"
             autoFocus
@@ -160,11 +163,13 @@ export function SignInForm({ next, secondStep, demo, labels, requiredText }: Sig
             requiredText={requiredText}
             {...(errorMessage ? { error: errorMessage } : {})}
           />
-          <div className="row-wrap">
+          <div>
             <Button type="submit" disabled={busy || !ready}>
               {labels.verifyCodeButton}
             </Button>
-            <Button variant="secondary" disabled={busy} onClick={() => void requestCode(email)}>
+          </div>
+          <div className="row-wrap">
+            <Button variant="ghost" disabled={busy} onClick={() => void requestCode(email)}>
               {labels.resendCodeButton}
             </Button>
             <Button

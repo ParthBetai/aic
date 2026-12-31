@@ -12,16 +12,16 @@ interface Stop {
   text: string;
   /** Null for the greeting, which points at nothing. */
   part: HTMLElement | null;
-  /** The words in this part and what each is for. Only the menu and the side bar have them. */
+  /** The words in this part and what each is for. Only the menu and the quick actions have them. */
   words?: ReadonlyArray<{ name: string; about: string }>;
 }
 
-const EDGE = 8;
+const EDGE = 12;
 /** Between the top of the window and the part that is shown. */
 const ABOVE = 24;
 
 function stopsOnPage(labels: Dictionary["guide"], welcome: boolean): Stop[] {
-  const parts = [...document.querySelectorAll<HTMLElement>(welcome ? "[data-guide]" : "main [data-guide]")];
+  const parts = [...document.querySelectorAll<HTMLElement>(welcome ? "[data-guide]" : "main section[data-guide]")];
   const isSeen = (part: HTMLElement) => part.getClientRects().length > 0;
   const stops = parts.filter(isSeen).map((part) => {
     const named = document.getElementById(part.getAttribute("aria-labelledby") ?? "");
@@ -50,7 +50,7 @@ function stopsOnPage(labels: Dictionary["guide"], welcome: boolean): Stop[] {
 
 export interface GuideProps {
   labels: Dictionary["guide"];
-  /** With a greeting, the menu and the side bar as well. */
+  /** With a greeting, the menu and the quick actions as well. */
   welcome: boolean;
   /** What is explained, and where to write down that it was. */
   page: string;
@@ -58,7 +58,7 @@ export interface GuideProps {
   onClose: () => void;
 }
 
-/** Goes round the page one part at a time: the part gets a thick line, everything else goes dark, and a card says what it is for. */
+/** Goes round the page one part at a time: the part gets a line around it, everything else goes dark, and a card says what it is for. */
 export function Guide({ labels, welcome, page, cookie, onClose }: GuideProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

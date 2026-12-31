@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { en } from "@/i18n/en";
+import { hi } from "@/i18n/hi";
 import { guideCookie } from "@/lib/guide";
 import AxeBuilder from "@axe-core/playwright";
 import { checkPage, closePages, collectConsoleErrors, openAs, ownerQuery } from "./helpers";
@@ -62,7 +64,13 @@ test("a manager deals with what comes next from the buttons in each row", async 
   const steps = page.getByRole("region", { name: "3. What to do next" });
   const row = (words: string) => steps.getByRole("listitem").filter({ hasText: words });
   await expect(row("Tank survey")).toContainText("Late");
-  await expect(page.locator("svg[class*=lines] path").first()).toHaveAttribute("d", /^M.*H/);
+  // Every line starts straight and ends in a curve, and the one to the late session is marked.
+  const lines = page.locator("svg[class*=lines] path");
+  await expect(lines.first()).toHaveAttribute("d", /^M[\d. ]+H[\d.]+C/);
+  const paths = await lines.evaluateAll((all) => all.map((line) => line.getAttribute("d") ?? ""));
+  expect(paths.length).toBeGreaterThan(1);
+  expect(paths.filter((path) => !/^M[\d. ]+H[\d.]+C[\d. ]+$/.test(path))).toEqual([]);
+  await expect(page.locator("svg[class*=lines] path[class*=late]")).toHaveCount(1);
   await checkPage(page, "progress", `${SHOTS}/progress-en-1440.png`);
 
   await page.getByRole("button", { name: "Send a reminder: Tank survey" }).click();
@@ -150,8 +158,18 @@ test("the frame stays while pages change, says how much waits, and its buttons w
   await expect(page.locator("header")).toHaveAttribute("data-same", "yes");
   await expect(page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
 
+  // One way to schedule on each page. The one on a startup's page brings the startup along.
+  const schedule = page.locator("main").getByRole("link", { name: "Schedule a session" });
+  await page.goto("/sessions");
+  await expect(page.getByRole("heading", { level: 1, name: "Sessions" })).toBeVisible();
+  await expect(schedule).toHaveCount(1);
+  await expect(schedule).toHaveAttribute("href", "/sessions/new");
+
   // A page of one record leads back to its list.
   await page.goto(`/startups/${own.startup}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Barley Test" })).toBeVisible();
+  await expect(schedule).toHaveCount(1);
+  await expect(schedule).toHaveAttribute("href", `/sessions/new?startup=${own.startup}`);
   await page.locator("main").getByRole("link", { name: "Startups", exact: true }).click();
   await expect(page).toHaveURL(/\/startups$/);
 
@@ -166,6 +184,14 @@ test("the frame stays while pages change, says how much waits, and its buttons w
   await page.goto("/reports");
   await printed(page);
   expect(await ownerQuery("SELECT 1 FROM audit_log WHERE actor_id = $1 AND action = 'report_exported'", [own.manager])).toHaveLength(1);
+
+  // Nobody needs a form on paper, nor a page that says no. That one has the frame around it, and only once.
+  for (const url of ["/sessions/new", `/startups/${own.startup}/edit`, "/people"]) {
+    await page.goto(url);
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Print/ })).toHaveCount(0);
+    await expect(page.locator("header")).toHaveCount(1);
+  }
 
   // A founder prints their own list without being asked for a right only AIC has.
   const founder = (await openAs(browser, own.founder, desktop)).page;
@@ -201,10 +227,12 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     }
     await expect(card).toHaveCount(0);
     await expect(page.locator("main h1")).toBeFocused();
-    // The top of the frame, then every panel of the page, the side bar and the end, and nothing in the other language. On a phone
-    // the menu button stands for the menu and the side bar.
+    // The top of the frame, the quick actions, every panel of the page and the end, and nothing in the other language. On a phone
+    // the menu button stands for the menu and the account.
     const panels = await page.locator("main section h2").allInnerTexts();
-    expect(heard.slice(...(view === phone ? [3, -1] : [4, -2]))).toEqual(panels);
+    const { brand, frame, guide } = lang === "en" ? en : hi;
+    const top = view === phone ? [brand.languageSwitch, frame.menu] : [brand.menuLabel, brand.languageSwitch, "Ananya Deshmukh"];
+    expect(heard).toEqual([guide.welcome, ...top, frame.sideBar, ...panels, guide.finish]);
     if (lang === "hi") expect(heard.filter((title) => !/\p{Script=Devanagari}/u.test(title) && !title.startsWith("Ananya"))).toEqual([]);
     await page.reload();
     await expect(page.locator("main h1")).toBeVisible();
@@ -232,7 +260,7 @@ for (const [view, lang] of [[desktop, "en"], [phone, "hi"]] as const) {
     await page.getByRole("button", { name: lang === "en" ? "Show me around" : "मुझे सब दिखाएं" }).click();
     // From the open menu too, it goes round the page and not only round the menu.
     const parts = await page.locator("main section h2").count();
-    await expect(card.locator("#guide-step")).toContainText(String(parts + (view === phone ? 4 : 6)));
+    await expect(card.locator("#guide-step")).toContainText(String(parts + (view === phone ? 5 : 6)));
     // Written down with the press itself: on a busy computer the browser tells of the closing too late for someone who moves on.
     const stop = card.getByRole("button", { name: lang === "en" ? "Stop the tour" : "दिखाना बंद करें" });
     await context.clearCookies({ name: guideCookie(person(1)) });
@@ -255,7 +283,7 @@ test("on a phone the menu opens in place of the page, and every page stays withi
   const links = page.getByRole("navigation", { name: "Main menu" }).getByRole("link");
   await expect(links.first()).toBeHidden();
   await menu.click();
-  await expect(links).toHaveText(["Today", "Progress", "Startups", "Mentors", "Sessions", "People", "Reports", "Me"]);
+  await expect(links).toHaveText(["Today", "Progress", "Startups", "Mentors", "Sessions", "People", "Reports", "Me", /^Waiting for you\d*$/, "Schedule a session", "Invite someone"]);
   await expect(page.locator("main h1")).toBeHidden();
   await expect(links.first()).toBeFocused();
   await checkOpen(page);
@@ -280,15 +308,36 @@ test("on a phone the menu opens in place of the page, and every page stays withi
   await expect(founder.getByRole("navigation", { name: "Main menu" }).getByRole("link")).toHaveText(["Home", "Progress", "Sessions", "Help", "Me"]);
 });
 
+test("on a phone every quick action is on the page or in the menu", async ({ browser }) => {
+  for (const [id, n] of [[person(1), 3], [person(2), 2], [person(11), 2], [person(21), 2]] as const) {
+    const { page } = await openAs(browser, id, phone);
+    await page.goto("/journeys");
+    await expect(page.getByRole("heading", { level: 1, name: PROGRESS })).toBeVisible();
+    const actions = page.locator(".quick a");
+    const addresses = (links: typeof actions) => links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+    const all = await addresses(actions);
+    expect(all).toHaveLength(n);
+    const inSight = await addresses(actions.filter({ visible: true }));
+    expect(inSight).toHaveLength(1);
+    const menu = page.getByRole("button", { name: /^Menu/ });
+    if (await menu.isVisible()) await menu.click();
+    const inMenu = await addresses(page.getByRole("navigation", { name: "Main menu" }).getByRole("link").filter({ visible: true }));
+    expect(all.filter((address) => ![...inSight, ...inMenu].includes(address))).toEqual([]);
+  }
+});
+
 test("the progress page prints the chosen startup and no loose lines", async ({ browser }) => {
   const { page } = await openAs(browser, person(1), desktop);
   await page.goto("/journeys");
   await expect(page.locator("svg[class*=lines] path").first()).toBeAttached();
-  const chosen = await page.locator("button[aria-pressed=true]").innerText();
+  const chosen = page.locator("button[aria-pressed=true] strong");
+  const name = await chosen.innerText();
+  expect(name.length).toBeGreaterThan(3);
   await page.emulateMedia({ media: "print" });
   await page.setViewportSize({ width: 687, height: 1000 });
   await expect(page.locator("button[aria-pressed=true]")).toBeVisible();
   await expect(page.locator("button[aria-pressed=false]").first()).toBeHidden();
   await expect(page.locator("svg[class*=lines]")).toBeHidden();
-  await expect(page.locator("main")).toContainText(chosen.split("\n")[0] ?? "");
+  await expect(chosen).toBeVisible();
+  await expect(chosen).toHaveText(name);
 });

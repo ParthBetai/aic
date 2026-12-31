@@ -1,3 +1,4 @@
+import records from "@/components/app/records.module.css";
 import { TodayActions } from "@/components/app/TodayActions";
 import type { SlotRow } from "@/features/mentoring/repo";
 import type { Dictionary } from "@/i18n/en";
@@ -31,7 +32,7 @@ export function AvailabilityList({
     return <p>{empty}</p>;
   }
   return (
-    <ul className="plain-list" aria-label={dict.mentors.timesCaption}>
+    <ul className={`plain-list ${records.rows}`} aria-label={dict.mentors.timesCaption}>
       {slots.map((slot) => {
         const when = `${slotDay(slot, dict)}, ${clock(slot.start, dict)} - ${clock(slot.end, dict)}`;
         return (

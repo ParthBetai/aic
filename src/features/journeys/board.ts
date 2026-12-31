@@ -44,6 +44,8 @@ export interface BoardRow {
   /** Null when somebody still has to be found or chosen. */
   person: string | null;
   title: string;
+  /** The title for someone who reads the detail right under it. */
+  short?: string;
   /** Whose it is, and how far it is. */
   detail: string;
   /** Null where this person has no page to open. */
@@ -114,8 +116,9 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
           ...base,
           id: `plan-${id}`,
           from: id,
-          title: fill(text.noPlan, { name: mentorName ?? dict.page.formerMentor }),
-          detail: "",
+          title: fill(text.noPlanWith, { name: mentorName ?? dict.page.formerMentor }),
+          short: text.noPlan,
+          detail: fill(text.with, { name: mentorName ?? dict.page.formerMentor }),
           ...planFor(id),
           mark: "missing",
           deeds: { schedule: planFor(id) },
@@ -155,6 +158,7 @@ export function buildBoard(data: JourneyData, user: Pick<SessionUser, "id" | "ro
       detail: needs > 0 ? fill(text.lateCount, { n: needs }) : isStaff ? going.text : dict.values.stage[startup.stage],
       href: path,
       mark: isStaff && going.attention ? "todo" : "done",
+      late: needs > 0,
       deeds: isStaff ? { ask: { href: `${path}?ask=1#find-heading` } } : isFounder ? { ask: { href: "/help" } } : {},
     };
     return {

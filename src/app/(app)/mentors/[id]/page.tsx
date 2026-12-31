@@ -6,15 +6,15 @@ import { AddTimeForm, ProfileForm } from "@/components/app/MentorForms";
 import { AppLink } from "@/components/ui/AppLink";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { TextAreaField, TextField } from "@/components/ui/Field";
+import { Initials } from "@/components/ui/Initials";
 import { Panel } from "@/components/ui/Panel";
 import styles from "@/components/ui/ui.module.css";
 import { isUuid, requirePage, STAFF } from "@/features/auth/guard";
 import { getMentor, listAssignments, listAvailability } from "@/features/mentoring/repo";
 import type { Vertical } from "@/features/startups/repo";
-import { fill } from "@/i18n/fill";
+import { count, fill } from "@/i18n/fill";
 import { withUserDb } from "@/lib/db";
 import { formatIstDate } from "@/lib/format";
-import { BackLink } from "@/components/ui/BackLink";
 
 export default async function MentorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,13 +37,8 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
   const required = { required: true, requiredText: dict.common.required };
 
   return (
-    <AppShell page={page} title={dict.mentors.title}>
-      <div className="title-row">
-        <BackLink href="/mentors">{dict.nav.mentors}</BackLink>
-        <h1 className={styles.userText}>{mentor.name}</h1>
-      </div>
-      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.mentorFacts}>
-        {mentor.headline ? <p className={styles.userText}>{mentor.headline}</p> : null}
+    <AppShell page={page} title={dict.mentors.title} heading={mentor.name} lead={mentor.headline} back={{ href: "/mentors", label: dict.nav.mentors }}>
+      <Panel id="facts" title={dict.panels.factsTitle} about={dict.panels.mentorFacts} hideTitle>
         <dl className="strip">
           <div>
             <dt>{text.expertise}</dt>
@@ -56,7 +51,7 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
           {user.role === "admin" ? (
             <div>
               <dt>{text.load}</dt>
-              <dd>{fill(text.loadValue, { n: mentor.anchorLoad })}</dd>
+              <dd>{count(mentor.anchorLoad, text.loadValue)}</dd>
             </div>
           ) : null}
         </dl>
@@ -72,67 +67,71 @@ export default async function MentorPage({ params }: { params: Promise<{ id: str
           {assignments.length > 0 ? (
             <ul className="plain-list">
               {assignments.map((assignment) => (
-                <li key={assignment.id} className="stack-4">
-                  <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
-                  <p className="muted-text">
-                    {dict.values.kind[assignment.kind]}
-                    {dict.brand.stop}{" "}
-                    {fill(assignment.live ? text.until : text.ended, { date: formatIstDate(assignment.endsOn, dict.brand.dateLocale) })}
-                  </p>
-                  {assignment.live && user.role === "admin" ? (
-                    <div>
-                      <Disclosure summary={fill(text.changeDates, { startup: assignment.startupName })}>
-                        <ApiForm
-                          action={`/api/assignments/${assignment.id}/dates`}
-                          submitLabel={dict.page.saveChanges}
-                          confirmLabel={dict.people.changeRoleAnyway}
-                          about={assignment.startupName}
-                          failedText={dict.errors.notSaved}
-                          variant="secondary"
-                        >
-                          <div className={styles.formGrid}>
-                            <TextField
-                              id={`starts-${assignment.id}`}
-                              name="startsOn"
-                              type="date"
-                              label={text.startsOn}
-                              defaultValue={assignment.startsOn}
-                              {...required}
-                            />
-                            <TextField
-                              id={`ends-${assignment.id}`}
-                              name="endsOn"
-                              type="date"
-                              label={dict.startups.endsOn}
-                              defaultValue={assignment.endsOn}
-                              {...required}
-                            />
-                          </div>
-                          {assignment.kind === "anchor" ? (
-                            <TextAreaField
-                              id={`reason-${assignment.id}`}
-                              name="overrideReason"
-                              label={text.reason}
-                              hint={text.reasonHint}
-                              maxLength={500}
-                              defaultValue={assignment.reason ?? ""}
-                            />
-                          ) : null}
-                        </ApiForm>
-                      </Disclosure>
-                      <Disclosure summary={fill(text.endTitle, { startup: assignment.startupName })}>
-                        <p>{text.endIntro}</p>
-                        <ApiForm
-                          action={`/api/assignments/${assignment.id}/end`}
-                          submitLabel={text.end}
-                          confirmLabel={text.endAnyway}
-                          about={assignment.startupName}
-                          failedText={dict.errors.notSaved}
-                          variant="danger"
-                        />
-                      </Disclosure>
-                    </div>
-                  ) : null}
+                <li key={assignment.id} className="person">
+                  <Initials name={assignment.startupName} kind="startup" />
+                  <div>
+                    <p>
+                      <AppLink href={`/startups/${assignment.startupId}`}>{assignment.startupName}</AppLink>
+                    </p>
+                    <p className="muted-text">
+                      {dict.values.kind[assignment.kind]}
+                      {dict.brand.stop}{" "}
+                      {fill(assignment.live ? text.until : text.ended, { date: formatIstDate(assignment.endsOn, dict.brand.dateLocale) })}
+                    </p>
+                    {assignment.live && user.role === "admin" ? (
+                      <div>
+                        <Disclosure summary={fill(text.changeDates, { startup: assignment.startupName })}>
+                          <ApiForm
+                            action={`/api/assignments/${assignment.id}/dates`}
+                            submitLabel={dict.page.saveChanges}
+                            confirmLabel={dict.people.changeRoleAnyway}
+                            about={assignment.startupName}
+                            failedText={dict.errors.notSaved}
+                          >
+                            <div className={styles.formGrid}>
+                              <TextField
+                                id={`starts-${assignment.id}`}
+                                name="startsOn"
+                                type="date"
+                                label={text.startsOn}
+                                defaultValue={assignment.startsOn}
+                                {...required}
+                              />
+                              <TextField
+                                id={`ends-${assignment.id}`}
+                                name="endsOn"
+                                type="date"
+                                label={dict.startups.endsOn}
+                                defaultValue={assignment.endsOn}
+                                {...required}
+                              />
+                            </div>
+                            {assignment.kind === "anchor" ? (
+                              <TextAreaField
+                                id={`reason-${assignment.id}`}
+                                name="overrideReason"
+                                label={text.reason}
+                                hint={text.reasonHint}
+                                maxLength={500}
+                                defaultValue={assignment.reason ?? ""}
+                              />
+                            ) : null}
+                          </ApiForm>
+                        </Disclosure>
+                        <Disclosure summary={fill(text.endTitle, { startup: assignment.startupName })}>
+                          <p>{text.endIntro}</p>
+                          <ApiForm
+                            action={`/api/assignments/${assignment.id}/end`}
+                            submitLabel={text.end}
+                            confirmLabel={text.endAnyway}
+                            about={assignment.startupName}
+                            failedText={dict.errors.notSaved}
+                            variant="danger"
+                          />
+                        </Disclosure>
+                      </div>
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>

@@ -8,8 +8,8 @@ import { postJson } from "@/lib/post-json";
 export function PrintPage({ label, writesReports, failedText }: { label: string; writesReports: boolean; failedText: string }) {
   const path = usePathname();
   const [problem, setProblem] = useState("");
-  // The report has a button of its own at the top.
-  if (path === "/reports") return null;
+  // The report has a button of its own at the top, and nobody needs a form or a step on paper.
+  if (path === "/reports" || /\/(new|edit|cohorts|wrap-up)$/.test(path)) return null;
   const print = async () => {
     const answer = writesReports && path.startsWith("/reports") ? await postJson("/api/reports/export", {}, failedText) : {};
     setProblem(answer.error ?? "");

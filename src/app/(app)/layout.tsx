@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { GuideButton } from "@/components/app/GuideButton";
 import { PrintPage } from "@/components/app/PrintPage";
-import { Rail, type RailProps } from "@/components/app/Rail";
+import { quickItems } from "@/components/app/QuickActions";
 import { AppHeader } from "@/components/ui/AppHeader";
 import { Initials } from "@/components/ui/Initials";
 import { MenuButton } from "@/components/ui/MenuButton";
@@ -13,14 +14,18 @@ import type { UserRole } from "@/features/auth/types";
 import { getDictionary, LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n";
 import type { Dictionary } from "@/i18n/en";
 
-function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem[] {
+function menuFor(role: UserRole, dict: Dictionary): NavItem[] {
+  const {
+    nav,
+    guide: { items },
+  } = dict;
   const journeys = { href: "/journeys", label: nav.journeys, about: items.journeys };
   const startups = { href: "/startups", label: nav.startups, about: items.startups, also: ["/cohorts"] };
   const sessions = { href: "/sessions", label: nav.sessions, about: items.sessions, also: ["/requests"] };
   const home = { href: "/home", label: nav.home, about: items.home };
   const me = { href: "/me", label: nav.me, about: items.me, also: ["/my-data"] };
   if (role === "founder") return [home, journeys, sessions, { href: "/help", label: nav.help, about: items.help }, me];
-  if (role === "mentor") return [home, journeys, startups, sessions, { href: "/my-time", label: nav.myTime, about: items.myTime }, me];
+  if (role === "mentor") return [home, journeys, startups, sessions, { href: "/my-time", label: nav.myTime, about: items.myTime }, me, ...quickItems(role, dict)];
   return [
     { href: "/today", label: nav.today, about: items.today },
     journeys,
@@ -30,15 +35,7 @@ function menuFor(role: UserRole, { nav, guide: { items } }: Dictionary): NavItem
     ...(role === "admin" ? [{ href: "/people", label: nav.people, about: items.people, also: ["/data-requests"] }] : []),
     { href: "/reports", label: nav.reports, about: items.reports },
     { ...me, phoneOnly: true },
-  ];
-}
-
-function linksFor(role: UserRole, { frame, sessions, guide: { items } }: Dictionary): RailProps["links"] {
-  if (role === "founder") return [{ icon: "plus", href: "/help", label: frame.newRequest, about: items.help }];
-  if (role === "mentor") return [{ icon: "calendar", href: "/my-time#add-heading", label: frame.newTime, about: items.myTime }];
-  return [
-    { icon: "plus", href: "/sessions/new", label: sessions.schedule, about: items.newSession },
-    ...(role === "admin" ? [{ icon: "send" as const, href: "/people#invite-heading", label: frame.invite, about: items.invite }] : []),
+    ...quickItems(role, dict),
   ];
 }
 
@@ -50,12 +47,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const locale = resolveLocale(jar.get(LOCALE_COOKIE_NAME)?.value ?? user.language);
   const dict = getDictionary(locale);
-  const isStaff = STAFF.includes(user.role);
   return (
     <div className={user.role === "founder" ? "frame frame-short" : "frame"}>
       <AppHeader
         locale={locale}
         navItems={menuFor(user.role, dict)}
+        help={<GuideButton userId={user.id} labels={dict.guide} failedText={dict.errors.noAnswer} />}
         account={
           <>
             <Link href="/me" className="account" data-guide={dict.guide.account}>
@@ -66,19 +63,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </>
         }
       />
-      {/* The page comes before the side bar, as it does on a phone. A wide screen puts the bar beside it. */}
       <div className="content">
         {children}
-        <PrintPage label={dict.frame.print} writesReports={isStaff} failedText={dict.errors.noAnswer} />
+        <PrintPage label={dict.frame.print} writesReports={STAFF.includes(user.role)} failedText={dict.errors.noAnswer} />
       </div>
-      <Rail
-        userId={user.id}
-        links={linksFor(user.role, dict)}
-        waiting={{ href: isStaff ? "/today" : "/home", label: dict.today.decisions, about: dict.guide.items.waiting }}
-        label={dict.frame.sideBar}
-        guideLabels={dict.guide}
-        failedText={dict.errors.noAnswer}
-      />
     </div>
   );
 }

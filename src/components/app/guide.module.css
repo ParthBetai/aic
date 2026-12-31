@@ -25,8 +25,8 @@
 /* The dark is the shadow of the line around the part, so the part itself stays bright. */
 .frame {
   position: fixed;
-  border: 3px solid var(--red);
-  border-radius: var(--radius-panel);
+  border: 3px solid #ffffff;
+  border-radius: 32px;
   box-shadow: 0 0 0 200vmax rgb(10 6 7 / 0.72);
 }
 
@@ -40,15 +40,16 @@
   max-width: 680px;
   max-height: calc(100dvh - 32px);
   margin-inline: auto;
-  padding: var(--space-24) var(--space-24) 0;
+  padding: var(--space-32) var(--space-32) 0;
   overflow-y: auto;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-panel);
-  background: var(--panel);
+  /* Seen only where Windows' high contrast takes the colours away. */
+  border: 1px solid transparent;
+  border-radius: 32px;
+  background: var(--page);
 }
 
 .card h2 {
-  font-size: var(--text-24);
+  font-size: var(--text-26);
 }
 
 .card h2:focus-visible {
@@ -73,8 +74,7 @@
   display: grid;
   gap: var(--space-8);
   margin: 0;
-  padding-block: var(--space-12);
-  border-block: var(--border-edge);
+  padding-block: var(--space-8);
 }
 
 .words > div {
@@ -98,15 +98,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12) 20px;
-  padding-block: var(--space-4) var(--space-24);
-  background: var(--panel);
+  padding-block: var(--space-8) var(--space-32);
+  background: var(--page);
 }
 
 @media (max-width: 479px) {
   /* What it talks about stays in sight above it. */
   .card {
     max-height: 60dvh;
-    padding: var(--space-16) var(--space-16) 0;
+    padding: var(--space-24) var(--space-24) 0;
   }
 
   .words > div {
@@ -123,6 +123,6 @@
   }
 
   .buttons {
-    padding-block-end: var(--space-16);
+    padding-block-end: var(--space-24);
   }
 }

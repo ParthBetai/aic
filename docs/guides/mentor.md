@@ -4,11 +4,11 @@ After each session we ask you three short questions. It takes about a minute.
 
 **Signing in.** Enter your email and the six-digit code we send you. There is no password.
 
-**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the side. On a phone, press Menu first.
+**Your first visit.** Each page shows you its parts, one by one, the first time you open it. Press Next to go on, or Stop the tour. To see it again, press Show me around at the top. On a phone, press Menu first.
 
 **Writing the notes after a session**
 
-1. Open Home and press Write the notes. The email reminder opens the session itself, where you press Write the notes in three short steps.
+1. Open Home and press Write the notes. The email reminder opens the session itself, where you press Write the notes at the top.
 2. Say whether you met. If they did not come, that is all we need. If you moved it, suggest a new date and time.
 3. Say how it went. Type a few sentences, or press Speak and talk in English, Hindi or Bengali. Check the words before you go on.
 4. Say who does what next, and by when. Then press Finish and share.

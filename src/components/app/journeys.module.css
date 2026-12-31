@@ -1,88 +1,109 @@
-/* One sheet: the startups, and beside them who helps the chosen one and what comes next. */
+/* The startups, who helps the chosen one, and what comes next. */
 .board {
   position: relative;
   display: grid;
-  gap: 40px;
-  padding: var(--panel-pad);
-  border: var(--border-edge);
-  border-radius: var(--radius-panel);
-  background: var(--panel);
+  gap: var(--part);
 }
 
-.board > section {
-  --panel-pad: 0px;
-  border: 0;
-  background: none;
+.board h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-16);
+}
+
+.number {
+  flex: none;
+  min-width: 28px;
+  color: var(--link);
+  font-size: 2.667rem;
+  font-weight: 300;
+  line-height: 1;
+}
+
+/* The full stop is for those who hear it. */
+.number > span {
+  font-size: 0;
 }
 
 .list {
   list-style: none;
   display: grid;
-  gap: var(--space-24);
-  margin-block: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-32);
+  margin: 0;
   padding: 0;
 }
 
-/* A choice, marked as on a paper form. */
 .startup {
-  position: relative;
   display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--space-16);
+  align-items: start;
   width: 100%;
-  min-height: 48px;
-  padding: var(--space-12) var(--space-12) var(--space-12) 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: 32px;
   background: none;
   color: var(--ink);
   text-align: start;
   text-decoration: none;
   cursor: pointer;
-  overflow-wrap: anywhere;
 }
 
-.startup::before {
-  content: "";
-  position: absolute;
-  inset: 14px auto auto 12px;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid var(--control-line);
-  border-radius: 50%;
-}
-
-.startup > strong {
-  font-weight: 400;
-}
-
-.startup > span {
+.name {
+  display: grid;
+  justify-items: start;
+  justify-self: start;
+  align-self: center;
   color: var(--muted);
   font-size: var(--text-16);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
-.startup:hover {
-  background: var(--surface-subtle);
+.name > strong {
+  color: var(--ink);
+  font-size: var(--text-20);
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 5px;
 }
 
-.on,
-.on:hover {
-  background: var(--soft);
+.startup:hover strong {
+  text-decoration-color: currentColor;
 }
 
-.on::before {
-  border: 6px solid var(--link);
+/* The pill reaches out around the circle, so that all circles and names stay in line. */
+.on {
+  width: fit-content;
+  margin: -8px;
+  padding: 8px var(--space-24) 8px 8px;
+  background: var(--rose);
 }
 
-.on > strong {
-  font-weight: 500;
+.on > :first-child {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
-.choices {
-  gap: var(--space-4);
+.on strong {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* It leads to another page. */
+a.on strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
   gap: 0 var(--space-16);
   align-items: start;
 }
@@ -92,9 +113,22 @@
   overflow-wrap: anywhere;
 }
 
+.words:has(> :only-child) {
+  align-self: center;
+}
+
+.words > p {
+  width: fit-content;
+  font-size: var(--text-20);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 .words > p + p {
   color: var(--muted);
   font-size: var(--text-16);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .words > p + p > :global(.tag) {
@@ -107,17 +141,16 @@
   max-width: 100%;
   margin-block: -10px;
   padding-block: 10px;
-  color: var(--ink);
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }
 
 .missing {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1.5px dashed var(--control-line);
+  width: 48px;
+  height: 48px;
+  border: 1.5px dashed color-mix(in srgb, var(--link) 65%, var(--page));
   border-radius: 50%;
+  color: var(--link);
 }
 
 .buttons {
@@ -154,35 +187,82 @@
   display: none;
 }
 
-/* One thing to do stands at the end of its line. */
-@media (min-width: 768px) {
-  .row:has(> .buttons > :only-child) {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
-  }
-
-  .row > .buttons:has(> :only-child) {
-    grid-column: 3;
-    margin-block-start: 0;
-  }
-}
-
-/* Room beside the startups, with a gap for the lines. What to do gets the width, so that a row is one line and its button. */
-@media (min-width: 1240px) {
+/* The choice at the left, and the two parts that belong to it under each other beside it. They begin where the second ring under them does. */
+@media (768px <= width < 1240px) {
   .board {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto 1fr;
-    gap: var(--panel-gap) 72px;
+    gap: var(--space-64) var(--space-24);
   }
 
   .board > :first-child {
     grid-row: 1 / -1;
   }
+}
 
-  .board > :nth-child(3) {
-    grid-column: 2;
-    padding-block-start: var(--panel-gap);
-    border-block-start: var(--border-edge);
-    border-radius: 0;
+/* With room for two parts below as well, they begin at 710 of the page's 1240 pixels, like those. */
+@media (960px <= width < 1240px) {
+  .board {
+    grid-template-columns: calc(100% * 710 / 1240 - var(--space-64)) minmax(0, 1fr);
+    column-gap: var(--space-64);
+  }
+}
+
+/* One thing to do stands at the end of its line. Beside those who help there is no room for it. */
+@media (min-width: 1240px) {
+  .steps:has(> .buttons > :only-child) {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .steps > .buttons:has(> :only-child) {
+    grid-column: 3;
+    margin-block-start: 0;
+  }
+}
+
+/* Side by side at 0, 360 and 710 of the page's 1240 pixels, with room for the lines between them. */
+@media (min-width: 1240px) {
+  .board {
+    grid-template-columns: minmax(0, 360fr) minmax(0, 350fr) minmax(0, 530fr);
+    gap: 0;
+  }
+
+  .board > :first-child > .list {
+    width: calc(100% - 56px);
+  }
+
+  .board > :first-child > .buttons {
+    padding-inline-end: var(--space-16);
+  }
+
+  .on {
+    margin-inline-end: -32px;
+  }
+
+  .name {
+    max-width: 232px;
+  }
+
+  .name > strong + span {
+    max-width: 200px;
+  }
+
+  .board > :nth-child(2) > * {
+    max-width: 280px;
+  }
+
+  .short::before {
+    content: attr(data-seen);
+    content: attr(data-seen) / "";
+  }
+
+  .short > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .lines {
@@ -196,35 +276,28 @@
 
   .lines path {
     fill: none;
-    stroke: color-mix(in srgb, var(--control-line) 60%, var(--panel));
-    stroke-width: 1;
+    stroke: var(--curve);
+    stroke-width: 1.5;
   }
 
   .lines .late {
-    stroke: var(--red);
+    stroke: var(--late);
+    stroke-width: 2;
+  }
+
+  .lines circle {
+    fill: var(--underline);
+  }
+
+  .lines circle.late {
+    fill: var(--late);
+    stroke: none;
   }
 }
 
 @media (max-width: 767px) {
-  .board {
-    gap: var(--space-32);
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-  }
-
-  .board > section:first-child {
-    padding-block-start: 0;
-    border: 0;
-  }
-
-  .board > section + section {
-    border-block-start: var(--border-edge);
-  }
-
-  .choices {
-    margin-inline: -12px;
+  .board h2 {
+    gap: var(--space-12);
   }
 }
 
@@ -240,8 +313,21 @@
     display: none;
   }
 
+  .buttons,
+  .list > li:has(> [aria-pressed="false"]) {
+    display: none;
+  }
+
+  .list {
+    gap: var(--space-16);
+  }
+
   .list .on {
     display: grid !important;
+    background: none;
+  }
+
+  .on > :first-child {
     background: none;
     color: inherit;
   }

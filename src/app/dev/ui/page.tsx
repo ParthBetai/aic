@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { CheckboxField, TextAreaField, TextField } from "@/components/ui/Field";
 import { Initials } from "@/components/ui/Initials";
 import { Message } from "@/components/ui/Message";
+import { PageTop } from "@/components/ui/PageTop";
 import { Panel } from "@/components/ui/Panel";
 import { SelectField } from "@/components/ui/SelectField";
 import { Tag } from "@/components/ui/Tag";
@@ -103,10 +104,7 @@ export default async function UiShowcasePage() {
         {dict.common.offline}
       </div>
       <main id="main-content" className="shell-main">
-        <div className="stack-8">
-          <h1 tabIndex={-1}>{t.pageTitle}</h1>
-          <p className="muted-text">{t.pageIntro}</p>
-        </div>
+        <PageTop title={t.pageTitle} lead={t.pageIntro} />
 
         <Panel id="buttons" title={t.buttonsHeading} about={t.pageIntro}>
           <div className="row-wrap">
@@ -133,6 +131,8 @@ export default async function UiShowcasePage() {
             <span>Sunita Rao</span>
             <Initials name="Farhan Khan" />
             <span>Farhan Khan</span>
+            <Initials name="Kaveri Soil Sensors" kind="startup" />
+            <span>Kaveri Soil Sensors</span>
           </div>
         </Panel>
 
@@ -184,9 +184,9 @@ export default async function UiShowcasePage() {
           </Message>
           <div className="stack-8" role="status" aria-busy="true">
             <span className="visually-hidden">{dict.common.loading}</span>
-            <div className="skeleton-line" style={{ width: "45%" }} />
-            <div className="skeleton-line" style={{ width: "80%" }} />
-            <div className="skeleton-line" style={{ width: "65%" }} />
+            <div className="waiting-line" style={{ width: "45%" }} />
+            <div className="waiting-line" style={{ width: "80%" }} />
+            <div className="waiting-line" style={{ width: "65%" }} />
           </div>
         </Panel>
       </main>

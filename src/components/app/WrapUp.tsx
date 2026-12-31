@@ -62,10 +62,10 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
       ? text.thanksWaiting
       : { held: text.thanksShared, missed: text.thanksMissed, moved: text.thanksMoved }[done];
     return (
-      <div className="stack-24" aria-live="polite">
-        <h1 ref={heading} tabIndex={-1}>
+      <div className="stack-40" aria-live="polite">
+        <h2 ref={heading} tabIndex={-1}>
           {fill(thanks, { name: userName })}
-        </h1>
+        </h2>
         {note.notice ? <Message tone="warning">{note.notice}</Message> : null}
         <div>
           <ButtonLink href="/sessions">{text.backToSessions}</ButtonLink>
@@ -121,11 +121,13 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
 
   if (step === "met") {
     return (
-      <div className="stack-24">
-        <p className="muted-text">{fill(text.step, { n: 1 })}</p>
-        <h1>{text.met}</h1>
+      <div className="stack-40">
+        <div className="stack-8">
+          <p className="muted-text">{fill(text.step, { n: 1 })}</p>
+          <h2>{text.met}</h2>
+        </div>
         {error}
-        <div className="stack-12">
+        <div className="stack-16">
           <Button size="large" disabled={!ready} onClick={go("how")}>
             {text.metYes}
           </Button>
@@ -142,11 +144,13 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
 
   if (step === "moved") {
     return (
-      <div className="stack-24">
-        <h1 ref={heading} tabIndex={-1}>
-          {text.movedTitle}
-        </h1>
-        <p>{text.movedIntro}</p>
+      <div className="stack-40">
+        <div className="stack-8">
+          <h2 ref={heading} tabIndex={-1}>
+            {text.movedTitle}
+          </h2>
+          <p>{text.movedIntro}</p>
+        </div>
         <div className={styles.formGrid}>
           <TextField
             id="suggested-date"
@@ -176,11 +180,13 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
 
   if (step === "how") {
     return (
-      <div className="stack-24">
-        <p className="muted-text">{fill(text.step, { n: 2 })}</p>
-        <h1 ref={heading} tabIndex={-1}>
-          {text.how}
-        </h1>
+      <div className="stack-40">
+        <div className="stack-8">
+          <p className="muted-text">{fill(text.step, { n: 2 })}</p>
+          <h2 ref={heading} tabIndex={-1}>
+            {text.how}
+          </h2>
+        </div>
         <div className="stack-4">
           <TextAreaField
             id="note-body"
@@ -206,11 +212,13 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
   }
 
   return (
-    <div className="stack-24">
-      <p className="muted-text">{fill(text.step, { n: 3 })}</p>
-      <h1 ref={heading} tabIndex={-1}>
-        {text.who}
-      </h1>
+    <div className="stack-40">
+      <div className="stack-8">
+        <p className="muted-text">{fill(text.step, { n: 3 })}</p>
+        <h2 ref={heading} tabIndex={-1}>
+          {text.nextTitle}
+        </h2>
+      </div>
       {nothing ? null : (
         <>
           <TextField
@@ -222,7 +230,10 @@ export function WrapUp({ userId, userName, sessionId, saved, alreadyShared, outc
             {...missing("action")}
             onChange={(event) => setLine({ action: event.target.value })}
           />
-          <div role="group" aria-label={text.who} aria-describedby={missing("ownerId").error ? "wrap-owner-error" : undefined} className="stack-12">
+          <div role="group" aria-labelledby="wrap-owner" aria-describedby={missing("ownerId").error ? "wrap-owner-error" : undefined} className="stack-12">
+            <p id="wrap-owner" className={styles.label}>
+              {text.who}
+            </p>
             {people.map((person) => (
               <Button
                 key={person.id}
